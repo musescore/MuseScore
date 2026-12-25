@@ -400,7 +400,7 @@ void NotationNoteInput::setupInputNote()
         return;
     }
 
-    const Fraction tick = is.tick();
+    const Fraction tick = is.beyondScore() ? score()->endTick() : is.tick();
     NoteVal nval;
 
     if (staff->isTabStaff(tick)) {
@@ -438,6 +438,7 @@ NoteVal NotationNoteInput::noteValForLine(int line) const
     pos.segment = is.segment();
     pos.staffIdx = is.staffIdx();
     pos.line = line;
+    pos.beyondScore = is.beyondScore();
 
     bool error = false;
     const NoteVal nval = NoteInput::noteValForPosition(score(), pos, is.accidentalType(), error);
@@ -669,7 +670,7 @@ void NotationNoteInput::setInputNote(const NoteInputParams& params)
         return;
     }
     const Staff* staff = is.staff();
-    const Fraction tick = is.tick();
+    const Fraction tick = is.beyondScore() ? score()->endTick() : is.tick();
 
     NoteVal nval;
 
@@ -722,7 +723,7 @@ void NotationNoteInput::moveInputNotes(bool up, PitchMode mode)
     is.setAccidentalType(AccidentalType::NONE);
 
     const Staff* staff = is.staff();
-    const Fraction tick = is.tick();
+    const Fraction tick = is.beyondScore() ? score()->endTick() : is.tick();
 
     NoteValList notes;
 
@@ -823,6 +824,17 @@ void NotationNoteInput::setCurrentVoice(voice_idx_t voiceIndex)
     }
 
     inputState.setVoice(voiceIndex);
+    if (isNoteInputMode()) {
+        if (!inputState.cr() || inputState.beyondScore()) {
+            m_interaction->clearSelection();
+        } else {
+            EngravingItem* el = inputState.cr();
+            if (el->isChord()) {
+                el = toChord(el)->upNote();
+            }
+            m_interaction->select({ el }, SelectType::SINGLE, 0);
+        }
+    }
     cancelPendingTupletIfMoved();
     notifyAboutStateChanged();
 }
@@ -1041,7 +1053,8 @@ muse::RectF NotationNoteInput::cursorRect() const
         return {};
     }
 
-    const System* system = segment->measure()->system();
+    const Measure* measure = inputState.beyondScore() ? score()->lastMeasureMM() : segment->measure();
+    const System* system = measure ? measure->system() : nullptr;
     if (!system) {
         return {};
     }
@@ -1075,8 +1088,7 @@ muse::RectF NotationNoteInput::cursorRect() const
     double h = 0.0;
 
     if (inputState.beyondScore()) {
-        const Measure* lastMeasure = score()->lastMeasure();
-        x = lastMeasure->pageBoundingRect().right() + globalSpatium;
+        x = measure->pageBoundingRect().right() + globalSpatium;
         w = defaultWidth;
     }
 

@@ -75,7 +75,8 @@ Drumset* InputState::drumset() const
         return nullptr;
     }
 
-    return staff->part()->instrument(m_segment->tick())->drumset();
+    const Fraction tick = m_beyondScore ? m_segment->score()->endTick() : m_segment->tick();
+    return staff->part()->instrument(tick)->drumset();
 }
 
 //---------------------------------------------------------
@@ -88,7 +89,7 @@ StaffGroup InputState::staffGroup() const
         return StaffGroup::STANDARD;
     }
 
-    Fraction tick = m_segment->tick();
+    const Fraction tick = m_beyondScore ? m_segment->score()->endTick() : m_segment->tick();
     const Staff* staff = m_segment->score()->staff(m_track / VOICES);
     if (!staff) {
         return StaffGroup::STANDARD;
@@ -269,6 +270,12 @@ void InputState::setVoice(voice_idx_t v)
     }
 
     const track_idx_t newTrack = (m_track / VOICES) * VOICES + v;
+    if (m_beyondScore) {
+        setTrack(newTrack);
+        moveBeyondScore();
+        return;
+    }
+
     Segment* currSeg = segment();
     if (!currSeg || currSeg->cr(newTrack)) {
         setTrack(newTrack);
@@ -466,6 +473,9 @@ void InputState::moveInputPos(EngravingItem* e)
     Segment* s;
     if (e->isChordRest()) {
         s = toChordRest(e)->segment();
+        if (e->track() != muse::nidx) {
+            setTrack(e->track());
+        }
     } else {
         s = toSegment(e);
     }
@@ -477,6 +487,7 @@ void InputState::moveInputPos(EngravingItem* e)
         }
         m_lastSegment = m_segment;
         m_segment = s;
+        m_beyondScore = false;
     }
 }
 
@@ -492,6 +503,7 @@ void InputState::setSegment(Segment* s)
     }
     m_segment = s;
     m_lastSegment = s;
+    m_beyondScore = false;
 }
 
 //---------------------------------------------------------
@@ -526,5 +538,37 @@ void InputState::moveToNextInputPos()
     } else {
         m_beyondScore = true;
     }
+}
+
+//---------------------------------------------------------
+//   moveBeyondScore
+//---------------------------------------------------------
+
+void InputState::moveBeyondScore()
+{
+    if (!m_segment) {
+        return;
+    }
+
+    Measure* lastMeasure = m_segment->score()->lastMeasure();
+    if (!lastMeasure) {
+        return;
+    }
+
+    Segment* anchor = nullptr;
+    if (m_track != muse::nidx) {
+        if (ChordRest* lastCR = lastMeasure->lastChordRest(m_track)) {
+            anchor = lastCR->segment();
+        }
+    }
+    if (!anchor) {
+        anchor = lastMeasure->first(SegmentType::ChordRest);
+    }
+
+    m_lastSegment = m_segment;
+    if (anchor) {
+        m_segment = anchor;
+    }
+    m_beyondScore = true;
 }
 }

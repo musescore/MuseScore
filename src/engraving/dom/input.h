@@ -173,6 +173,7 @@ public:
 
     bool beyondScore() const { return m_beyondScore; }
     void setBeyondScore(bool val) { m_beyondScore = val; }
+    void moveBeyondScore();
 
     // TODO: unify with Selection::cr()?
     static Note* note(EngravingItem*);

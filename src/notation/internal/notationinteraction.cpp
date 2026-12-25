@@ -58,6 +58,7 @@
 #include "engraving/dom/hammeronpulloff.h"
 #include "engraving/dom/image.h"
 #include "engraving/dom/instrchange.h"
+#include "engraving/dom/key.h"
 #include "engraving/dom/keysig.h"
 #include "engraving/dom/lasso.h"
 #include "engraving/dom/layoutbreak.h"
@@ -190,15 +191,24 @@ static AccidentalType accidentalType(const InputState& is, const NoteVal& nval, 
         return AccidentalType::NONE;
     }
 
+    const Fraction tick = is.beyondScore() ? is.staff()->score()->endTick() : is.tick();
+
     AccidentalVal accVal = AccidentalVal::NATURAL;
     if (is.accidentalType() != AccidentalType::NONE) {
         accVal = Accidental::subtype2value(is.accidentalType());
     } else {
-        accVal = mu::engraving::noteValToAccidentalVal(nval, is.staff(), is.tick());
+        accVal = mu::engraving::noteValToAccidentalVal(nval, is.staff(), tick);
     }
 
     bool error = false;
-    const AccidentalVal existingAccVal = is.segment()->measure()->findAccidental(is.segment(), is.staffIdx(), line, error);
+    AccidentalVal existingAccVal = AccidentalVal::NATURAL;
+    if (is.beyondScore()) {
+        AccidentalState accState;
+        accState.init(is.staff()->keySigEvent(tick));
+        existingAccVal = accState.accidentalVal(relStep(line, is.staff()->clef(tick)), error);
+    } else {
+        existingAccVal = is.segment()->measure()->findAccidental(is.segment(), is.staffIdx(), line, error);
+    }
 
     if (!error && accVal != existingAccVal) {
         AccidentalType type = Accidental::value2subtype(accVal);
@@ -474,8 +484,15 @@ void NotationInteraction::showShadowNoteForMidiPitch(const uint8_t pitch)
 
     Segment* inputSegment = inputState.segment();
     const Staff* inputStaff = inputState.staff();
-    const Fraction tick = inputSegment->tick();
-    if (!inputSegment || !inputStaff || !tick.isValid() || inputStaff->isDrumStaff(tick) || inputStaff->isTabStaff(tick)) {
+    if (!inputSegment || !inputStaff) {
+        hideShadowNote();
+        return;
+    }
+
+    const Measure* measure = inputState.beyondScore() ? score()->lastMeasureMM() : inputSegment->measure();
+    const System* system = measure ? measure->system() : nullptr;
+    const Fraction tick = inputState.beyondScore() ? score()->endTick() : inputSegment->tick();
+    if (!system || !tick.isValid() || inputStaff->isDrumStaff(tick) || inputStaff->isTabStaff(tick)) {
         //! NOTE: Not yet compatible with drum or tab staves...
         hideShadowNote();
         return;
@@ -490,12 +507,14 @@ void NotationInteraction::showShadowNoteForMidiPitch(const uint8_t pitch)
     const ClefType clef = inputStaff->clef(tick);
     const int rLine = mu::engraving::relStep(line, clef);
 
-    const double xPos = inputSegment->canvasPos().x();
-    const double yPos = inputSegment->system()->staffCanvasYpage(inputStaff->idx()) + rLine * lineDist;
+    const double xPos = inputState.beyondScore()
+                        ? measure->canvasPos().x() + measure->ldata()->bbox().width() + score()->style().spatium()
+                        : inputSegment->canvasPos().x();
+    const double yPos = system->staffCanvasYpage(inputStaff->idx()) + rLine * lineDist;
 
     const PointF point = { xPos, yPos };
 
-    const Position position { inputSegment, inputStaff->idx(), rLine, INVALID_FRET_INDEX, point };
+    const Position position { inputSegment, inputStaff->idx(), rLine, INVALID_FRET_INDEX, point, inputState.beyondScore() };
     ShadowNoteParams params { inputState.duration(), inputState.accidentalType(), inputState.articulationIds(), position };
 
     const bool show = doShowShadowNote(shadowNote, params);
@@ -516,7 +535,7 @@ bool NotationInteraction::doShowShadowNote(ShadowNote& shadowNote, ShadowNotePar
         segment = shadowNoteActualSegment;
     }
 
-    Fraction tick = segment->tick();
+    const Fraction tick = position.beyondScore ? score()->endTick() : segment->tick();
     double mag = staff->staffMag(tick);
 
     const mu::engraving::Instrument* instr = staff->part()->instrument(tick);
@@ -573,7 +592,7 @@ bool NotationInteraction::doShowShadowNote(ShadowNote& shadowNote, ShadowNotePar
         Score* s = score()->paletteScore() ? score()->paletteScore() : score();
         mu::engraving::Rest* rest = mu::engraving::Factory::createRest(s->dummy(), params.duration.type());
         rest->setTicks(params.duration.fraction());
-        symNotehead = rest->getSymbol(params.duration.type(), 0, staff->lines(position.segment->tick()));
+        symNotehead = rest->getSymbol(params.duration.type(), 0, staff->lines(position.beyondScore ? tick : position.segment->tick()));
         shadowNote.setState(symNotehead, params.duration, true, params.position.beyondScore);
         delete rest;
     } else {
@@ -600,7 +619,8 @@ bool NotationInteraction::doShowShadowNote(ShadowNote& shadowNote, ShadowNotePar
 
     // in any empty measure, pos will be right next to barline
     // so pad this by barNoteDistance
-    double relX = position.pos.x() - position.segment->measure()->canvasPos().x();
+    const Measure* measure = position.segment->measure()->coveringMMRestOrThis();
+    double relX = position.pos.x() - measure->canvasPos().x();
     position.pos.rx() -= std::min(relX - score()->style().styleAbsolute(mu::engraving::Sid::barNoteDistance), 0.0);
 
     score()->renderer()->layoutItem(&shadowNote);
@@ -3402,15 +3422,15 @@ std::vector<NotationInteraction::ShadowNoteParams> NotationInteraction::previewN
     Segment* segment = is.segment();
     const staff_idx_t staffIdx = is.staffIdx();
     const Staff* staff = score()->staff(staffIdx);
-    const System* system = segment->system();
+    const Measure* measure = is.beyondScore() ? score()->lastMeasureMM() : segment->measure();
+    const System* system = measure ? measure->system() : nullptr;
     const SysStaff* sysStaff = system ? system->staff(staffIdx) : nullptr;
-    const Measure* measure = segment->measure();
 
     if (!staff || !sysStaff || !measure) {
         return result;
     }
 
-    const Fraction tick = is.tick();
+    const Fraction tick = is.beyondScore() ? score()->endTick() : is.tick();
     const PointF measurePos = measure->canvasPos();
     const double lineDist = staff->staffType(tick)->lineDistance().val()
                             * (staff->isTabStaff(tick) ? 1 : .5)
@@ -3428,6 +3448,7 @@ std::vector<NotationInteraction::ShadowNoteParams> NotationInteraction::previewN
     params.duration = is.rest() ? is.duration() : TDuration();
     params.position.segment = segment;
     params.position.staffIdx = staffIdx;
+    params.position.beyondScore = is.beyondScore();
 
     result.reserve(nvals.size());
 
@@ -3703,7 +3724,11 @@ bool NotationInteraction::moveSelectionAvailable(MoveSelectionType type) const
 
 void NotationInteraction::moveSelectionDeprecated(MoveDirection d, MoveSelectionType type)
 {
+    const int oldString = score() ? score()->inputState().string() : -1;
     m_selection->moveSelection(d, type);
+    if (MoveSelectionType::String == type && score() && score()->inputState().string() != oldString) {
+        notifyAboutNoteInputStateChanged();
+    }
 }
 
 static ChordRest* asChordRest(EngravingItem* e)
@@ -5520,6 +5545,9 @@ void NotationInteraction::putRestToSelection()
     if (is.usingNoteEntryMethod(NoteEntryMethod::BY_DURATION) || is.usingNoteEntryMethod(NoteEntryMethod::RHYTHM)) {
         m_noteInput->toggleRest();
     } else if (is.usingNoteEntryMethod(NoteEntryMethod::REPITCH)) {
+        if (is.beyondScore()) {
+            return;
+        }
         ChordRest* cr = is.cr();
         if (cr) {
             TDuration duration = cr->durationType();
@@ -5538,7 +5566,12 @@ void NotationInteraction::putRestToSelection()
 
 void NotationInteraction::putRest(Duration duration)
 {
-    if (selection()->isNone()) {
+    if (selection()->isNone() && !m_noteInput->isNoteInputMode()) {
+        return;
+    }
+
+    const mu::engraving::InputState& is = score()->inputState();
+    if (m_noteInput->isNoteInputMode() && is.beyondScore() && is.usingNoteEntryMethod(NoteEntryMethod::REPITCH)) {
         return;
     }
 
@@ -8001,6 +8034,20 @@ void NotationInteraction::showItem(const mu::engraving::EngravingItem* el, int s
         return;
     }
 
+    const InputState& is = score()->inputState();
+    const bool showBeyondScore = score()->noteEntryMode() && is.beyondScore() && (el == is.segment() || el == is.cr());
+    if (showBeyondScore && staffIndex < 0 && is.track() != muse::nidx) {
+        staffIndex = static_cast<int>(is.staffIdx());
+    }
+
+    if (m->isMeasure()) {
+        const Measure* mm = toMeasure(m)->coveringMMRestOrThis();
+        if (mm != m) {
+            m = mm;
+            el = mm;
+        }
+    }
+
     mu::engraving::System* sys = m->system();
     if (!sys) {
         return;
@@ -8013,7 +8060,12 @@ void NotationInteraction::showItem(const mu::engraving::EngravingItem* el, int s
     const double border = _spatium * 3;
     RectF showRect;
     const SysStaff* staff = staffIndex >= 0 ? sys->staff(staffIndex) : nullptr;
-    if (!staff) {
+    if (showBeyondScore) {
+        const double previewWidth = 6 * _spatium;
+        const double y = staff ? sys->staffCanvasYpage(staffIndex) : mRect.y();
+        const double h = staff ? staff->bbox().height() : mRect.height();
+        showRect = RectF(mRect.right(), y, previewWidth, h).adjusted(-border, -border, border, border);
+    } else if (!staff) {
         showRect = RectF(mRect.x(), sysRect.y(), mRect.width(), sysRect.height())
                    .adjusted(-border, -border, border, border);
     } else {

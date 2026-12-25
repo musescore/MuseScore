@@ -882,8 +882,8 @@ bool Score::getPosition(Position* pos, const PointF& p, voice_idx_t voice) const
         // this makes it easier to add notes far above or below the staff
         // not helpful for tab since notes are not entered above or below
         Segment* seg = inputState().segment();
-        if (seg) {
-            preferredSystem = seg->system();
+        if (seg && seg->measure()) {
+            preferredSystem = seg->measure()->coveringMMRestOrThis()->system();
         }
         track_idx_t track = inputState().track();
         if (track != muse::nidx) {
@@ -980,9 +980,14 @@ bool Score::getPosition(Position* pos, const PointF& p, voice_idx_t voice) const
 
         double x1 = segment->x();
         if (!ns) {
-            if (measure == score()->lastMeasure() && x > measure->ldata()->bbox().width()) {
+            if (measure == score()->lastMeasureMM() && x > measure->ldata()->bbox().width()) {
                 x = measure->ldata()->bbox().width() + score()->style().spatium();
                 pos->beyondScore = true;
+                if (measure->isMMRest() && score()->lastMeasure()) {
+                    if (Segment* lastSeg = score()->lastMeasure()->last(SegmentType::ChordRest)) {
+                        segment = lastSeg;
+                    }
+                }
             } else {
                 x = x1;
             }
@@ -1006,17 +1011,17 @@ bool Score::getPosition(Position* pos, const PointF& p, voice_idx_t voice) const
     // TODO: restrict to reasonable values (pitch 0-127)
     //
     const Staff* s      = staff(pos->staffIdx);
-    const Fraction tick = segment->tick();
+    const Fraction tick = pos->beyondScore ? score()->endTick() : segment->tick();
     const double mag     = s->staffMag(tick);
     // in TABs, step from one string to another; in other staves, step on and between lines
     double lineDist = s->staffType(tick)->lineDistance().val()
-                      * (s->isTabStaff(measure->tick()) ? 1 : .5)
+                      * (s->isTabStaff(pos->beyondScore ? tick : measure->tick()) ? 1 : .5)
                       * mag
                       * style().spatium();
 
     const double yOff = sstaff->yOffset();  // Get system staff vertical offset (usually for 1-line staves)
     pos->line = lrint((pppp.y() - sstaff->bbox().y() - yOff) / lineDist);
-    if (s->isTabStaff(measure->tick())) {
+    if (s->isTabStaff(pos->beyondScore ? tick : measure->tick())) {
         if (pos->line < -1 || pos->line > s->lines(tick) + 1) {
             return false;
         }
@@ -1027,7 +1032,7 @@ bool Score::getPosition(Position* pos, const PointF& p, voice_idx_t voice) const
         }
     } else {
         int minLine   = absStep(MIN_PITCH);
-        ClefType clef = s->clef(segment->tick());
+        ClefType clef = s->clef(tick);
         minLine       = relStep(minLine, clef);
         int maxLine   = absStep(MAX_PITCH);
         maxLine       = relStep(maxLine, clef);
