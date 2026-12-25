@@ -315,6 +315,8 @@ public:
     bool visible(staff_idx_t staffIdx) const;
     bool stemless(staff_idx_t staffIdx) const;
     bool isFinalMeasureOfSection() const;
+    bool hasSectionBreakIncludingMMRest() const;
+    LayoutBreak* sectionBreakElementIncludingMMRest(bool includeNextFrames = true) const;
     LayoutBreak* sectionBreakElement(bool includeNextFrames = true) const;
     bool isAnacrusis() const;
     bool isFirstInSystem() const;
