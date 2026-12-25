@@ -59,7 +59,7 @@ std::optional<mnx::sequence::Event> MnxExporter::mnxEventFromCR(const engraving:
 {
     auto pointer = muse::value(m_crToMnxEvent, cr);
     if (!pointer.empty()) {
-        return mnx::sequence::Event(mnxDocument().root(), pointer);
+        return mnx::sequence::Event(mnxDocument().documentData(), pointer);
     }
     return std::nullopt;
 }
@@ -78,19 +78,6 @@ size_t MnxExporter::mnxMeasureIndexFromMeasure(const engraving::Measure* measure
         throw std::logic_error("Measure is not mapped to an MNX measure index.");
     }
     return result;
-}
-
-//---------------------------------------------------------
-//   mnxPartStaffFromStaffIdx
-//---------------------------------------------------------
-
-std::pair<size_t, int> MnxExporter::mnxPartStaffFromStaffIdx(engraving::staff_idx_t staffIdx) const
-{
-    const auto it = m_staffToPartStaff.find(staffIdx);
-    IF_ASSERT_FAILED(it != m_staffToPartStaff.end()) {
-        throw std::logic_error("Staff index is not mapped to an MNX part/staff.");
-    }
-    return it->second;
 }
 
 //---------------------------------------------------------
@@ -207,7 +194,7 @@ muse::Ret MnxExporter::exportMnx()
             "MNX export skipped because the score contains no exportable parts. (Tablature is not supported yet).").translated();
         return muse::make_ret(muse::Ret::Code::NotSupported, msg);
     }
-    createLayout(m_exportedStaves, "full-score");
+    createLayout("full-score");
     /// @todo Creation of all layouts and scores, including excerpts. (Deferred to a future dev cycle.)
     return muse::make_ok();
 }

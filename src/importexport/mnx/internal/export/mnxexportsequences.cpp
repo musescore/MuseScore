@@ -56,6 +56,7 @@
 #include "engraving/dom/tuplet.h"
 #include "engraving/dom/utils.h"
 #include "engraving/editing/transpose.h"
+#include "engraving/types/symnames.h"
 
 #include "internal/shared/mnxtypesconv.h"
 #include "log.h"
@@ -71,7 +72,9 @@ namespace mu::iex::mnxio {
 static void exportAccidentalDetails(mnx::sequence::Note& mnxNote, const Note* note)
 {
     if (Accidental* acc = note->accidental()) {
-        bool force = acc->role() == AccidentalRole::USER;
+        // A reader would show the accidental of a note with an empty head, so one that is hidden with its note is forced.
+        const bool hiddenWithNote = !note->visible() && !acc->visible();
+        const bool force = acc->role() == AccidentalRole::USER || hiddenWithNote;
         const AccidentalBracket bracket = acc->bracket();
         if (force || bracket != AccidentalBracket::NONE) {
             auto accDisp = mnxNote.ensure_accidentalDisplay(acc->visible());
@@ -124,7 +127,7 @@ static void exportEnclosure(MnxItem& mnxItem, const EngravingItem* item)
 
 //---------------------------------------------------------
 //   exportNotehead
-//   export a notehead that differs from the one a reader would choose
+//   export a notehead that is hidden or differs from the one a reader would choose
 //---------------------------------------------------------
 
 // MnxItem is an MNX note or kit note.
@@ -135,6 +138,12 @@ static void exportNotehead(MnxItem& mnxItem, const Note* note, NoteHeadGroup def
 {
     const NoteHeadGroup group = note->headGroup();
     const NoteHeadType type = note->headType();
+    if (!note->visible()) {
+        // MNX cannot hide a note, but it can give it an empty head.
+        const mnx::NoteheadShape hiddenShape = toMnxNotehead(group, SymId::noSym, false).first;
+        mnxItem.ensure_notehead(hiddenShape).set_glyph(SymNames::nameForSymId(SymId::noteheadNull).ascii());
+        return;
+    }
     if (group == defaultGroup && type == NoteHeadType::HEAD_AUTO) {
         return;
     }
@@ -490,6 +499,11 @@ void MnxExporter::createTies(mnx::sequence::NoteBase& mnxNote, Note* note)
             LOGW() << "Skipping tie with missing target note.";
             return;
         }
+        if (mnxPartIdxForChordRest(targetNote->chord()) != mnxPartIdxForChordRest(note->chord())) {
+            // MNX has no tie from one part to another, which is what one across an instrument change would be.
+            LOGI() << "Skipping tie across an instrument change: its notes are in different MNX parts.";
+            return;
+        }
 
         auto mnxTie = mnxNote.ensure_ties().append();
         mnxTie.set_target(getOrAssignEID(targetNote).toStdString());
@@ -556,6 +570,11 @@ bool MnxExporter::createNotes(mnx::sequence::Event& mnxEvent, ChordRest* chordRe
         return false;
     }
 
+    // The MNX part being exported has a kit only if its instrument uses a drumset (see exportDrumsetKit).
+    const Chord* chord = toChord(chordRest);
+    const Instrument* instrument = m_currentSplitPart ? m_currentSplitPart->instrument : chord->part()->instrument(chord->tick());
+    const Drumset* drumset = instrument && instrument->useDrumset() ? instrument->drumset() : nullptr;
+
     auto appendKitNote = [&](mnx::Array<MnxKitNote>& mnxKitNotes, Note* note) -> bool {
         const int pitch = note->pitch();
         if (!pitchIsValid(pitch)) {
@@ -565,15 +584,17 @@ bool MnxExporter::createNotes(mnx::sequence::Event& mnxEvent, ChordRest* chordRe
         const std::string kitId = "drum-midi-" + std::to_string(pitch);
         auto mnxKitNote = mnxKitNotes.append(kitId);
         m_mnxDocument.assignId(mnxKitNote, getOrAssignEID(note).toStdString());
-        const Drumset* drumset = note->part()->instrument(note->tick())->drumset();
-        exportNotehead(mnxKitNote, note, drumset ? drumset->noteHead(pitch) : NoteHeadGroup::HEAD_NORMAL);
+        exportNotehead(mnxKitNote, note, drumset->noteHead(pitch));
         createTies(mnxKitNote, note);
         exportEnclosure(mnxKitNote, note);
         return true;
     };
 
+    // A note held in this MNX part past the change to another instrument, as in a tuplet that crosses it
+    // or a tie chain, takes its clef from where its unit or tie chain starts, before the change.
+    const Fraction clefTick = mnxPartTick(chord);
     auto appendNote = [&](mnx::Array<MnxNote>& mnxNotes, Note* note) -> bool {
-        const auto pitch = toMnxPitch(note);
+        const auto pitch = toMnxPitch(note, clefTick);
         if (!pitch) {
             LOGW() << "Skipping note with unsupported pitch.";
             return false;
@@ -592,23 +613,19 @@ bool MnxExporter::createNotes(mnx::sequence::Event& mnxEvent, ChordRest* chordRe
         return true;
     };
 
-    const Chord* chord = toChord(chordRest);
     const std::vector<Note*>& chordNotes = chord->notes();
     IF_ASSERT_FAILED(!chordNotes.empty()) {
         LOGW() << "Skipping chord event with no notes.";
         return false;
     }
 
-    const Staff* staff = chord->staff();
-    const bool isDrumset = staff && staff->isDrumStaff(chord->tick());
-    if (isDrumset) {
+    if (drumset) {
         // Only the drumset's pitches have kit components. MNX lets a kit part also hold pitched
         // notes, and that is how the importer brings in any other note, so export it that way.
-        const Drumset* drumset = chord->part()->instrument(chord->tick())->drumset();
         std::vector<Note*> kitNotes;
         std::vector<Note*> pitchedNotes;
         for (Note* note : chordNotes) {
-            const bool isKitNote = drumset && pitchIsValid(note->pitch()) && drumset->isValid(note->pitch());
+            const bool isKitNote = pitchIsValid(note->pitch()) && drumset->isValid(note->pitch());
             (isKitNote ? kitNotes : pitchedNotes).push_back(note);
         }
         bool hasNote = false;
@@ -696,8 +713,33 @@ void MnxExporter::createBeam(ExportContext& ctx, ChordRest* chordRest)
     if (!beam) {
         return;
     }
-    const std::vector<ChordRest*>& elements = beam->elements();
-    if (elements.empty() || elements.front() != chordRest) {
+    // A beam is written as one MNX beam for each run of consecutive events in it that the MNX part
+    // holds, if the run has at least two events. Events of another instrument's part break a run. So do
+    // the chords of a two-chord tremolo: MuseScore keeps them in a beam, but MNX writes them as a
+    // multi-note tremolo, which is never beamed. So does a hidden or gap rest, which is written as a
+    // space, not an event. This call writes the run that starts with chordRest.
+    std::vector<ChordRest*> elements;
+    bool runStarted = false;
+    bool previousKept = false;
+    for (ChordRest* element : beam->elements()) {
+        const bool isSpace = element && element->isRest() && (!element->visible() || toRest(element)->isGap());
+        const bool kept = element && isCurrentChordRest(element) && !isSpace
+                          && !(element->isChord() && toChord(element)->tremoloTwoChord());
+        if (!runStarted) {
+            runStarted = element == chordRest && kept && !previousKept;
+        }
+        if (runStarted) {
+            if (!kept) {
+                break;
+            }
+            elements.push_back(element);
+        }
+        previousKept = kept;
+    }
+    if (elements.size() < 2) {
+        if (!elements.empty() && elements.size() < beam->elements().size()) {
+            LOGI() << "Skipping the part of a beam left with one event by an instrument change, tremolo or space.";
+        }
         return;
     }
     IF_ASSERT_FAILED(elements.front()->measure() == ctx.measure) {
@@ -1189,6 +1231,86 @@ void MnxExporter::appendContent(mnx::sequence::SequenceContent content, ExportCo
 }
 
 //---------------------------------------------------------
+//   sequenceUnits
+//   the units of a voice in a measure
+//---------------------------------------------------------
+
+// A unit is what cannot be split between two MNX parts: a top-level tuplet, a two-chord tremolo,
+// or a single ChordRest with its grace notes. It belongs to the part in effect where it starts
+// (see MnxExporter::ownerTick), and it spans [from, to) in score ticks.
+std::vector<MnxExporter::SequenceUnit> MnxExporter::sequenceUnits(const std::vector<ChordRest*>& chordRests)
+{
+    std::vector<SequenceUnit> result;
+    for (size_t idx = 0; idx < chordRests.size();) {
+        ChordRest* chordRest = chordRests[idx];
+        SequenceUnit unit;
+        unit.chordRests.push_back(chordRest);
+        unit.range = { chordRest->tick(), chordRest->endTick() };
+        size_t next = idx + 1;
+
+        if (const Tuplet* tuplet = chordRest->tuplet()) {
+            while (tuplet->tuplet()) {
+                tuplet = tuplet->tuplet();
+            }
+            while (next < chordRests.size() && tupletContainsChordRest(tuplet, chordRests[next])) {
+                unit.chordRests.push_back(chordRests[next++]);
+            }
+            unit.range = { tuplet->tick(), tuplet->endTick() };
+        } else if (chordRest->isChord()) {
+            const TremoloTwoChord* tremolo = toChord(chordRest)->tremoloTwoChord();
+            if (tremolo && tremolo->chord1() == chordRest && next < chordRests.size() && chordRests[next] == tremolo->chord2()) {
+                unit.chordRests.push_back(chordRests[next++]);
+                unit.range.to = tremolo->chord2()->endTick();
+            }
+        }
+
+        result.push_back(std::move(unit));
+        idx = next;
+    }
+    return result;
+}
+
+//---------------------------------------------------------
+//   ownedSequenceUnits
+//   the units of a voice that the MNX part being exported holds
+//---------------------------------------------------------
+
+std::vector<MnxExporter::SequenceUnit> MnxExporter::ownedSequenceUnits(const std::vector<ChordRest*>& chordRests) const
+{
+    std::vector<SequenceUnit> result = sequenceUnits(chordRests);
+    result.erase(std::remove_if(result.begin(), result.end(), [this](const SequenceUnit& unit) {
+        return !isCurrentAt(mnxPartTick(unit.chordRests.front()));
+    }), result.end());
+    return result;
+}
+
+//---------------------------------------------------------
+//   appendSplitMeasureContent
+//   write a voice of a measure that an instrument change splits
+//---------------------------------------------------------
+
+// Each MNX part accounts for the whole measure: where another instrument's part holds the music,
+// at the start, in the middle or at the end, it writes a space. The spaces are measured in score
+// ticks, so a tuplet or a note held across the change cannot make them drift.
+void MnxExporter::appendSplitMeasureContent(mnx::sequence::SequenceContent content, ExportContext& ctx,
+                                            const std::vector<SequenceUnit>& units)
+{
+    auto appendSpace = [&](const Fraction& duration) {
+        if (duration > Fraction(0, 1)) {
+            content.appendSpace(toMnxFractionValue(duration).reduced());
+        }
+    };
+
+    Fraction pos = ctx.measure->tick();
+    for (const SequenceUnit& unit : units) {
+        appendSpace(unit.range.from - pos);
+        appendContent(content, ctx, unit.chordRests, ContentContext::Sequence);
+        pos = std::max(pos, unit.range.to);
+    }
+    appendSpace(ctx.measure->endTick() - pos);
+}
+
+//---------------------------------------------------------
 //   createSequences
 //---------------------------------------------------------
 
@@ -1197,6 +1319,11 @@ void MnxExporter::createSequences(const Part* part, const Measure* measure, mnx:
     const size_t staves = part->nstaves();
     const track_idx_t partStartTrack = part->trackRange().startTrack;
     auto mnxSequences = mnxMeasure.sequences();
+
+    // When an instrument change splits the measure, this MNX part holds only some of its music.
+    const std::vector<MnxTickRange> active = currentRangesIn(measure);
+    const bool wholeMeasure = active.size() == 1 && active.front().from <= measure->tick()
+                              && active.front().to >= measure->endTick();
 
     for (size_t staffIdx = 0; staffIdx < staves; ++staffIdx) {
         // (sequence index, voice) for each sequence written for this staff
@@ -1217,6 +1344,23 @@ void MnxExporter::createSequences(const Part* part, const Measure* measure, mnx:
 
             if (chordRests.empty()) {
                 continue;
+            }
+
+            // A chord tied from the previous instrument's part may still belong to it (see mnxPartTick).
+            const bool holdsAll = wholeMeasure && std::all_of(chordRests.begin(), chordRests.end(), [&](const ChordRest* cr) {
+                return isCurrentChordRest(cr);
+            });
+            std::vector<SequenceUnit> ownedUnits;
+            if (!holdsAll) {
+                ownedUnits = ownedSequenceUnits(chordRests);
+                if (ownedUnits.empty()) {
+                    continue; // another instrument's MNX part holds all of this voice
+                }
+                // A measure rest stays whole in the part where the measure starts.
+                if (chordRests.size() == 1 && chordRests.front()->isRest()
+                    && toRest(chordRests.front())->durationType().isMeasure()) {
+                    LOGI() << "Instrument change inside a measure rest; the rest goes to the instrument where the measure starts.";
+                }
             }
 
             auto mnxSequence = mnxSequences.append();
@@ -1258,7 +1402,11 @@ void MnxExporter::createSequences(const Part* part, const Measure* measure, mnx:
             }
 
             ExportContext ctx(part, measure, mnxMeasure, static_cast<staff_idx_t>(staffIdx), voice, mnxSequence.staff());
-            appendContent(mnxSequence.content(), ctx, chordRests, ContentContext::Sequence);
+            if (holdsAll) {
+                appendContent(mnxSequence.content(), ctx, chordRests, ContentContext::Sequence);
+            } else {
+                appendSplitMeasureContent(mnxSequence.content(), ctx, ownedUnits);
+            }
             staffSequences.emplace_back(mnxSequences.size() - 1, voice);
         }
 
