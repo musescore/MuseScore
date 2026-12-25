@@ -25,6 +25,7 @@
 #include "../dom/barline.h"
 #include "../dom/chord.h"
 #include "../dom/factory.h"
+#include "../dom/guitarbend.h"
 #include "../dom/measure.h"
 #include "../dom/note.h"
 #include "../dom/score.h"
@@ -33,7 +34,78 @@
 #include "../dom/slur.h"
 #include "../dom/utils.h"
 
+#include "navigation.h"
+
 using namespace mu::engraving;
+
+static bool hasAutoDirection(const Slur* slur)
+{
+    return slur && slur->slurDirection() == DirectionV::AUTO;
+}
+
+// The slur with automatic direction between two chords or rests that isn't partial: a partial one goes on past a
+// barline or comes from before it
+static Slur* nonPartialAutoSlur(const ChordRest* firstChordRest, const ChordRest* secondChordRest)
+{
+    const int tick = firstChordRest->tick().ticks();
+    for (const auto& interval : firstChordRest->score()->spannerMap().findOverlapping(tick, tick + 1)) {
+        Slur* slur = interval.value->isSlur() ? toSlur(interval.value) : nullptr;
+        if (hasAutoDirection(slur) && slur->startElement() == firstChordRest && slur->endElement() == secondChordRest
+            && !slur->isOutgoing() && !slur->isIncoming()) {
+            return slur;
+        }
+    }
+    return nullptr;
+}
+
+// The chord or rest the music goes on to after chordRest: none before a jump or at the end of a first ending
+static ChordRest* nextChordRestInRepeatSection(ChordRest* chordRest)
+{
+    ChordRestNavigateOptions options;
+    options.disableOverRepeats = true;
+    return Navigation::nextChordRest(chordRest, options);
+}
+
+// Where a slur from firstChordRest ends when no end is given: on the next chord or rest, or past the notes tied on from
+// there. With nothing to go to, on firstChordRest itself
+static ChordRest* defaultSlurEnd(ChordRest* firstChordRest)
+{
+    ChordRest* secondChordRest = nextChordRestInRepeatSection(firstChordRest);
+
+    if (!secondChordRest) {
+        return firstChordRest;
+    }
+    if (!secondChordRest->isChord()) {
+        return secondChordRest;
+    }
+
+    bool firstChordRestIsTiedToSecond = firstChordRest->isChord() && toChord(firstChordRest)->allNotesTiedToNext()
+                                        && toChord(firstChordRest)->upNote()->tieFor()->endNote()->parent() == secondChordRest;
+
+    // Follow chain of tied notes and slur until the last
+    if (firstChordRestIsTiedToSecond || !firstChordRest->isGrace()) {
+        while (toChord(secondChordRest)->allNotesTiedToNext()) {
+            secondChordRest = toChord(secondChordRest)->upNote()->tieFor()->endNote()->chord();
+        }
+    }
+
+    // If the first chord rest is also tied to this chain, slur to the next non-tied note
+    if (firstChordRestIsTiedToSecond) {
+        ChordRest* nextCandidate = nextChordRestInRepeatSection(secondChordRest);
+        if (nextCandidate) {
+            secondChordRest = nextCandidate;
+        }
+    }
+
+    return secondChordRest;
+}
+
+// A hammer-on/pull-off from a chord needs an end note when no chord comes right after it
+static bool hammerOnPullOffNeedsEndNote(ChordRest* firstChordRest)
+{
+    const ChordRest* next = nextChordRestInRepeatSection(firstChordRest);
+    return firstChordRest->isChord() && !(next && next->isChord());
+}
 
 std::vector<EditSlur::AddedSlur> EditSlur::addSlurs(Transaction& tx, Score* score, const Slur* slurTemplate)
 {
@@ -182,14 +254,34 @@ EditSlur::AddedSlur EditSlur::addSlur(Transaction&, Score* score, EngravingItem*
     }
 
     const bool toNextChord = !secondItem;
+    const bool endGiven = secondChordRest;
     Slur* slur = firstChordRest->slur(secondChordRest);
-    if (!slur || slur->slurDirection() != DirectionV::AUTO) {
-        return { score->addSlur(firstChordRest, secondChordRest, slurTemplate), false, toNextChord };
-    } else if (slurTemplate && slurTemplate->isHammerOnPullOff()) {
-        // Replace existing slur with HOPO
-        score->undoRemoveElement(slur);
-        return { score->addSlur(firstChordRest, secondChordRest, slurTemplate), true, toNextChord };
+    if (!endGiven) {
+        secondChordRest = defaultSlurEnd(firstChordRest);
+
+        // ChordRest::slur() only finds a slur that ends on the next chord or rest.
+        // With tied notes the slur ends further on, so look for one there too
+        if (!hasAutoDirection(slur)) {
+            slur = nonPartialAutoSlur(firstChordRest, secondChordRest);
+        }
     }
 
-    return { slur, false, toNextChord };
+    // A slur whose direction was set by hand doesn't count, so another can be added
+    const bool alreadyThere = hasAutoDirection(slur);
+    const bool isHammerOnPullOff = slurTemplate && slurTemplate->isHammerOnPullOff();
+
+    if (alreadyThere && !isHammerOnPullOff) {
+        return { slur, false, toNextChord };
+    }
+    if (alreadyThere) {
+        // Replace existing slur with HOPO
+        score->undoRemoveElement(slur);
+    }
+    if (isHammerOnPullOff && !endGiven && hammerOnPullOffNeedsEndNote(firstChordRest)) {
+        if (Note* endNote = GuitarBend::createEndNote(toChord(firstChordRest)->upNote())) {
+            secondChordRest = endNote->chord();
+        }
+    }
+
+    return { score->addSlur(firstChordRest, secondChordRest, slurTemplate), alreadyThere, toNextChord };
 }
