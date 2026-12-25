@@ -22,10 +22,23 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
+#include <tuple>
+#include <vector>
+
 #include "utils/scorerw.h"
 #include "engraving/compat/midi/compatmidirender.h"
 #include "engraving/rw/mscloader.h"
+#include "engraving/dom/articulation.h"
+#include "engraving/dom/bend.h"
+#include "engraving/dom/chord.h"
+#include "engraving/dom/factory.h"
+#include "engraving/dom/measure.h"
+#include "engraving/dom/note.h"
 #include "engraving/dom/noteevent.h"
+#include "engraving/dom/ornament.h"
+#include "engraving/dom/segment.h"
+#include "engraving/dom/tie.h"
 
 using namespace mu::engraving;
 
@@ -1105,4 +1118,498 @@ TEST_F(MidiRenderer_Tests, vibrato)
     checkPitchBend(events, 1190, 7974);
 
     EXPECT_TRUE(events[DEFAULT_CHANNEL].empty());
+}
+
+//! A trill on the first of three tied notes covers the whole tie. If that note is excluded, the next one is struck by itself
+TEST_F(MidiRenderer_Tests, playOnPasses_tiedToExcludedTrill)
+{
+    MasterScore* score = ScoreRW::readScore(muse::io::path_t("unrollrepeats_data/play-on-passes-ties.mscx"));
+    ASSERT_TRUE(score);
+
+    Chord* chord = score->firstMeasure()->findChord(Fraction(0, 1), 0);
+    ASSERT_TRUE(chord);
+
+    Ornament* trill = Factory::createOrnament(chord);
+    trill->setSymId(SymId::ornamentTrill);
+    chord->add(trill);
+    chord->notes().front()->setPlayOnPasses({ 2 });
+
+    EventsHolder events;
+    CompatMidiRendererInternal::Context ctx;
+    CompatMidiRender::renderScore(score, events, ctx, true);
+
+    std::vector<int> firstPassOnTicks;
+    for (const auto& [tick, event] : events[0]) {
+        if (tick < 1920 && event.type() == ME_NOTEON && event.velo() > 0) {
+            firstPassOnTicks.push_back(tick);
+        }
+    }
+
+    EXPECT_EQ(firstPassOnTicks, std::vector<int> { 480 });
+
+    delete score;
+}
+
+//! A trill on the first of three tied notes covers the whole tie, but only as long as the notes are played
+TEST_F(MidiRenderer_Tests, playOnPasses_trillEndsWithTie)
+{
+    // The index of the note that is played on the second pass only
+    for (int restricted : { 0, 1, 2 }) {
+        MasterScore* score = ScoreRW::readScore(muse::io::path_t("unrollrepeats_data/play-on-passes-ties.mscx"));
+        ASSERT_TRUE(score);
+
+        const Measure* measure = score->firstMeasure();
+        Chord* chord = measure->findChord(Fraction(0, 1), 0);
+        Ornament* trill = Factory::createOrnament(chord);
+        trill->setSymId(SymId::ornamentTrill);
+        chord->add(trill);
+        measure->findChord(Fraction(restricted, 4), 0)->notes().front()->setPlayOnPasses({ 2 });
+
+        EventsHolder events;
+        CompatMidiRendererInternal::Context ctx;
+        CompatMidiRender::renderScore(score, events, ctx, true);
+
+        const int silentFrom = restricted * 480;
+        const int silentTo = silentFrom + 479;
+        int sounding = 0;
+        int lastTick = 0;
+        for (const auto& [tick, event] : events[0]) {
+            if (event.type() != ME_NOTEON) {
+                continue;
+            }
+
+            // [THEN] No trill note is struck while the excluded note would be played
+            if (event.velo() > 0) {
+                EXPECT_FALSE(tick >= silentFrom && tick <= silentTo) << restricted << " " << tick;
+            }
+
+            // [THEN] Notes don't overlap
+            sounding += event.velo() > 0 ? 1 : -1;
+            EXPECT_LE(sounding, 1) << restricted << " " << tick;
+            lastTick = tick;
+        }
+
+        // [THEN] Nothing sounds longer than the tied notes
+        EXPECT_LE(lastTick, 3840 + 3 * 480) << restricted;
+
+        delete score;
+    }
+}
+
+//! Three tied quarter notes in a repeated measure. One of them is restricted to the second pass
+TEST_F(MidiRenderer_Tests, playOnPasses_tieChain)
+{
+    using Notes = std::vector<std::pair<int, int> >; // note on and off ticks
+
+    const std::vector<Notes> firstPass = {
+        { { 480, 1439 } },
+        { { 0, 479 }, { 960, 1439 } },
+        { { 0, 959 } },
+    };
+
+    for (size_t restricted = 0; restricted < firstPass.size(); ++restricted) {
+        MasterScore* score = ScoreRW::readScore(muse::io::path_t("unrollrepeats_data/play-on-passes-ties.mscx"));
+        ASSERT_TRUE(score);
+
+        Chord* chord = score->firstMeasure()->findChord(Fraction(static_cast<int>(restricted), 4), 0);
+        ASSERT_TRUE(chord);
+        chord->notes().front()->setPlayOnPasses({ 2 });
+
+        EventsHolder events;
+        CompatMidiRendererInternal::Context ctx;
+        CompatMidiRender::renderScore(score, events, ctx, true);
+
+        Notes notes;
+        int onTick = -1;
+        for (const auto& [tick, event] : events[0]) {
+            if (event.type() != ME_NOTEON) {
+                continue;
+            }
+            if (event.velo() > 0) {
+                onTick = tick;
+            } else {
+                notes.emplace_back(onTick, tick);
+            }
+        }
+
+        // The second pass, starting after two measures, plays the whole tie
+        Notes expected = firstPass[restricted];
+        expected.emplace_back(3840, 5279);
+
+        EXPECT_EQ(notes, expected) << "restricted note " << restricted;
+
+        delete score;
+    }
+}
+
+//! Quarter notes A, B tied to C, and D, with bends from A to B and from C to D. C is played on the second pass only
+TEST_F(MidiRenderer_Tests, playOnPasses_bendOnExcludedTiedNote)
+{
+    int bendOfB[2] = { 0, 0 };
+
+    for (bool restricted : { false, true }) {
+        MasterScore* score = ScoreRW::readScore(muse::io::path_t("unrollrepeats_data/play-on-passes-bends.mscx"));
+        ASSERT_TRUE(score);
+
+        Measure* measure = score->firstMeasure();
+        score->startCmd(TranslatableString::untranslatable("MIDI renderer tests"));
+        for (int i : { 0, 2 }) {
+            Note* start = measure->findChord(Fraction(i, 4), 0)->notes().front();
+            Note* end = measure->findChord(Fraction(i + 1, 4), 0)->notes().front();
+            ASSERT_TRUE(score->addGuitarBend(GuitarBendType::BEND, start, end));
+        }
+        score->endCmd();
+        if (restricted) {
+            measure->findChord(Fraction(2, 4), 0)->notes().front()->setPlayOnPasses({ 2 });
+        }
+
+        EventsHolder events;
+        CompatMidiRendererInternal::Context ctx;
+        CompatMidiRender::renderScore(score, events, ctx, true);
+
+        for (const auto& [tick, event] : events[0]) {
+            if (event.type() != ME_PITCHBEND) {
+                continue;
+            }
+            const int value = event.dataA() + 128 * event.dataB();
+            if (tick >= 480 && tick < 960) {
+                bendOfB[restricted] = std::max(bendOfB[restricted], value);
+            }
+            // [THEN] On the first pass C isn't bent towards D
+            if (restricted && tick >= 960 && tick < 1440) {
+                EXPECT_EQ(value, 8192) << "tick " << tick;
+            }
+        }
+
+        delete score;
+    }
+
+    // [THEN] Excluding C doesn't change how far B is bent
+    EXPECT_GT(bendOfB[0], 8192);
+    EXPECT_EQ(bendOfB[1], bendOfB[0]);
+}
+
+//! A note before two endings, tied into both of them: the tie into the second ending is a partial tie
+TEST_F(MidiRenderer_Tests, playOnPasses_partialTieFromExcludedNote)
+{
+    for (bool restricted : { false, true }) {
+        MasterScore* score = ScoreRW::readScore(muse::io::path_t("unrollrepeats_data/play-on-passes-volta.mscx"));
+        ASSERT_TRUE(score);
+
+        // [GIVEN] The outgoing note is played on the first pass only
+        if (restricted) {
+            Chord* chord = score->firstMeasure()->findChord(Fraction(3, 4), 0);
+            ASSERT_TRUE(chord);
+            chord->notes().front()->setPlayOnPasses({ 1 });
+        }
+
+        EventsHolder events;
+        CompatMidiRendererInternal::Context ctx;
+        CompatMidiRender::renderScore(score, events, ctx, true);
+
+        // The second ending is played at the fourth measure of the unrolled score
+        bool struck = false;
+        for (const auto& [tick, event] : events[0]) {
+            struck |= tick == 5760 && event.type() == ME_NOTEON && event.velo() > 0;
+        }
+        EXPECT_EQ(struck, restricted);
+
+        delete score;
+    }
+}
+
+static bool isStruckAt(const EventsHolder& events, int tick, int pitch)
+{
+    for (size_t channel = 0; channel < events.size(); ++channel) {
+        for (const auto& [eventTick, event] : events[channel]) {
+            if (eventTick == tick && event.type() == ME_NOTEON && event.pitch() == pitch && event.velo() > 0) {
+                return true;
+            }
+        }
+    }
+
+    return false;
+}
+
+//! Whole notes: A tied into the repeated section B, C, with C partially tied back to B and played on the second pass only
+TEST_F(MidiRenderer_Tests, playOnPasses_tieIntoRepeatFromExcludedNote)
+{
+    MasterScore* score = ScoreRW::readScore(muse::io::path_t("unrollrepeats_data/play-on-passes-tie-into-repeat.mscx"));
+    ASSERT_TRUE(score);
+
+    const Measure* measure = score->firstMeasure()->nextMeasure()->nextMeasure();
+    measure->findChord(measure->tick(), 0)->notes().front()->setPlayOnPasses({ 2 });
+
+    EventsHolder events;
+    CompatMidiRendererInternal::Context ctx;
+    CompatMidiRender::renderScore(score, events, ctx, true);
+
+    // [THEN] B is held from A on the first pass, and struck by itself after the jump back
+    EXPECT_FALSE(isStruckAt(events, 1920, 69));
+    EXPECT_TRUE(isStruckAt(events, 3 * 1920, 69));
+
+    delete score;
+}
+
+//! The same pitch twice in a chord, where the longer note is played on the second pass only
+TEST_F(MidiRenderer_Tests, playOnPasses_unisonWithExcludedNote)
+{
+    MasterScore* score = ScoreRW::readScore(muse::io::path_t("unrollrepeats_data/play-on-passes-ties.mscx"));
+    ASSERT_TRUE(score);
+
+    Chord* chord = score->firstMeasure()->findChord(Fraction(0, 1), 0);
+    Note* longNote = chord->notes().front();
+    longNote->setPlayOnPasses({ 2 });
+
+    Note* shortNote = Factory::createNote(chord);
+    shortNote->setTrack(chord->track());
+    shortNote->setPitch(longNote->pitch());
+    shortNote->setTpcFromPitch();
+    chord->add(shortNote);
+
+    EventsHolder events;
+    CompatMidiRendererInternal::Context ctx;
+    CompatMidiRender::renderScore(score, events, ctx, true);
+
+    // [THEN] On the first pass the other note is still struck, on the second one only the longer note is
+    EXPECT_TRUE(isStruckAt(events, 0, 72));
+    EXPECT_EQ(std::count_if(events[0].begin(), events[0].end(), [](const auto& pair) {
+        return pair.first == 3840 && pair.second.type() == ME_NOTEON && pair.second.velo() > 0;
+    }), 1);
+
+    delete score;
+}
+
+//! Adds two tied notes, each with the same pitch as the first two of three tied quarter notes
+static void addShorterTiedUnison(const Measure* measure)
+{
+    std::vector<Note*> shortNotes;
+    for (int quarter : { 0, 1 }) {
+        Chord* chord = measure->findChord(Fraction(quarter, 4), 0);
+        Note* note = Factory::createNote(chord);
+        note->setTrack(chord->track());
+        note->setPitch(72);
+        note->setTpcFromPitch();
+        chord->add(note);
+        shortNotes.push_back(note);
+    }
+
+    Tie* tie = Factory::createTie(shortNotes[0]);
+    tie->setTrack(shortNotes[0]->track());
+    tie->setStartNote(shortNotes[0]);
+    tie->setEndNote(shortNotes[1]);
+    tie->setTick(shortNotes[0]->tick());
+    tie->setTick2(shortNotes[1]->tick());
+    shortNotes[0]->setTieFor(tie);
+    shortNotes[1]->setTieBack(tie);
+}
+
+//! Two tied notes, each with the same pitch as the first two of three tied quarter notes. The second one
+//! of the longer tie is played on the second pass only
+TEST_F(MidiRenderer_Tests, playOnPasses_tiedUnisonWithExcludedNote)
+{
+    MasterScore* score = ScoreRW::readScore(muse::io::path_t("unrollrepeats_data/play-on-passes-ties.mscx"));
+    ASSERT_TRUE(score);
+
+    const Measure* measure = score->firstMeasure();
+    measure->findChord(Fraction(1, 4), 0)->notes().front()->setPlayOnPasses({ 2 });
+
+    addShorterTiedUnison(measure);
+
+    EventsHolder events;
+    CompatMidiRendererInternal::Context ctx;
+    CompatMidiRender::renderScore(score, events, ctx, true);
+
+    // [THEN] On the first pass the shorter tie continues by itself while the longer one is silent
+    EXPECT_TRUE(isStruckAt(events, 0, 72));
+    EXPECT_TRUE(isStruckAt(events, 480, 72));
+    EXPECT_TRUE(isStruckAt(events, 960, 72));
+
+    // [THEN] On the second pass the longer tie is held
+    EXPECT_TRUE(isStruckAt(events, 3840, 72));
+    EXPECT_FALSE(isStruckAt(events, 3840 + 480, 72));
+    EXPECT_FALSE(isStruckAt(events, 3840 + 960, 72));
+
+    delete score;
+}
+
+//! Like above, but the first note of the longer tie is played on the first pass only
+TEST_F(MidiRenderer_Tests, playOnPasses_tiedUnisonReplacedOnOnePass)
+{
+    MasterScore* score = ScoreRW::readScore(muse::io::path_t("unrollrepeats_data/play-on-passes-ties.mscx"));
+    ASSERT_TRUE(score);
+
+    const Measure* measure = score->firstMeasure();
+    measure->findChord(Fraction(0, 4), 0)->notes().front()->setPlayOnPasses({ 1 });
+    measure->findChord(Fraction(1, 4), 0)->notes().front()->setPlayOnPasses({ 2 });
+    addShorterTiedUnison(measure);
+
+    EventsHolder events;
+    CompatMidiRendererInternal::Context ctx;
+    CompatMidiRender::renderScore(score, events, ctx, true);
+
+    // [THEN] On the first pass the longer tie ends after its first note, so the shorter one continues by itself
+    EXPECT_TRUE(isStruckAt(events, 0, 72));
+    EXPECT_TRUE(isStruckAt(events, 480, 72));
+    EXPECT_TRUE(isStruckAt(events, 960, 72));
+
+    delete score;
+}
+
+//! Three tied quarter notes with a trill on the second one, which is played on the second pass only
+TEST_F(MidiRenderer_Tests, playOnPasses_trillOnExcludedTiedNote)
+{
+    using Notes = std::vector<std::tuple<int, int, int> >; // tick, pitch, velocity
+    Notes expected;
+
+    for (bool restricted : { false, true }) {
+        MasterScore* score = ScoreRW::readScore(muse::io::path_t("unrollrepeats_data/play-on-passes-ties.mscx"));
+        ASSERT_TRUE(score);
+
+        Chord* chord = score->firstMeasure()->findChord(Fraction(1, 4), 0);
+        Ornament* trill = Factory::createOrnament(chord);
+        trill->setSymId(SymId::ornamentTrill);
+        chord->add(trill);
+        if (restricted) {
+            chord->notes().front()->setPlayOnPasses({ 2 });
+        }
+
+        EventsHolder events;
+        CompatMidiRendererInternal::Context ctx;
+        CompatMidiRender::renderScore(score, events, ctx, true);
+
+        Notes secondPass;
+        for (const auto& [tick, event] : events[0]) {
+            if (event.type() == ME_NOTEON && tick >= 3840) {
+                secondPass.emplace_back(tick, event.pitch(), event.velo());
+            }
+        }
+
+        // [THEN] The second pass sounds the same as without the restriction
+        if (restricted) {
+            EXPECT_EQ(secondPass, expected);
+        } else {
+            ASSERT_FALSE(secondPass.empty());
+            expected = secondPass;
+        }
+
+        delete score;
+    }
+}
+
+//! Three tied quarter notes with an old-style bend on the first. The second one is played on the second pass only
+TEST_F(MidiRenderer_Tests, playOnPasses_oldBendOnExcludedTiedNote)
+{
+    MasterScore* score = ScoreRW::readScore(muse::io::path_t("unrollrepeats_data/play-on-passes-ties.mscx"));
+    ASSERT_TRUE(score);
+
+    const Measure* measure = score->firstMeasure();
+    Note* note = measure->findChord(Fraction(0, 1), 0)->notes().front();
+    Bend* bend = Factory::createBend(note);
+    bend->setTrack(note->track());
+    bend->points() = { PitchValue(0, 0), PitchValue(60, 100) };
+    note->add(bend);
+    measure->findChord(Fraction(1, 4), 0)->notes().front()->setPlayOnPasses({ 2 });
+
+    EventsHolder events;
+    CompatMidiRendererInternal::Context ctx;
+    CompatMidiRender::renderScore(score, events, ctx, true);
+
+    // [THEN] On the first pass the pitch wheel is only moved while the first note sounds
+    bool bent = false;
+    for (const auto& [tick, event] : events[0]) {
+        if (event.type() == ME_PITCHBEND && tick < 1920) {
+            const int value = event.dataB() * 128 + event.dataA();
+            bent |= value != 8192;
+            EXPECT_TRUE(tick <= 480 || value == 8192) << tick << " " << value;
+        }
+    }
+    EXPECT_TRUE(bent);
+
+    delete score;
+}
+
+//! The events of a two-note tremolo belong to its first chord. A restriction to the pass being played doesn't shorten them
+TEST_F(MidiRenderer_Tests, playOnPasses_twoNoteTremolo)
+{
+    std::vector<std::tuple<int, int, int> > expected; // tick, pitch, velocity
+
+    for (bool restricted : { false, true }) {
+        MasterScore* score = ScoreRW::readScore(muse::io::path_t("compat114_data/tremolo2notes-ref.mscx"));
+        ASSERT_TRUE(score);
+
+        int tremoloCount = 0;
+        for (Segment* seg = score->firstSegment(SegmentType::ChordRest); seg; seg = seg->next1(SegmentType::ChordRest)) {
+            EngravingItem* item = seg->element(0);
+            if (item && item->isChord() && toChord(item)->tremoloTwoChord()) {
+                ++tremoloCount;
+                if (restricted) {
+                    toChord(item)->notes().front()->setPlayOnPasses({ 1 });
+                }
+            }
+        }
+        ASSERT_GT(tremoloCount, 0);
+
+        EventsHolder events;
+        CompatMidiRendererInternal::Context ctx;
+        CompatMidiRender::renderScore(score, events, ctx, true);
+
+        std::vector<std::tuple<int, int, int> > notes;
+        for (const auto& [tick, event] : events[0]) {
+            if (event.type() == ME_NOTEON) {
+                notes.emplace_back(tick, event.pitch(), event.velo());
+            }
+        }
+
+        if (restricted) {
+            EXPECT_EQ(notes, expected);
+        } else {
+            ASSERT_FALSE(notes.empty());
+            expected = notes;
+        }
+
+        delete score;
+    }
+}
+
+//! Quarter notes A, B tied to C, and D, with a glissando from C to D. B is played on the second pass only
+TEST_F(MidiRenderer_Tests, playOnPasses_glissandoOnStruckTiedNote)
+{
+    MasterScore* score = ScoreRW::readScore(muse::io::path_t("unrollrepeats_data/play-on-passes-glissando.mscx"));
+    ASSERT_TRUE(score);
+
+    Chord* chord = score->firstMeasure()->findChord(Fraction(1, 4), 0);
+    ASSERT_TRUE(chord);
+    chord->notes().front()->setPlayOnPasses({ 2 });
+
+    EventsHolder events;
+    CompatMidiRendererInternal::Context ctx;
+    CompatMidiRender::renderScore(score, events, ctx, true);
+
+    // [THEN] On the first pass C is struck by itself, on the second one it is held from B
+    EXPECT_TRUE(isStruckAt(events, 960, 74));
+    EXPECT_FALSE(isStruckAt(events, 3840 + 960, 74));
+
+    delete score;
+}
+
+//! Three tied quarter notes, the last one with a slide out. The second one is played on the second pass only
+TEST_F(MidiRenderer_Tests, playOnPasses_slideOutOnStruckTiedNote)
+{
+    MasterScore* score = ScoreRW::readScore(muse::io::path_t("unrollrepeats_data/play-on-passes-ties.mscx"));
+    ASSERT_TRUE(score);
+
+    const Measure* measure = score->firstMeasure();
+    measure->findChord(Fraction(1, 4), 0)->notes().front()->setPlayOnPasses({ 2 });
+    measure->findChord(Fraction(2, 4), 0)->notes().front()->attachSlide(Note::SlideType::DownFromNote);
+
+    EventsHolder events;
+    CompatMidiRendererInternal::Context ctx;
+    CompatMidiRender::renderScore(score, events, ctx, true);
+
+    // [THEN] On the first pass the last note is struck by itself, on the second one it is held from the one before
+    EXPECT_TRUE(isStruckAt(events, 960, 72));
+    EXPECT_FALSE(isStruckAt(events, 3840 + 960, 72));
+
+    delete score;
 }

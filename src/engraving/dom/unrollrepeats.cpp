@@ -29,15 +29,18 @@
 #include "../editing/transaction/transaction.h"
 
 #include "barline.h"
+#include "chord.h"
 #include "engravingitem.h"
 #include "excerpt.h"
 #include "masterscore.h"
 #include "measure.h"
 #include "measurebase.h"
+#include "note.h"
 #include "part.h"
 #include "repeatlist.h"
 #include "score.h"
 #include "segment.h"
+#include "tie.h"
 
 #include "log.h"
 
@@ -80,6 +83,83 @@ static void removeRepeatMarkings(Score* score)
                 continue;
             }
             toBarLine(els[i])->setBarLineType(BarLineType::END);
+        }
+    }
+}
+
+//---------------------------------------------------------
+//   resolvePlayOnPasses
+//    The unrolled score has no repeats, so the pass restrictions of
+//    its notes can't be evaluated there anymore. Resolve them instead:
+//    a note that is not played on the pass it was copied for is marked
+//    as not played, and the restriction is removed. Ties between such a
+//    note and a played one are removed, so the played one sounds by itself.
+//    The music from `fromTick` on is a copy of the repeat segment
+//    starting at `segmentUtick`.
+//---------------------------------------------------------
+
+static void resolvePlayOnPasses(Score* unrolled, const Fraction& fromTick, const RepeatList& repeats, int segmentUtick)
+{
+    std::vector<Note*> mutedNotes;
+
+    auto resolveChord = [&mutedNotes](const Chord* chord, int pass) {
+        for (Note* note : chord->notes()) {
+            if (note->playOnPasses().empty()) {
+                continue;
+            }
+
+            if (!note->playsOnPass(pass)) {
+                note->setPlay(false);
+                mutedNotes.push_back(note);
+            }
+
+            note->setPlayOnPasses({});
+        }
+    };
+
+    // Positions are matched by tick, not by counting measures: a multimeasure rest is a single
+    // measure in the repeat list, and measures may have been joined when the segment was appended
+    for (const Measure* measure = unrolled->tick2measure(fromTick); measure; measure = measure->nextMeasure()) {
+        for (const Segment* seg = measure->first(SegmentType::ChordRest); seg; seg = seg->next(SegmentType::ChordRest)) {
+            if (seg->tick() < fromTick) {
+                continue;
+            }
+
+            const int pass = repeats.passNumberAtUtick(segmentUtick + (seg->tick() - fromTick).ticks());
+
+            for (const EngravingItem* item : seg->elist()) {
+                if (!item || !item->isChord()) {
+                    continue;
+                }
+
+                const Chord* chord = toChord(item);
+                resolveChord(chord, pass);
+
+                for (const Chord* graceChord : chord->graceNotes()) {
+                    resolveChord(graceChord, pass);
+                }
+            }
+        }
+    }
+
+    for (const Note* note : mutedNotes) {
+        for (Tie* tie : { note->tieFor(), note->tieBack() }) {
+            if (!tie || tie->isPartialTie() || !tie->startNote() || !tie->endNote()) {
+                continue;
+            }
+
+            // A copied tie that leaves its repeat segment still points to the end note in the original
+            // score. Detach it first, so that removing the copy doesn't modify the original
+            const bool leavesSegment = tie->endNote()->score() != unrolled;
+            if (leavesSegment) {
+                tie->setEndNote(nullptr);
+            }
+
+            // The note itself is muted, so the last part is true if the other one is played
+            if (leavesSegment || tie->startNote()->play() || tie->endNote()->play()) {
+                unrolled->removeElement(tie);
+                delete tie;
+            }
         }
     }
 }
@@ -145,6 +225,9 @@ MasterScore* MasterScore::unrollRepeats()
         Fraction startTick = Fraction::fromTicks(rs->tick);
         Fraction endTick   = Fraction::fromTicks(rs->endTick());
 
+        // the position in the unrolled score where this segment starts
+        const Fraction unrolledStartTick = first ? Fraction(0, 1) : score->last()->endTick();
+
         // first segment left from clone, everything past that removed
         if (first) {
             if (endTick <= score->lastMeasure()->tick()) {     // check if we actually need to remove any measures
@@ -154,6 +237,8 @@ MasterScore* MasterScore::unrollRepeats()
         } else {  // just append this section from the original to the new score
             score->appendMeasuresFromScore(original, startTick, endTick);
         }
+
+        resolvePlayOnPasses(score, unrolledStartTick, expandedRepeats, rs->utick);
     }
 
     removeRepeatMarkings(score);

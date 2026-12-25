@@ -46,6 +46,10 @@ bool NoteRenderer::shouldRender(const Note* note, const RenderingContext& ctx, c
         return false;
     }
 
+    if (!note->playsWithTickOffset(ctx.positionTickOffset)) {
+        return false;
+    }
+
     const Tie* tie = note->tieBack();
 
     if (tie && tie->playSpanner()) {
@@ -55,11 +59,9 @@ bool NoteRenderer::shouldRender(const Note* note, const RenderingContext& ctx, c
             return false;
         }
 
-        if (tie->isPartialTie()) {
-            // Play the partially tied note if there is no outgoing note in the previous repeat
-            if (!findOutgoingNoteInPreviousRepeat(note, ctx).isValid()) {
-                return true;
-            }
+        // The note before is not played on its pass, so this one is struck by itself
+        if (isHeldFromSilentNote(note, ctx)) {
+            return true;
         }
 
         const Chord* startChord = startNote->chord();
@@ -182,7 +184,8 @@ void NoteRenderer::renderPartialTie(const Note* outgoingNote, NominalNoteCtx& ou
 
     NominalNoteCtx incomingNoteCtx = buildNominalNoteCtx(incomingNoteInfo.note, incomingChordCtx);
 
-    if (shouldRender(incomingNoteInfo.note, incomingChordCtx, incomingNoteCtx.articulations)) {
+    if (!incomingNoteInfo.note->playsWithTickOffset(incomingNotePositionTickOffset)
+        || shouldRender(incomingNoteInfo.note, incomingChordCtx, incomingNoteCtx.articulations)) {
         return;
     }
 
@@ -217,6 +220,11 @@ void NoteRenderer::renderNormalTie(const Note* firstNote, NominalNoteCtx& firstN
             if (jumpPoints && !jumpPoints->empty()) {
                 renderPartialTie(firstNote, firstNoteCtx);
             }
+            break;
+        }
+
+        // A note that is not played on this pass ends the tie
+        if (!currNote->playsWithTickOffset(firstChordCtx.positionTickOffset)) {
             break;
         }
 

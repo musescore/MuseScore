@@ -22,6 +22,8 @@
 
 #include "ornamentsrenderer.h"
 
+#include <unordered_set>
+
 #include "realfn.h"
 
 #include "dom/ornament.h"
@@ -342,8 +344,23 @@ void OrnamentsRenderer::doRender(const EngravingItem* item, const ArticulationTy
 
 void OrnamentsRenderer::applyTiedNotesDuration(const Note* note, const ArticulationType ornamentType, RenderingContext& ctx)
 {
-    const Note* lastTiedNote = note->lastTiedNote(false);
-    if (!lastTiedNote || lastTiedNote == note) {
+    const Note* lastTiedNote = note;
+    std::unordered_set<const Note*> visited { note };
+
+    while (lastTiedNote->tieFor() && lastTiedNote->tieFor()->playSpanner()) {
+        const Note* next = lastTiedNote->tieFor()->endNote();
+        if (!next || !next->playsWithTickOffset(ctx.positionTickOffset)) {
+            break;
+        }
+
+        if (!visited.insert(next).second) {
+            break; // prevents infinite loop
+        }
+
+        lastTiedNote = next;
+    }
+
+    if (lastTiedNote == note) {
         return;
     }
 

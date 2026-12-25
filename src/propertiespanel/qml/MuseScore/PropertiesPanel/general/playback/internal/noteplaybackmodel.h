@@ -34,12 +34,14 @@ class NotePlaybackModel : public PropertiesPanelAbstractModel
 
     Q_PROPERTY(mu::propertiespanel::PropertyItem * tuning READ tuning CONSTANT)
     Q_PROPERTY(mu::propertiespanel::PropertyItem * velocity READ velocity CONSTANT)
+    Q_PROPERTY(mu::propertiespanel::PropertyItem * playOnPasses READ playOnPasses CONSTANT)
 
 public:
     explicit NotePlaybackModel(QObject* parent, const muse::modularity::ContextPtr& iocCtx, IElementRepositoryService* repository);
 
     PropertyItem* tuning() const;
     PropertyItem* velocity() const;
+    PropertyItem* playOnPasses() const;
 
 protected:
     void createProperties() override;
@@ -49,5 +51,6 @@ protected:
 private:
     PropertyItem* m_tuning = nullptr;
     PropertyItem* m_velocity = nullptr;
+    PropertyItem* m_playOnPasses = nullptr;
 };
 }

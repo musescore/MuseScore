@@ -3323,6 +3323,7 @@ bool TRead::readProperties(Note* n, XmlReader& e, ReadContext& ctx)
         n->setUserVelocity(e.readInt());
     } else if (tag == "play") {
         n->setPlay(e.readInt());
+    } else if (TRead::readProperty(n, tag, e, ctx, Pid::PLAY_ON_PASSES)) {
     } else if (tag == "tuning") {
         n->setTuning(e.readDouble());
     } else if (tag == "fret") {

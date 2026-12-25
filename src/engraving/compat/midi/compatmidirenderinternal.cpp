@@ -29,6 +29,7 @@
 #include "compatmidirenderinternal.h"
 
 #include <cmath>
+#include <optional>
 
 #include "compat/midi/event.h"
 #include "types/constants.h"
@@ -64,6 +65,7 @@
 #include "dom/utils.h"
 #include "dom/vibrato.h"
 #include "dom/volta.h"
+#include "playback/utils/repeatutils.h"
 
 #include "log.h"
 
@@ -192,7 +194,7 @@ static void collectGlissando(int channel, MidiInstrumentEffect effect,
     pitchWheelRenderer.addPitchWheelFunction(func, channel, staffIdx, effect);
 }
 
-static Fraction getPlayTicksForBend(const Note* note)
+static Fraction getPlayTicksForBend(const Note* note, int tickOffset)
 {
     Tie* tie = note->tieFor();
     if (!tie || !tie->endNote()) {
@@ -200,19 +202,24 @@ static Fraction getPlayTicksForBend(const Note* note)
     }
 
     Fraction stick = note->chord()->tick();
-    Note* nextNote = tie->endNote();
+    const Note* lastNote = note;
     while (tie && tie->endNote()) {
-        nextNote = tie->endNote();
+        const Note* nextNote = tie->endNote();
+        if (!nextNote->playsWithTickOffset(tickOffset)) {
+            break;
+        }
+
         for (EngravingItem* e : nextNote->el()) {
             if (e && (e->isBend())) {
                 return nextNote->chord()->tick() - stick;
             }
         }
 
+        lastNote = nextNote;
         tie = nextNote->tieFor();
     }
 
-    return nextNote->chord()->endTick() - stick;
+    return lastNote->chord()->endTick() - stick;
 }
 
 //---------------------------------------------------------
@@ -474,6 +481,7 @@ static void collectGuitarBend(const Note* note,
     }
 
     const float scale = (float)g_wheelSpec.mLimit / g_wheelSpec.mAmplitude;
+    const int tickOffset = onTime - note->tick().ticks();
 
     while (note->bendFor() || note->tieFor()) {
         GuitarBend* bendFor = note->bendFor();
@@ -577,11 +585,13 @@ static void collectGuitarBend(const Note* note,
                                    note->staffIdx(), effect);
             }
 
-            const Tie* tie = note->tieFor();
-            note = tie->endNote();
-            if (!note) {
-                break;
+            const Note* next = note->tieFor()->endNote();
+            // Don't apply bends of a tied note that isn't played on this pass. The pitch of the
+            // current note is already held, so there's nothing left to add after the loop either
+            if (!next || !next->playsWithTickOffset(tickOffset)) {
+                return;
             }
+            note = next;
         }
 
         curPitchBendSegmentStart += duration;
@@ -749,7 +759,7 @@ int graceBendDuration(const Chord* chord)
     return graceDuration;
 }
 
-static int calculateTieLength(const Note* note)
+static int calculateTieLength(const Note* note, int tickOffset)
 {
     int tieLen = 0;
 
@@ -775,14 +785,109 @@ static int calculateTieLength(const Note* note)
             break;
         }
 
+        // A note that is not played on this pass ends the tie
+        if (!n->playsWithTickOffset(tickOffset)) {
+            break;
+        }
+
         const NoteEventList& nel = n->playEvents();
 
         if (!nel.empty() && (!n->chord()->isGrace())) {
             tieLen += nel[0].len() * n->chord()->actualTicks().ticks() / NoteEvent::NOTE_LENGTH;
         }
+
+        // An ornament covers the rest of the tie. The notes after a restricted one
+        // have their own events nevertheless, but they must not be added here
+        if (nel.size() > 1 && !n->playOnPasses().empty()) {
+            break;
+        }
     }
 
     return tieLen;
+}
+
+//! An ornament is rendered once for all tied notes. If their passes are restricted,
+//! returns the utick where it ends because the tie ends or the next note isn't played on this pass
+static std::optional<int> ornamentEndOnThisPass(const Note* note, int tickOffset)
+{
+    bool restricted = !note->playOnPasses().empty();
+    const Note* last = note;
+
+    while (const Tie* tie = last->tieForNonPartial()) {
+        const Note* next = tie->endNote();
+        if (!next || next->tick() <= last->tick()) {
+            break;
+        }
+
+        restricted |= !next->playOnPasses().empty();
+        if (!next->playsWithTickOffset(tickOffset)) {
+            break;
+        }
+
+        last = next;
+    }
+
+    return restricted ? std::make_optional(last->chord()->endTick().ticks() + tickOffset) : std::nullopt;
+}
+
+//! Whether a longer note with the same pitch in the same chord is played on this pass instead.
+//! Without pass restrictions, the shorter note has no events in the first place
+static bool isReplacedByLongerNote(const Note* note, int tickOffset)
+{
+    for (const Note* other : note->chord()->notes()) {
+        if (other != note && !other->playOnPasses().empty() && other->play() && other->pitch() == note->pitch()
+            && other->playTicks() > note->playTicks() && other->playsWithTickOffset(tickOffset)) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+//! Whether the note is tied from a note that isn't played, because a longer note with the same pitch is played
+//! instead of it (always, or only on this pass), while the continuation of that longer note is restricted.
+//! To be used if isReplacedByLongerNote() is false, i.e. the longer note has ended on this pass
+static bool isTiedFromReplacedNote(const Note* note, int tickOffset)
+{
+    const Tie* tie = note->tieBackNonPartial();
+    const Note* previous = tie ? tie->startNote() : nullptr;
+    if (!previous || (!previous->playEvents().empty() && !isReplacedByLongerNote(previous, tickOffset))) {
+        return false;
+    }
+
+    for (const Note* other : note->chord()->notes()) {
+        if (other != note && !other->playOnPasses().empty() && other->pitch() == note->pitch()
+            && other->playTicks() > note->playTicks()) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+//! Whether the note is tied from a note that isn't played on this pass
+static bool isTiedFromSilentNote(const Note* note, int utick, int tickOffset)
+{
+    const PartiallyTiedNoteInfo outgoing = findOutgoingNoteInPreviousRepeat(note->score(), note, utick);
+    if (outgoing.isValid()) {
+        return !outgoing.note->playsWithTickOffset(outgoing.repeat->utick - outgoing.repeat->tick);
+    }
+
+    const Tie* tie = note->tieBackNonPartial();
+    if (!tie) {
+        return false;
+    }
+
+    const RepeatList& repeats = note->masterScore()->repeatList();
+    const auto segment = repeats.findRepeatSegmentFromUTick(utick);
+
+    // The first note of a repeat segment is tied from the end of the previous one
+    if (segment != repeats.cend() && segment != repeats.cbegin() && utick == (*segment)->utick) {
+        const RepeatSegment* previous = *std::prev(segment);
+        tickOffset = previous->utick - previous->tick;
+    }
+
+    return tie->startNote() && !tie->startNote()->playsWithTickOffset(tickOffset);
 }
 
 //---------------------------------------------------------
@@ -793,6 +898,10 @@ static void collectNote(EventsHolder& events, const Note* note, const CollectNot
                         PitchWheelRenderer& pitchWheelRenderer, const CompatMidiRendererInternal::Context& context)
 {
     if (!note->play() || note->hidden()) {      // do not play overlapping notes
+        return;
+    }
+
+    if (!note->playsWithTickOffset(noteParams.tickOffset) || isReplacedByLongerNote(note, noteParams.tickOffset)) {
         return;
     }
 
@@ -809,7 +918,7 @@ static void collectNote(EventsHolder& events, const Note* note, const CollectNot
         return MidiInstrumentEffect::NONE;
     };
 
-    int tieLen = calculateTieLength(note);
+    int tieLen = calculateTieLength(note, noteParams.tickOffset);
     if (chord->isGrace()) {
         assert(!CompatMidiRendererInternal::graceNotesMerged(chord));      // this function should not be called on a grace note if grace notes are merged
         chord = toChord(chord->ownershipParent());
@@ -823,8 +932,18 @@ static void collectNote(EventsHolder& events, const Note* note, const CollectNot
     const GuitarBend* bendFor = note->bendFor();
     const GuitarBend* bendBack = note->bendBack();
 
+    // A note whose predecessor is not played on this pass is struck by itself
+    const bool struckByItself = note->tieBack()
+                                && (isTiedFromSilentNote(note, tick1, noteParams.tickOffset)
+                                    || isTiedFromReplacedNote(note, noteParams.tickOffset));
+
     NoteEventList nel = note->playEvents();
     size_t nels = nel.size();
+    std::optional<int> ornamentEnd;
+    if (nels > 1 && !bendFor && !chord->tremoloTwoChord()) { // the events of a two-note tremolo cover both chords
+        ornamentEnd = ornamentEndOnThisPass(note, noteParams.tickOffset);
+    }
+
     for (size_t i = 0; i < nels; ++i) {
         const NoteEvent& e = nel[i];     // we make an explicit const ref, not a const copy.  no need to copy as we won't change the original object.
 
@@ -832,13 +951,17 @@ static void collectNote(EventsHolder& events, const Note* note, const CollectNot
         // its length was already added to previous note
         // if we wish to suppress first note of ornament
         // then change "nels == 1" to "i == 0", and change "break" to "continue"
-        if (note->tieBack() && nels == 1 && !isGlissandoFor(note)) {
+        if (note->tieBack() && nels == 1 && !isGlissandoFor(note) && !struckByItself) {
             Note* tiedBack = note->tieBack()->startNote();
             if (!tiedBack) {
                 break;
             }
 
             const auto& eventsList = tiedBack->playEvents();
+            if (eventsList.empty() && !tiedBack->playOnPasses().empty()) {
+                break; // covered by the ornament of an earlier tied note
+            }
+
             IF_ASSERT_FAILED(!eventsList.empty()) {
                 LOGE() << "play events are empty for note on track " << tiedBack->track() << ", tick " << tiedBack->tick().ticks();
                 break;
@@ -873,6 +996,13 @@ static void collectNote(EventsHolder& events, const Note* note, const CollectNot
                 off += tieLen;
             }
 
+            if (ornamentEnd) {
+                if (on >= *ornamentEnd) {
+                    break;
+                }
+                off = std::min(off, *ornamentEnd - 1);
+            }
+
             if (noteParams.letRingNote && letRingShouldApply(e, note)) {
                 off = std::max(off, noteParams.endLetRingTick);
                 if (off - on > LET_RING_MAX_TICKS) {
@@ -885,7 +1015,8 @@ static void collectNote(EventsHolder& events, const Note* note, const CollectNot
         // This allows correct playback of tremolos even without SND enabled.
         Fraction nonUnwoundTick = Fraction::fromTicks(on - noteParams.tickOffset);
         int velo = context.velocitiesByTrack.at(note->track()).val(nonUnwoundTick) * noteParams.velocityMultiplier * e.velocityMultiplier();
-        if (e.play()) {
+        // The first event of a tied note is silent, unless the note is struck by itself
+        if (e.play() || struckByItself) {
             PlayNoteParams playParams;
             MidiInstrumentEffect eventEffect = noteEffect;
             int eventChannel = noteChannel;
@@ -933,7 +1064,7 @@ static void collectNote(EventsHolder& events, const Note* note, const CollectNot
             }
 
             collectBend(bend->points(), bend->staffIdx(), noteChannel, tick1, tick1 + getPlayTicksForBend(
-                            note).ticks(), pitchWheelRenderer, noteEffect);
+                            note, noteParams.tickOffset).ticks(), pitchWheelRenderer, noteEffect);
         }
     }
 }
