@@ -343,6 +343,7 @@ public:
     bool onJianpuStaff() const;
     Part* part() const;
     Part* originPart() const; // Delegates to an origin part for items in shared parts
+    track_idx_t originTrack() const; // Delegates to the mapped origin track for items in shared parts
 
     virtual void add(EngravingItem*);
     virtual void remove(EngravingItem*);

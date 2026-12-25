@@ -85,6 +85,7 @@ public:
 
     const Part* originPart(track_idx_t sharedTrack, const Fraction& tick) const override;
     using Part::originPart;
+    track_idx_t originTrack(track_idx_t sharedTrack, const Fraction& tick) const override;
     Part* originPartForStaff(staff_idx_t sharedStaffIdx, const Fraction& tick) const;
     Staff* originStaffForStaff(staff_idx_t sharedStaffIdx, const Fraction& tick) const;
 
@@ -115,6 +116,7 @@ public:
     bool isSameInstrumentsAtTick(const Fraction& tick);
 
 private:
+    track_idx_t mappedOriginTrack(track_idx_t sharedTrack, const Fraction& tick) const;
     Staff* mappedOriginStaff(track_idx_t sharedTrack, const Fraction& tick) const;
     Part* mappedOriginPart(track_idx_t sharedTrack, const Fraction& tick) const;
 
