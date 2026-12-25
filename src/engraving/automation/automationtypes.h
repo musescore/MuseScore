@@ -207,7 +207,22 @@ struct AutomationCurveKey {
 
 using AutomationCurveMap = muse::SharedMap<AutomationCurveKey, AutomationCurve>;
 
+//! NOTE: Indexed by staff - the automation curve shown on each staff, or an invalid key if there isn't one
+using AutomationCurveKeyList = std::vector<AutomationCurveKey>;
+
 inline const AutomationCurveKey TEMPO_KEY = AutomationCurveKey::global(AutomationType::Tempo);
+
+//! NOTE: A "both" point has equal resolved in and out values
+struct AutomationPointKey {
+    AutomationCurveKey curveKey;
+    utick_t tick = 0;
+    bool inValue = false;
+
+    bool operator==(const AutomationPointKey& r) const
+    {
+        return curveKey == r.curveKey && tick == r.tick && inValue == r.inValue;
+    }
+};
 
 struct AutomationPointEdit {
     //! NOTE: write point at tick
@@ -227,6 +242,85 @@ struct AutomationPointEdit {
 };
 
 using AutomationPointEdits = std::vector<AutomationPointEdit>;
+
+inline bool isBothPoint(const AutomationCurve& curve, utick_t tick)
+{
+    const auto it = curve.find(tick);
+    if (it == curve.end()) {
+        return false;
+    }
+    return resolveInValue(curve, it) == it->second.value.outValue;
+}
+
+//! NOTE: inValue selects resolved in vs out value at tick
+inline std::optional<muse::real_t> pointInOutValue(const AutomationCurve& curve, utick_t tick, bool inValue)
+{
+    const auto it = curve.find(tick);
+    if (it == curve.end()) {
+        return std::nullopt;
+    }
+    return inValue ? resolveInValue(curve, it) : it->second.value.outValue;
+}
+
+//! NOTE: Setting a "both" point sets both its in and out values
+inline AutomationPoint withValue(const AutomationPoint& point, bool both, bool inValue, muse::real_t value)
+{
+    AutomationPoint editedPoint = point;
+    const AutomationPoint::Ease preservedEase = ease(editedPoint).value_or(AutomationPoint::Ease::none());
+
+    if (both) {
+        editedPoint.value.outValue = value;
+        editedPoint.value.inValue = AutomationPoint::ExplicitArrival { value, preservedEase };
+    } else if (inValue) {
+        // An explicit arrival value no longer follows whatever precedes it
+        editedPoint.value.inValue = AutomationPoint::ExplicitArrival { value, preservedEase };
+    } else {
+        editedPoint.value.outValue = value;
+    }
+    editedPoint.generated = false;
+
+    return editedPoint;
+}
+
+//! NOTE: Applies ref's in/out value at newTick, moving the point when needed. Moving the in or out value of a point that
+//! isn't a "both" point to another tick leaves a "both" point at the old tick and a new "both" point at newTick
+inline AutomationPointEdits pointEdits(const AutomationCurve& curve, const AutomationPointKey& ref, utick_t newTick, muse::real_t newValue)
+{
+    const auto it = curve.find(ref.tick);
+    if (it == curve.end()) {
+        return {};
+    }
+
+    const AutomationPoint& existingPoint = it->second;
+    const bool isBoth = isBothPoint(curve, ref.tick);
+
+    if (newTick == ref.tick || isBoth) {
+        return {
+            { newTick, AutomationPointEdit::MovePoint { withValue(existingPoint, isBoth, ref.inValue, newValue), ref.tick } }
+        };
+    }
+
+    // The old tick becomes a "both" point, so its in value is frozen to its out value (it no longer follows the out value
+    // if it's edited again later)
+    const AutomationPoint::Ease originalEase = ease(existingPoint).value_or(AutomationPoint::Ease::none());
+
+    AutomationPoint updatedOldPoint = existingPoint;
+    if (!ref.inValue) {
+        updatedOldPoint.value.outValue = resolveInValue(curve, it);
+    }
+    updatedOldPoint.value.inValue = AutomationPoint::ExplicitArrival { updatedOldPoint.value.outValue, originalEase };
+    updatedOldPoint.generated = false;
+
+    AutomationPoint newPoint;
+    newPoint.value.outValue = newValue;
+    newPoint.value.inValue = AutomationPoint::ExplicitArrival { newPoint.value.outValue, originalEase };
+    newPoint.itemId = existingPoint.itemId;
+
+    return {
+        { ref.tick, AutomationPointEdit::SetPoint { updatedOldPoint } },
+        { newTick, AutomationPointEdit::SetPoint { newPoint } }
+    };
+}
 
 struct AutomationChanges {
     bool isFullReset = false;
