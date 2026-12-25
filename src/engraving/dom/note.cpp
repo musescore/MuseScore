@@ -3440,8 +3440,12 @@ String Note::accessibleInfo() const
         pitchName = tpcUserName(false);
     }
 
-    return muse::mtrc("engraving", "%1; Pitch: %2; Duration: %3%4%5")
-           .arg(noteTypeUserName(), pitchName, duration, onofftime, (chord()->isGrace() ? u"" : String(u"; %1").arg(voice)));
+    String info = muse::mtrc("engraving", "%1; Pitch: %2; Duration: %3%4%5")
+                  .arg(noteTypeUserName(), pitchName, duration, onofftime, (chord()->isGrace() ? u"" : String(u"; %1").arg(voice)));
+    if (hasParentheses()) {
+        info += u"; " + muse::mtrc("engraving", "in parentheses");
+    }
+    return info;
 }
 
 //---------------------------------------------------------
@@ -3497,8 +3501,12 @@ String Note::screenReaderInfo() const
             pitchOutOfRangeWarning = u" " + muse::mtrc("engraving", "too high for amateurs");
         }
     }
-    return String(u"%1 %2 %3%4%5").arg(noteTypeUserName(), pitchName, duration, pitchOutOfRangeWarning,
-                                       (chord->isGrace() ? u"" : String(u"; %1").arg(voice)));
+    const String voiceStr = (!chord->isGrace() && !voice.empty()) ? String(u"; %1").arg(voice) : u"";
+    String result = String(u"%1 %2 %3%4%5").arg(noteTypeUserName(), pitchName, duration, pitchOutOfRangeWarning, voiceStr);
+    if (hasParentheses()) {
+        result += u"; " + muse::mtrc("engraving", "in parentheses");
+    }
+    return result;
 }
 
 //---------------------------------------------------------
@@ -4073,6 +4081,21 @@ void Note::setParenthesesMode(const ParenthesesMode& v, bool addToLinked, bool g
     } else {
         EditChord::removeChordParentheses(chord(), { this }, addToLinked, generated);
     }
+}
+
+bool Note::hasParentheses() const
+{
+    if (!chord()) {
+        return false;
+    }
+
+    for (const NoteParenthesisInfo* info : chord()->noteParentheses()) {
+        if (muse::contains(info->notes(), const_cast<Note*>(this))) {
+            return true;
+        }
+    }
+
+    return false;
 }
 
 const NoteParenthesisInfo* Note::parenthesisInfo() const

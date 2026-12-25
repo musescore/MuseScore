@@ -77,6 +77,7 @@
 #include "stafflines.h"
 #include "stafftype.h"
 #include "system.h"
+#include "timesig.h"
 
 #include "log.h"
 #define LOG_PROP() if (0) LOGD()
@@ -2217,6 +2218,69 @@ AccessibleItemPtr EngravingItem::accessible() const
 String EngravingItem::accessibleInfo() const
 {
     return EngravingItem::translatedTypeUserName();
+}
+
+static bool isParenthesisDrawn(const Parenthesis* paren)
+{
+    if (!paren) {
+        return false;
+    }
+
+    const EngravingObject* parent = paren->ownershipParent();
+    if (parent && parent->isTimeSig() && !toTimeSig(parent)->showOnThisStaff()) {
+        return false;
+    }
+
+    const Parenthesis::LayoutData* ldata = paren->ldata();
+    if (!ldata || ldata->isSkipDraw()) {
+        return false;
+    }
+
+    const bool hasSym = ldata->symId.has_value() && ldata->symId.value() != SymId::noSym;
+    const bool hasPath = ldata->path.has_value() && !ldata->path.value().isEmpty();
+    return hasSym || hasPath;
+}
+
+String EngravingItem::parenthesesInfo() const
+{
+    if (isTimeSig() && toTimeSig(this)->largeParentheses()) {
+        return String();
+    }
+
+    ParenthesesMode drawnMode = ParenthesesMode::NONE;
+    if (isParenthesisDrawn(m_leftParenthesis)) {
+        drawnMode |= ParenthesesMode::LEFT;
+    }
+    if (isParenthesisDrawn(m_rightParenthesis)) {
+        drawnMode |= ParenthesesMode::RIGHT;
+    }
+
+    switch (drawnMode) {
+    case ParenthesesMode::BOTH:
+        return muse::mtrc("engraving", "in parentheses");
+    case ParenthesesMode::LEFT:
+        return muse::mtrc("engraving", "with opening parenthesis");
+    case ParenthesesMode::RIGHT:
+        return muse::mtrc("engraving", "with closing parenthesis");
+    case ParenthesesMode::NONE:
+        break;
+    }
+
+    return String();
+}
+
+String EngravingItem::appendParenthesesInfo(String info) const
+{
+    const String parens = parenthesesInfo();
+    if (!parens.empty()) {
+        info += u"; " + parens;
+    }
+    return info;
+}
+
+String EngravingItem::screenReaderInfo() const
+{
+    return appendParenthesesInfo(accessibleInfo());
 }
 
 //---------------------------------------------------------

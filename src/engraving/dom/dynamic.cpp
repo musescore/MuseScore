@@ -588,7 +588,7 @@ String Dynamic::screenReaderInfo() const
     } else {
         s = TConv::translatedUserName(dynamicType());
     }
-    return String(u"%1: %2").arg(EngravingItem::accessibleInfo(), s);
+    return appendParenthesesInfo(String(u"%1: %2").arg(EngravingItem::accessibleInfo(), s));
 }
 }
 
