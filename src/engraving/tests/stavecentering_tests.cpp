@@ -31,10 +31,15 @@
 #include "engraving/dom/instrument.h"
 #include "engraving/dom/lyrics.h"
 #include "engraving/dom/masterscore.h"
+#include "engraving/dom/measure.h"
 #include "engraving/dom/part.h"
 #include "engraving/dom/segment.h"
+#include "engraving/dom/spacer.h"
 #include "engraving/dom/staff.h"
 #include "engraving/dom/system.h"
+
+#include "engraving/editing/editposition.h"
+#include "engraving/editing/transaction/transaction.h"
 
 #include "utils/scorerw.h"
 
@@ -104,6 +109,14 @@ public:
     {
         m_score->startCmd(TranslatableString::untranslatable("Stave centering tests"));
         item->undoChangeProperty(Pid::CENTER_BETWEEN_STAVES, value);
+        m_score->setLayoutAll();
+        m_score->endCmd();
+    }
+
+    void setAutoplace(EngravingItem* item, bool value)
+    {
+        m_score->startCmd(TranslatableString::untranslatable("Stave centering tests"));
+        item->undoChangeProperty(Pid::AUTOPLACE, value);
         m_score->setLayoutAll();
         m_score->endCmd();
     }
@@ -391,4 +404,63 @@ TEST_F(Engraving_StaveCenteringTests, segmentAndLineShareTheCenteringSetting)
     delete segment;
     delete line;
     delete score;
+}
+
+// ---------------------------------------------------------------------------
+// Freezing
+// ---------------------------------------------------------------------------
+
+// An item with autoplace off is still centered on the midpoint between the staves, so freezing it must
+// still turn its centering off, or it keeps moving when the staves move apart
+TEST_F(Engraving_StaveCenteringTests, freezeCenteredItemWithAutoplaceOff)
+{
+    Dynamic* dynamic = dynamicOnStaff(0);
+    ASSERT_TRUE(dynamic);
+
+    setCenterBetweenStaves(dynamic, AutoOnOff::ON);
+    setAutoplace(dynamic, false);
+    ASSERT_FALSE(dynamic->autoplace());
+
+    EXPECT_TRUE(EditPosition::canFreezeItemPosition(dynamic));
+
+    auto yBelowStaffTop = [dynamic]() {
+        return dynamic->pagePos().y() - dynamic->measure()->system()->staffYpage(0);
+    };
+
+    ASSERT_TRUE(dynamic->measure()->system());
+    const PointF posBefore = dynamic->pagePos();
+    const PointF offsetBefore = dynamic->offset();
+
+    m_score->transactionManager()->transaction(TranslatableString::untranslatable("Stave centering tests"), [&](Transaction& tx) {
+        EditPosition::freezeItemsPositions(tx, { dynamic });
+    });
+
+    EXPECT_EQ(dynamic->centerBetweenStaves(), AutoOnOff::OFF);
+    EXPECT_NEAR(dynamic->pagePos().y(), posBefore.y(), 0.001);
+    // Nothing is left for freezing to change
+    EXPECT_FALSE(EditPosition::canFreezeItemPosition(dynamic));
+
+    const double yBelowStaff = yBelowStaffTop();
+
+    // Move the piano staves apart
+    m_score->startCmd(TranslatableString::untranslatable("Stave centering tests"));
+    Spacer* spacer = Factory::createSpacer(dynamic->measure());
+    spacer->setSpacerType(SpacerType::DOWN);
+    spacer->setTrack(staff2track(0));
+    spacer->setGap(Spatium(20.0));
+    m_score->undoAddElement(spacer);
+    m_score->setLayoutAll();
+    m_score->endCmd();
+
+    EXPECT_NEAR(yBelowStaffTop(), yBelowStaff, 0.001);
+
+    // Undo the spacer, then the freeze
+    EditData ed;
+    m_score->undoRedo(true, &ed);
+    m_score->undoRedo(true, &ed);
+
+    EXPECT_EQ(dynamic->centerBetweenStaves(), AutoOnOff::ON);
+    EXPECT_FALSE(dynamic->autoplace());
+    EXPECT_EQ(dynamic->offset(), offsetBefore);
+    EXPECT_NEAR(dynamic->pagePos().y(), posBefore.y(), 0.001);
 }

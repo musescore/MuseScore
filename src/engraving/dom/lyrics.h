@@ -146,21 +146,27 @@ public:
     void removeUnmanaged() override;
 
     virtual Lyrics* lyrics() const { return toLyrics(ownershipParent()); }
-    Lyrics* nextLyrics() const { return m_nextLyrics; }
-    void setNextLyrics(Lyrics* l) { m_nextLyrics = l; }
+    virtual int verse() const { return lyrics() ? lyrics()->verse() : 0; }
     virtual bool isEndMelisma() const { return lyrics() && lyrics()->ticks().isNotZero(); }
     bool isDash() const { return !isEndMelisma(); }
+
+    // The chord or rest the line ends on, or nullptr if it ends on something else (e.g. a time tick segment before a repeat)
+    ChordRest* endChordRest() const;
+    Lyrics* endLyrics() const;
+    // A line takes its autoplace and centering settings from its start or end lyric, so it will only use its own settings if it has no lyrics:
+    bool autoplaceApplies() const override { return SLine::autoplaceApplies() && !lyrics() && !endLyrics(); }
+    bool centerBetweenStavesApplies() const override { return SLine::centerBetweenStavesApplies() && !lyrics() && !endLyrics(); }
 
     bool setProperty(Pid propertyId, const PropertyValue& v) override;
     PropertyValue propertyDefault(Pid id) const override;
     Sid getPropertyStyle(Pid) const override;
 
+    Sid defaultPosSid() const override;
+
 protected:
     LyricsLine(const ElementType& type, DummyParentOr<Lyrics> parent, ElementFlags = ElementFlag::NOTHING);
 
     bool isInSpannerMap() const override { return false; }
-
-    Lyrics* m_nextLyrics = nullptr;
 
     void doComputeEndElement() override;
 };
@@ -183,13 +189,16 @@ public:
     LyricsLine* lyricsLine() const { return toLyricsLine(spanner()); }
     virtual Lyrics* lyrics() const { return lyricsLine()->lyrics(); }
 
-    virtual double baseLineShift() const;
-
-    virtual int verse() const { return lyrics()->verse(); }
+    int verse() const { return lyricsLine()->verse(); }
     virtual bool lyricsPlaceAbove() const { return lyrics()->placeAbove(); }
-    virtual bool lyricsAddToSkyline() const { return lyrics()->addToSkyline(); }
-    virtual double lineSpacing() const { return lyrics()->lineSpacing(); }
     Color color() const override { return lyrics()->color(); }
+
+    // A lyrics line follows the lyric it takes its y from, so it also gets that lyric's offset on top of its own
+    const PointF pos() const override { return LineSegment::pos() + PointF(0.0, ldata()->yLyricsOffset); }
+    double y() const override { return LineSegment::y() + ldata()->yLyricsOffset; }
+
+    bool autoplaceApplies() const override { return lyricsLine()->autoplaceApplies(); }
+    bool centerBetweenStavesApplies() const override { return lyricsLine()->centerBetweenStavesApplies(); }
 
     PropertyValue getProperty(Pid propertyId) const override;
     bool setProperty(Pid propertyId, const PropertyValue&) override;
@@ -210,11 +219,13 @@ public:
         const Lyrics* startXLyrics = nullptr;
         const Lyrics* endXLyrics = nullptr;
         const Lyrics* yLyrics = nullptr;
+        double yLyricsOffset = 0.0; // Saved separately so that it will be harmless to use if stale, instead of dereferencing yLyrics
         void clearReferenceLyrics()
         {
             startXLyrics = nullptr;
             endXLyrics = nullptr;
             yLyrics = nullptr;
+            yLyricsOffset = 0.0;
         }
 
     private:
@@ -225,6 +236,7 @@ public:
 protected:
     LyricsLineSegment(const ElementType& type, LyricsLine* sp, ElementFlags f = ElementFlag::NOTHING);
     void rebaseAnchors(EditData&, Grip) override;
+    void dragGrip(EditData&) override;
 };
 
 class PartialLyricsLine final : public LyricsLine
@@ -245,7 +257,7 @@ public:
     bool isEndMelisma() const override { return m_isEndMelisma; }
 
     void setVerse(int val) { m_verse = val; }
-    int verse() const { return m_verse; }
+    int verse() const override { return m_verse; }
 
     void setCenterBetweenStaves(AutoOnOff v) { m_centerBetweenStaves = v; }
     AutoOnOff centerBetweenStaves() const { return m_centerBetweenStaves; }
@@ -258,7 +270,6 @@ public:
     void reset() override;
 
     Lyrics* findLyricsInPreviousRepeatSeg() const;
-    Lyrics* findAdjacentLyricsOrDefault() const;
 
 protected:
     void doComputeEndElement() override;
@@ -283,12 +294,8 @@ public:
     PartialLyricsLine* lyricsLine() const { return toPartialLyricsLine(spanner()); }
     Lyrics* lyrics() const override { return nullptr; }
 
-    int verse() const override { return lyricsLine()->verse(); }
-    double lineSpacing() const override;
     bool lyricsPlaceAbove() const override { return lyricsLine()->placeAbove(); }// Delegate?
-    bool lyricsAddToSkyline() const override { return lyricsLine()->addToSkyline(); }
     Color color() const override { return lyricsLine()->color(); }
-    double baseLineShift() const override;
 
     PropertyDelegate resolvePropertyDelegate(Pid) const override;
 };

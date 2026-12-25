@@ -5492,7 +5492,9 @@ void Score::undoRemoveStaleTieJumpPoints(bool undo)
                 for (Lyrics* lyrics : toChordRest(e)->lyrics()) {
                     LyricsLine* separator = lyrics->separator();
                     if ((lyrics->syllabic() == LyricsSyllabic::BEGIN || lyrics->syllabic() == LyricsSyllabic::MIDDLE) && separator
-                        && !separator->nextLyrics() && !separator->isEndMelisma()) {
+                        && !separator->isEndMelisma()
+                        // Searched for rather than read from the separator, whose end isn't known until it is laid out
+                        && !searchNextLyrics(lyrics->segment(), lyrics->staffIdx(), lyrics->verse(), lyrics->placement())) {
                         lyrics->setNeedRemoveInvalidSegments();
                     }
                 }

@@ -27,7 +27,6 @@
 #include "chord.h"
 #include "chordrest.h"
 #include "dummyparent.h"
-#include "factory.h"
 #include "measure.h"
 #include "note.h"
 #include "score.h"
@@ -49,7 +48,6 @@ LyricsLine::LyricsLine(DummyParentOr<Lyrics> parent)
 {
     setDiagonal(false);
     initElementStyle(&lyricsLineElementStyle);
-    m_nextLyrics = 0;
 }
 
 LyricsLine::LyricsLine(const ElementType& type, DummyParentOr<Lyrics> parent, ElementFlags f)
@@ -57,13 +55,11 @@ LyricsLine::LyricsLine(const ElementType& type, DummyParentOr<Lyrics> parent, El
 {
     setDiagonal(false);
     initElementStyle(&lyricsLineElementStyle);
-    m_nextLyrics = 0;
 }
 
 LyricsLine::LyricsLine(const LyricsLine& g)
     : SLine(g)
 {
-    m_nextLyrics = 0;
 }
 
 //---------------------------------------------------------
@@ -152,6 +148,33 @@ void LyricsLine::doComputeEndElement()
     }
 }
 
+ChordRest* LyricsLine::endChordRest() const
+{
+    return endElement() && endElement()->isChordRest() ? toChordRest(endElement()) : nullptr;
+}
+
+Lyrics* LyricsLine::endLyrics() const
+{
+    const ChordRest* endCR = endChordRest();
+    if (isEndMelisma() || !endCR) {
+        return nullptr;
+    }
+    if (isPartialLyricsLine()) {
+        return endCR->lyrics(verse(), placement());
+    }
+    if (!lyrics()) {
+        return nullptr;
+    }
+    Lyrics* end = endCR->lyrics(verse(), lyrics()->placement());
+    return end != lyrics() ? end : nullptr;
+}
+
+Sid LyricsLine::defaultPosSid() const
+{
+    const bool above = isPartialLyricsLine() ? placeAbove() : lyrics()->placeAbove();
+    return above ? Sid::lyricsPosAbove : Sid::lyricsPosBelow;
+}
+
 //=========================================================
 //   LyricsLineSegment
 //=========================================================
@@ -162,6 +185,17 @@ void LyricsLineSegment::rebaseAnchors(EditData&, Grip)
     return;
 }
 
+void LyricsLineSegment::dragGrip(EditData& ed)
+{
+    LineSegment::dragGrip(ed);
+
+    // For other lines OFFSET2 is relative to the start, so moving the start grip compensates it to keep the end in place.
+    // Dashes instead take OFFSET2 as the end's own shift (see LyricsLayout::layoutDashes), so undo that compensation.
+    if (ed.curGrip == Grip::START && !lyricsLine()->isEndMelisma()) {
+        setUserXoffset2(userOff2().x() + ed.evtDelta.x());
+    }
+}
+
 LyricsLineSegment::LyricsLineSegment(LyricsLine* sp)
     : LineSegment(ElementType::LYRICSLINE_SEGMENT, sp, ElementFlag::ON_STAFF)
 {
@@ -170,16 +204,6 @@ LyricsLineSegment::LyricsLineSegment(LyricsLine* sp)
 LyricsLineSegment::LyricsLineSegment(const ElementType& type, LyricsLine* sp, ElementFlags f)
     : LineSegment(type, sp, f)
 {
-}
-
-double LyricsLineSegment::baseLineShift() const
-{
-    if (lyricsLine()->isEndMelisma()) {
-        return -0.5 * absoluteFromSpatium(lineWidth());
-    }
-
-    Lyrics* segLyrics = lyrics();
-    return -style().styleD(Sid::lyricsDashYposRatio) * segLyrics->fontMetrics().xHeight();
 }
 
 PropertyValue LyricsLineSegment::getProperty(Pid propertyId) const
@@ -310,21 +334,11 @@ Sid PartialLyricsLine::getPropertyStyle(Pid propertyId) const
 void PartialLyricsLine::undoChangeProperty(Pid id, const PropertyValue& v, PropertyFlags ps)
 {
     if (id == Pid::VERSE && verse() != v.toInt()) {
-        ChordRest* endCR = endElement()
-                           && endElement()->isChordRest() ? toChordRest(endElement()) : nullptr;
-        Lyrics* endLyrics = nullptr;
-        if (endCR) {
-            for (Lyrics* lyr : endCR->lyrics()) {
-                if (lyr->verse() == verse()) {
-                    endLyrics = lyr;
-                    break;
-                }
-            }
-        }
+        Lyrics* lyricsAtEnd = endLyrics();
 
         LyricsLine::undoChangeProperty(id, v, ps);
-        if (endLyrics && endLyrics->verse() != v.toInt()) {
-            endLyrics->undoChangeProperty(id, v, ps);
+        if (lyricsAtEnd && lyricsAtEnd->verse() != v.toInt()) {
+            lyricsAtEnd->undoChangeProperty(id, v, ps);
         }
         return;
     }
@@ -350,35 +364,10 @@ static const ElementStyle partialLyricsLineSegmentElementStyle {
 };
 
 PartialLyricsLineSegment::PartialLyricsLineSegment(PartialLyricsLine* line)
-    : LyricsLineSegment(ElementType::PARTIAL_LYRICSLINE_SEGMENT, line, ElementFlag::ON_STAFF)
+    : LyricsLineSegment(ElementType::PARTIAL_LYRICSLINE_SEGMENT, line, ElementFlag::MOVABLE | ElementFlag::ON_STAFF)
 {
     setGenerated(false);
     initElementStyle(&partialLyricsLineSegmentElementStyle);
-}
-
-double PartialLyricsLineSegment::lineSpacing() const
-{
-    const Lyrics* lyrics = lyricsLine()->findAdjacentLyricsOrDefault();
-
-    if (!lyrics) {
-        return 0.0;
-    }
-
-    return lyrics->lineSpacing();
-}
-
-double PartialLyricsLineSegment::baseLineShift() const
-{
-    if (lyricsLine()->isEndMelisma()) {
-        return -0.5 * absoluteFromSpatium(lineWidth());
-    }
-
-    const Lyrics* lyrics = lyricsLine()->findAdjacentLyricsOrDefault();
-    if (!lyrics) {
-        return 0.0;
-    }
-
-    return -style().styleD(Sid::lyricsDashYposRatio) * lyrics->fontMetrics().xHeight();
 }
 
 PropertyDelegate PartialLyricsLineSegment::resolvePropertyDelegate(Pid pid) const
@@ -409,21 +398,4 @@ Lyrics* PartialLyricsLine::findLyricsInPreviousRepeatSeg() const
     return nullptr;
 }
 
-Lyrics* PartialLyricsLine::findAdjacentLyricsOrDefault() const
-{
-    Lyrics* prev = findLyricsInPreviousRepeatSeg();
-    if (prev) {
-        return prev;
-    }
-
-    Lyrics* next = nextLyrics();
-    if (next) {
-        return next;
-    }
-
-    // If there are no adjacent lyrics, create dummy lyrics using the odd lyrics text style to get font information
-    Lyrics* dummyLyr = Factory::createLyrics(score()->dummy());
-    dummyLyr->setTextStyleType(TextStyleType::LYRICS_ODD);
-    return dummyLyr;
-}
 }

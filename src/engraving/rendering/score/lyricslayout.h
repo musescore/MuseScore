@@ -22,11 +22,12 @@
 #ifndef MU_ENGRAVING_LYRICSLAYOUT_DEV_H
 #define MU_ENGRAVING_LYRICSLAYOUT_DEV_H
 
+#include "draw/fontmetrics.h"
+
 #include "layoutcontext.h"
 
-#include <optional>
-
 namespace mu::engraving {
+class EngravingItem;
 class Score;
 class System;
 class Lyrics;
@@ -61,13 +62,27 @@ public:
 
     static void computeVerticalPositions(System* system, LayoutContext& ctx);
 
+    /* The syllable whose settings (autoplace, centering) a lyrics line segment follows: the one it takes its y from
+     * on its own system (yLyrics) or, if it has none, the line's start syllable or, for a partial line, the end one.
+     * Null for a partial line with its own settings. */
+    static const Lyrics* effectiveYLyrics(const LyricsLineSegment* item);
+
+    // Whether autoplace decides the line's vertical position
+    static bool effectiveAutoplace(const LyricsLineSegment* item);
+    // Whether the segment takes space in the skyline
+    static bool addsToSkyline(const LyricsLineSegment* item);
+    // The line spacing of the lyrics the segment sits with, which sets the distance between verse rows
+    static double lineSpacing(const LyricsLineSegment* item);
+    // How far above the lyrics' baseline the line is drawn
+    static double baseLineShift(const LyricsLineSegment* item);
+    // The font metrics of lyrics in the default (odd verses') text style on the item's staff, for lines with no lyrics around them
+    static muse::draw::FontMetrics defaultLyricsFontMetrics(const EngravingItem* item);
+
 private:
     static void createOrRemoveLyricsLine(Lyrics* item, LayoutContext& ctx);
 
     static void layoutMelismaLine(LyricsLineSegment* item);
     static void layoutDashes(LyricsLineSegment* item);
-
-    static Lyrics* findNextLyrics(const ChordRest* endChordRest, int verseNumber, std::optional<PlacementV> placement = std::nullopt);
 
     static void computeVerticalPositions(staff_idx_t staffIdx, System* system, LayoutContext& ctx);
     static void collectLyricsVerses(staff_idx_t staffIdx, System* system, LyricsVersesMap& lyricsVersesAbove,
@@ -86,7 +101,8 @@ private:
 
     static double lyricsLineStartX(LyricsLineSegment* item);
     static double lyricsLineEndX(LyricsLineSegment* item, const Lyrics* endLyrics = nullptr);
-    static void adjustLyricsLineYOffset(LyricsLineSegment* item, const Lyrics* endLyrics = nullptr);
+    // The syllable on the segment's own system that it takes its y and offset from
+    static const Lyrics* lyricsToTakeYFrom(const LyricsLineSegment* item);
 };
 }
 #endif // MU_ENGRAVING_LYRICSLAYOUT_DEV_H

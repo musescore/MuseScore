@@ -195,6 +195,7 @@ private:
         staff_idx_t lowerStaffIdx = muse::nidx;
         double yStaffDiff = 0.0; // Inside a gap, everything is expressed relative to its upper staff, so we need the y diff between staves
         std::vector<CenterableItem> items;
+        std::vector<CenterableItem> unplacedItems; // autoplace off: centered on the gap's midpoint, ignoring collisions
     };
 
     static bool snapChainShouldBeCenteredBetweenStaves(EngravingItem* item, const System* system);
@@ -211,6 +212,7 @@ private:
     static double convergenceMoveFor(const CenterableItem* centerableItem, double convergeDistance);
     static void centerItemGroup(const std::vector<const CenterableItem*>& group, const System* system, const SkylineLine& upperSkyline,
                                 const SkylineLine& lowerSkyline, double yStaffDiff, double minHorizontalClearance);
+    static void centerUnplacedItemsInGap(const Gap& gap, const System* system);
     static void centerMMRestBetweenStaves(MMRest* mmRest, const System* system);
 
     static bool shouldBeJustified(System* system, double curSysWidth, double targetSystemWidth, LayoutContext& ctx);
