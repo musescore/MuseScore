@@ -302,6 +302,11 @@ public:
     void setEndBarLineType(BarLineType val, track_idx_t track, bool visible = true, Color color = Color());
 
     void scanElements(std::function<void(EngravingItem*)> func) override;
+    void undoUnlink() override;
+
+    const ParenthesisGroupList* parenthesisGroups() const override { return &m_parenGroups; }
+    void addParenthesisGroup(ParenthesisGroup* group) override;
+    void removeParenthesisGroup(const ParenthesisGroup* group) override;
     void createVoice(int track);
     void adjustToLen(Fraction, bool appendRestsIfNecessary = true);
 
@@ -443,5 +448,6 @@ private:
     int m_measureNumberOffset = 0;
     MeasureNumberMode m_measureNumberMode = MeasureNumberMode::AUTO;
     bool m_breakMultiMeasureRest = false;
+    ParenthesisGroupList m_parenGroups;
 };
 } // namespace mu::engraving

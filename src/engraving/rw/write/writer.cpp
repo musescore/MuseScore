@@ -313,6 +313,7 @@ muse::ByteArray Writer::writeStaffSelection(Score* score, const SelectionFilter&
     }
 
     TWrite::writeScoreSpanners(score, staff2track(staffStart), staff2track(staffEnd), startSegment, endSegment, xml, ctx);
+    TWrite::writeMeasureParenGroups(score, staffStart, staffEnd, tickStart, tickEnd, xml, ctx);
 
     xml.endElement();
     xml.flush();

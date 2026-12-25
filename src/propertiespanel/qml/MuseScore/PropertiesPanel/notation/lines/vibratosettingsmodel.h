@@ -34,20 +34,25 @@ class VibratoSettingsModel : public PropertiesPanelAbstractModel
 
     Q_PROPERTY(mu::propertiespanel::PropertyItem * lineType READ lineType CONSTANT)
     Q_PROPERTY(mu::propertiespanel::PropertyItem * placement READ placement CONSTANT)
+    Q_PROPERTY(mu::propertiespanel::PropertyItem * parentheses READ parentheses CONSTANT)
 
 public:
     explicit VibratoSettingsModel(QObject* parent, const muse::modularity::ContextPtr& iocCtx, IElementRepositoryService* repository);
 
     PropertyItem* lineType() const;
     PropertyItem* placement() const;
+    PropertyItem* parentheses() const;
 
     Q_INVOKABLE QVariantList possibleLineTypes() const;
 
 private:
     void createProperties() override;
     void loadProperties() override;
+    void onNotationChanged(const mu::engraving::PropertyIdSet& changedPropertyIdSet,
+                           const mu::engraving::StyleIdSet& changedStyleIdSet) override;
 
     PropertyItem* m_lineType = nullptr;
     PropertyItem* m_placement = nullptr;
+    PropertyItem* m_parentheses = nullptr;
 };
 }

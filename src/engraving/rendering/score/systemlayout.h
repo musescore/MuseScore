@@ -142,7 +142,6 @@ private:
         std::vector<RehearsalMark*> rehMarks;
         std::vector<TempoText*> tempoText;
         std::vector<Image*> images;
-        std::vector<Parenthesis*> parenthesis;
         std::vector<Harmony*> harmonies;
         std::vector<PlayCountText*> playCountText;
 
@@ -226,7 +225,7 @@ private:
 
     static void layoutDynamicExpressionAndHairpins(const ElementsToLayout& elementsToLayout, LayoutContext& ctx);
 
-    static void layoutParenthesisAndBigTimeSigs(const ElementsToLayout& elementsToLayout);
+    static void layoutBigTimeSigs(const ElementsToLayout& elementsToLayout, const LayoutContext& ctx);
 
     static void layoutHarmonies(const std::vector<Harmony*> harmonies, System* system, LayoutContext& ctx);
     static void layoutFretDiagrams(const ElementsToLayout& elements, System* system, LayoutContext& ctx);

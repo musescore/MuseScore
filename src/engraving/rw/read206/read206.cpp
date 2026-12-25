@@ -502,7 +502,7 @@ void Read206::readAccidental206(Accidental* a, XmlReader& e, ReadContext& ctx)
         if (tag == "bracket") {
             int i = e.readInt();
             if (i == 0 || i == 1) {
-                a->setBracket(AccidentalBracket(i));
+                a->setProperty(Pid::ACCIDENTAL_BRACKET, i);
             }
         } else if (tag == "subtype") {
             String text = e.readText();
@@ -1178,10 +1178,14 @@ bool Read206::readNoteProperties206(Note* note, XmlReader& e, ReadContext& ctx)
         s->setTrack(note->track());
         read400::TRead::read(s, e, ctx);
         if (s->sym() == SymId::noteheadParenthesisLeft) {
-            note->setParenthesesMode(note->rightParen() ? ParenthesesMode::BOTH : ParenthesesMode::LEFT);
+            const ParenthesesMode cur = note->parenthesesMode();
+            const bool hasRight = (cur == ParenthesesMode::RIGHT || cur == ParenthesesMode::BOTH);
+            note->setParenthesesMode(hasRight ? ParenthesesMode::BOTH : ParenthesesMode::LEFT);
             s->deleteLater();
         } else if (s->sym() == SymId::noteheadParenthesisRight) {
-            note->setParenthesesMode(note->leftParen() ? ParenthesesMode::BOTH : ParenthesesMode::RIGHT);
+            const ParenthesesMode cur = note->parenthesesMode();
+            const bool hasLeft = (cur == ParenthesesMode::LEFT || cur == ParenthesesMode::BOTH);
+            note->setParenthesesMode(hasLeft ? ParenthesesMode::BOTH : ParenthesesMode::RIGHT);
             s->deleteLater();
         } else {
             note->add(s);

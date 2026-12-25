@@ -34,18 +34,24 @@ class RestSettingsModel : public PropertiesPanelAbstractModel
     QML_UNCREATABLE("Not creatable from QML")
 
     Q_PROPERTY(mu::propertiespanel::PropertyItem * alignWithOtherRests READ alignWithOtherRests CONSTANT)
+    Q_PROPERTY(mu::propertiespanel::PropertyItem * parentheses READ parentheses CONSTANT)
 
 public:
     explicit RestSettingsModel(QObject* parent, const muse::modularity::ContextPtr& iocCtx, IElementRepositoryService* repository);
 
     PropertyItem* alignWithOtherRests() const;
+    PropertyItem* parentheses() const;
 
 private:
     void createProperties() override;
     void requestElements() override;
     void loadProperties() override;
+    void onNotationChanged(const mu::engraving::PropertyIdSet& changedPropertyIdSet,
+                           const mu::engraving::StyleIdSet& changedStyleIdSet) override;
+    QList<mu::engraving::EngravingItem*> parenthesesTargetElements() const override;
 
 private:
     PropertyItem* m_alignWithOtherRests = nullptr;
+    PropertyItem* m_parentheses = nullptr;
 };
 } // namespace mu::propertiespanel

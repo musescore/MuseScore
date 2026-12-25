@@ -56,6 +56,8 @@ void AccessibleRoot::setFocusedElement(AccessibleItemPtr e, bool voiceStaffInfoC
     AccessibleItemWeakPtr old = m_focusedElement;
     updateStaffInfo(e, old, voiceStaffInfoChange);
 
+    // Clear focus to avoid stale-focus reentrancy (e.g. when deleting a focused parenthesis)
+    m_focusedElement.reset();
     if (auto oldItem = old.lock()) {
         oldItem->notifyAboutFocus(false);
     }

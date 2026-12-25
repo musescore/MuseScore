@@ -5,7 +5,7 @@
  * MuseScore Studio
  * Music Composition & Notation
  *
- * Copyright (C) 2021 MuseScore Limited and others
+ * Copyright (C) 2026 MuseScore Limited and others
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License version 3 as
@@ -24,19 +24,19 @@
 
 #include <qqmlintegration.h>
 
-#include "engraving/dom/accidental.h"
+#include "engraving/types/types.h"
 
 namespace mu::propertiespanel {
-namespace AccidentalTypes {
+namespace ParenthesisTypes {
 Q_NAMESPACE;
 QML_ELEMENT;
 
-enum class BracketType {
-    BRACKET_TYPE_NONE = int(engraving::AccidentalBracket::NONE),
-    BRACKET_TYPE_PARENTHESIS = int(engraving::AccidentalBracket::PARENTHESIS),
-    BRACKET_TYPE_BRACKET = int(engraving::AccidentalBracket::BRACKET)
+enum class Style {
+    STYLE_NONE = -1,
+    STYLE_PARENTHESIS = static_cast<int>(engraving::ParenthesisStyle::PARENTHESIS),
+    STYLE_BRACKET = static_cast<int>(engraving::ParenthesisStyle::BRACKET),
 };
 
-Q_ENUM_NS(BracketType)
+Q_ENUM_NS(Style)
 }
 }

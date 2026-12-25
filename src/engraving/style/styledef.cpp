@@ -25,6 +25,7 @@
 #include "dom/articulation.h"
 #include "dom/mmrestrange.h"
 #include "dom/mscore.h"
+#include "dom/parenthesis.h"
 #include "dom/realizedharmony.h"
 #include "dom/stafftype.h"
 
@@ -2217,8 +2218,6 @@ const std::array<StyleDef::StyleValue, size_t(Sid::STYLES)> StyleDef::styleValue
     styleDef(useParensRepeatCourtesiesAfterCancelling,   true),
     styleDef(showCourtesiesAfterCancellingOtherJumps,    true),
     styleDef(useParensOtherJumpCourtesiesAfterCancelling, true),
-    styleDef(smallParens,                                true),
-    styleDef(harmonyParenUseSmuflSym,                    false),
     styleDef(repeatPlayCountPreset,                      RepeatPlayCountPreset::N_X),
     styleDef(repeatPlayCountShow,         true),
     styleDef(repeatPlayCountShowSingleRepeats,           false),
@@ -2292,6 +2291,33 @@ const std::array<StyleDef::StyleValue, size_t(Sid::STYLES)> StyleDef::styleValue
     styleDef(jianpuDurationLineThickness,                0.1_sp),
 
     styleDef(oversizedNoteheads,                         false),
+
+    styleDef(parenthesisStyleNotesAndRests,              ParenthesisStyle::PARENTHESIS),
+    styleDef(parenthesisStyleAccidentals,                ParenthesisStyle::PARENTHESIS),
+    styleDef(parenthesisStyleArticulations,              ParenthesisStyle::PARENTHESIS),
+    styleDef(parenthesisStyleDynamics,                   ParenthesisStyle::PARENTHESIS),
+    styleDef(parenthesisStyleTempoAndExpression,         ParenthesisStyle::PARENTHESIS),
+    styleDef(parenthesisStyleLinesAndSlurs,              ParenthesisStyle::PARENTHESIS),
+    styleDef(parenthesisStyleClefsSignaturesAndBarlines, ParenthesisStyle::PARENTHESIS),
+    styleDef(parenthesisStyleChordSymbolsAndFretboards,  ParenthesisStyle::PARENTHESIS),
+    styleDef(parenthesisStyleOther,                      ParenthesisStyle::PARENTHESIS),
+    styleDef(parenthesisInternalPadding,                 Parenthesis::DEFAULT_INTERNAL_PADDING),
+    styleDef(parenthesisExternalPadding,                 Parenthesis::DEFAULT_EXTERNAL_PADDING),
+    styleDef(parenthesisVerticalExtension,               Parenthesis::DEFAULT_VERTICAL_EXTENSION),
+    styleDef(parenthesisMinHeight,                       Parenthesis::DEFAULT_MIN_HEIGHT),
+    styleDef(parenthesisEndWidth,                        Parenthesis::DEFAULT_END_WIDTH),
+    styleDef(parenthesisMidWidth,                        Parenthesis::DEFAULT_MID_WIDTH),
+    styleDef(parenthesisCurvature,                       Parenthesis::DEFAULT_CURVATURE),
+    styleDef(parenthesisBracketLineWidth,                Parenthesis::DEFAULT_BRACKET_LINE_WIDTH),
+    styleDef(parenthesisBracketHookLen,                  Parenthesis::DEFAULT_BRACKET_HOOK_LEN),
+    styleDef(parenthesisScaleWithHeight,                 true),
+    styleDef(parenthesisAccidentalUseSmuflSym,           true),
+    styleDef(parenthesisTimeSigUseSmuflSym,              true),
+    styleDef(parenthesisTimeSigSmuflPadding,             Parenthesis::DEFAULT_SMUFL_PADDING),
+    styleDef(harmonyParenUseSmuflSym,                    false),
+    styleDef(harmonyParenSmuflPadding,                   Parenthesis::DEFAULT_SMUFL_PADDING),
+    styleDef(smallParens,                                true),
+    styleDef(parenthesisRepeatAtSystemBreak,             false),
 } };
 
 #undef styleDef

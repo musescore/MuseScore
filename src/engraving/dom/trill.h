@@ -86,6 +86,7 @@ public:
 
     LineSegment* createLineSegment() override;
     void remove(EngravingItem*) override;
+    void removed() override;
 
     void setTrack(track_idx_t n) override;
     void setScore(Score* s) override;

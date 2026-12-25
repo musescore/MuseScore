@@ -100,7 +100,6 @@
             <durationType>whole</durationType>
             <Note>
               <eid>O_O</eid>
-              <parentheses>both</parentheses>
               <pitch>50</pitch>
               <tpc>16</tpc>
               <fret>3</fret>
@@ -115,20 +114,20 @@
                 <track>0</track>
                 </GuitarBend>
               </Note>
-            <NoteParenGroup>
-              <Parenthesis>
-                <eid>Q_Q</eid>
-                </Parenthesis>
-              <Parenthesis>
-                <horizontalDirection>right</horizontalDirection>
-                <eid>R_R</eid>
-                </Parenthesis>
-              <Notes>
-                <NoteEID>O_O</NoteEID>
-                </Notes>
-              </NoteParenGroup>
             </Chord>
           </voice>
+        <ParenGroup>
+          <Parenthesis>
+            <eid>Q_Q</eid>
+            </Parenthesis>
+          <Parenthesis>
+            <horizontalDirection>right</horizontalDirection>
+            <eid>R_R</eid>
+            </Parenthesis>
+          <Elements>
+            <ElementEID>O_O</ElementEID>
+            </Elements>
+          </ParenGroup>
         </Measure>
       </Staff>
     </Score>

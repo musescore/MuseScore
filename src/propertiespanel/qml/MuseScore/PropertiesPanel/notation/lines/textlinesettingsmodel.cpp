@@ -109,6 +109,8 @@ void TextLineSettingsModel::createProperties()
         nullptr,
         [this](const Pid) { resetPosition(m_position); });
 
+    m_parentheses = buildParenthesesPropertyItem();
+
     m_beginningText = buildPropertyItem(Pid::BEGIN_TEXT, applyPropertyValueAndUpdateAvailability);
     m_beginningTextOffset = buildPointFPropertyItem(Pid::BEGIN_TEXT_OFFSET);
 
@@ -155,6 +157,7 @@ void TextLineSettingsModel::loadProperties()
 
     updateIsCenterOnStaffAvailable();
     loadProperties(propertyIdSet);
+    loadParenthesesPropertyItem(m_parentheses);
 
     updateIsSystemObjectBelowBottomStaff();
     updatemeasurementUnits();
@@ -298,6 +301,11 @@ bool TextLineSettingsModel::hasCenteredItem() const
         }
     }
     return false;
+}
+
+PropertyItem* TextLineSettingsModel::parentheses() const
+{
+    return m_parentheses;
 }
 
 PropertyItem* TextLineSettingsModel::beginningText() const
@@ -496,6 +504,9 @@ void TextLineSettingsModel::setPossibleEndHookTypes(const QList<HookTypeInfo>& t
 void TextLineSettingsModel::onNotationChanged(const PropertyIdSet& changedPropertyIdSet, const StyleIdSet& styleIdSet)
 {
     loadProperties(changedPropertyIdSet);
+    if (hasParenthesesChange(changedPropertyIdSet, styleIdSet)) {
+        loadParenthesesPropertyItem(m_parentheses);
+    }
     ModelWithVoiceAndPositionOptions::onNotationChanged(changedPropertyIdSet, styleIdSet);
 }
 

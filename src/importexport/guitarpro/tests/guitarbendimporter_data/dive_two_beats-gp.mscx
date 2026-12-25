@@ -144,28 +144,15 @@
             <noStem>1</noStem>
             <Note>
               <eid>U_U</eid>
-              <parentheses>both</parentheses>
               <pitch>60</pitch>
               <tpc>14</tpc>
               <fret>5</fret>
               <string>2</string>
               <ghost>1</ghost>
               </Note>
-            <NoteParenGroup>
-              <Parenthesis>
-                <eid>V_V</eid>
-                </Parenthesis>
-              <Parenthesis>
-                <horizontalDirection>right</horizontalDirection>
-                <eid>W_W</eid>
-                </Parenthesis>
-              <Notes>
-                <NoteEID>U_U</NoteEID>
-                </Notes>
-              </NoteParenGroup>
             </Chord>
           <Chord>
-            <eid>X_X</eid>
+            <eid>V_V</eid>
             <durationType>quarter</durationType>
             <Note>
               <eid>R_R</eid>
@@ -179,13 +166,13 @@
                 <bendEndTimeFactor>1</bendEndTimeFactor>
                 <startElement>U_U</startElement>
                 <endElement>R_R</endElement>
-                <eid>Y_Y</eid>
+                <eid>W_W</eid>
                 <track>0</track>
                 </GuitarBend>
               </Note>
             </Chord>
           <Rest>
-            <eid>Z_Z</eid>
+            <eid>X_X</eid>
             <durationType>half</durationType>
             </Rest>
           </voice>

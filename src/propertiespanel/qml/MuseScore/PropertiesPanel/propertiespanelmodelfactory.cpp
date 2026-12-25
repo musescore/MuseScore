@@ -25,8 +25,10 @@
 #include "notation/notes/noteheads/noteheadsettingsmodel.h"
 #include "notation/notes/chords/chordsettingsmodel.h"
 #include "notation/notes/beams/beamsettingsmodel.h"
+#include "notation/notes/dots/dotsettingsmodel.h"
 #include "notation/notes/hooks/hooksettingsmodel.h"
 #include "notation/notes/stems/stemsettingsmodel.h"
+#include "notation/breaths/breathsettingsmodel.h"
 #include "notation/fermatas/fermatasettingsmodel.h"
 #include "notation/tempos/temposettingsmodel.h"
 #include "notation/lines/glissandosettingsmodel.h"
@@ -36,6 +38,7 @@
 #include "notation/jumps/jumpsettingsmodel.h"
 #include "notation/keysignatures/keysignaturesettingsmodel.h"
 #include "notation/accidentals/accidentalsettingsmodel.h"
+#include "notation/arpeggios/arpeggiosettingsmodel.h"
 #include "notation/fretdiagrams/fretdiagramsettingsmodel.h"
 #include "notation/lines/pedalsettingsmodel.h"
 #include "notation/spacers/spacersettingsmodel.h"
@@ -81,6 +84,7 @@
 #include "notation/symbols/symbolsettingsmodel.h"
 #include "notation/playcounttext/playcounttextsettingsmodel.h"
 #include "notation/lines/chordbracketsettingsmodel.h"
+#include "notation/parentheses/parenthesissettingsmodel.h"
 
 #include "general/playback/internal/arpeggioplaybackmodel.h"
 #include "general/playback/internal/breathplaybackmodel.h"
@@ -102,6 +106,8 @@ PropertiesPanelAbstractModel* PropertiesPanelModelFactory::newPropertiesPanelLis
         return new StemSettingsModel(parent, iocCtx, repository);
     case PropertiesPanelModelType::TYPE_HOOK:
         return new HookSettingsModel(parent, iocCtx, repository);
+    case PropertiesPanelModelType::TYPE_NOTEDOT:
+        return new DotSettingsModel(parent, iocCtx, repository);
     case PropertiesPanelModelType::TYPE_BEAM:
         return new BeamSettingsModel(parent, iocCtx, repository);
     case PropertiesPanelModelType::TYPE_FERMATA:
@@ -230,10 +236,16 @@ PropertiesPanelAbstractModel* PropertiesPanelModelFactory::newPropertiesPanelLis
         return new SymbolSettingsModel(parent, iocCtx, repository);
     case PropertiesPanelModelType::TYPE_CHORD_BRACKET:
         return new ChordBracketSettingsModel(parent, iocCtx, repository);
+    case PropertiesPanelModelType::TYPE_PARENTHESIS:
+        return new ParenthesisSettingsModel(parent, iocCtx, repository);
     case PropertiesPanelModelType::TYPE_BREATH:
         return new BreathPlaybackModel(parent, iocCtx, repository);
+    case PropertiesPanelModelType::TYPE_BREATH_NOTATION:
+        return new BreathSettingsModel(parent, iocCtx, repository);
     case PropertiesPanelModelType::TYPE_ARPEGGIO:
         return new ArpeggioPlaybackModel(parent, iocCtx, repository);
+    case PropertiesPanelModelType::TYPE_ARPEGGIO_NOTATION:
+        return new ArpeggioSettingsModel(parent, iocCtx, repository);
     case PropertiesPanelModelType::TYPE_UNDEFINED:
         break;
     }

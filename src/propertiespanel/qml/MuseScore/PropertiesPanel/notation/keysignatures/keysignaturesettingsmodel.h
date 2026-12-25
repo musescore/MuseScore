@@ -32,6 +32,7 @@ class KeySignatureSettingsModel : public PropertiesPanelAbstractModel
     QML_ELEMENT;
     QML_UNCREATABLE("Not creatable from QML")
 
+    Q_PROPERTY(mu::propertiespanel::PropertyItem * parentheses READ parentheses CONSTANT)
     Q_PROPERTY(mu::propertiespanel::PropertyItem * hasToShowCourtesy READ hasToShowCourtesy CONSTANT)
     Q_PROPERTY(mu::propertiespanel::PropertyItem * mode READ mode CONSTANT)
     Q_PROPERTY(mu::propertiespanel::PropertyItem * jianpuNumbering READ jianpuNumbering CONSTANT)
@@ -44,7 +45,10 @@ public:
     void createProperties() override;
     void requestElements() override;
     void loadProperties() override;
+    void onNotationChanged(const mu::engraving::PropertyIdSet& changedPropertyIdSet,
+                           const mu::engraving::StyleIdSet& changedStyleIdSet) override;
 
+    PropertyItem* parentheses() const;
     PropertyItem* hasToShowCourtesy() const;
     PropertyItem* mode() const;
     PropertyItem* jianpuNumbering() const;
@@ -58,6 +62,7 @@ signals:
 private:
     void updateIsJianpuStaff();
 
+    PropertyItem* m_parentheses = nullptr;
     PropertyItem* m_hasToShowCourtesy = nullptr;
     PropertyItem* m_mode = nullptr;
     PropertyItem* m_jianpuNumbering = nullptr;

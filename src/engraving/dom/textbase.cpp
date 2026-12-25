@@ -2257,6 +2257,10 @@ bool TextBase::mousePress(EditData& ed)
 
 bool TextBase::acceptDrop(EditData& data) const
 {
+    if (data.dropElement && data.dropElement->isParenthesis()) {
+        return EngravingItem::acceptDrop(data);
+    }
+
     // do not accept the drop if this text element is not being edited
     ElementEditDataPtr eed = data.getData(this);
     if (!eed || eed->type() != EditDataType::TextEditData) {

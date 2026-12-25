@@ -33,6 +33,7 @@ class MeasureRepeatSettingsModel : public PropertiesPanelAbstractModel
     QML_UNCREATABLE("Not creatable from QML")
 
     Q_PROPERTY(mu::propertiespanel::PropertyItem * numberPosition READ numberPosition CONSTANT)
+    Q_PROPERTY(mu::propertiespanel::PropertyItem * parentheses READ parentheses CONSTANT)
 
 public:
     explicit MeasureRepeatSettingsModel(QObject* parent, const muse::modularity::ContextPtr& iocCtx, IElementRepositoryService* repository);
@@ -40,10 +41,14 @@ public:
     void createProperties() override;
     void requestElements() override;
     void loadProperties() override;
+    void onNotationChanged(const mu::engraving::PropertyIdSet& changedPropertyIdSet,
+                           const mu::engraving::StyleIdSet& changedStyleIdSet) override;
 
     PropertyItem* numberPosition() const;
+    PropertyItem* parentheses() const;
 
 private:
     PropertyItem* m_numberPosition = nullptr;
+    PropertyItem* m_parentheses = nullptr;
 };
 }

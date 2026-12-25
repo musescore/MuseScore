@@ -49,16 +49,28 @@ FocusableItem {
         width: root.width
         spacing: 12
 
+        ParenthesesSection {
+            id: stemParentheses
+
+            visible: root.stemModel && !root.stemModel.isEmpty && (propertyItem ? propertyItem.isVisible : false)
+            propertyItem: root.stemModel ? root.stemModel.parentheses : null
+
+            navigationPanel: root.navigationPanel
+            navigationRowStart: root.navigationRowStart + 1
+        }
+
         PropertyCheckBox {
+            id: stemlessCheckBox
             text: qsTrc("propertiespanel", "Stemless")
             propertyItem: root.chordModel ? root.chordModel.isStemless : null
 
             navigation.name: "Stemless"
             navigation.panel: root.navigationPanel
-            navigation.row: root.navigationRowStart + 1
+            navigation.row: stemParentheses.navigationRowEnd + 1
         }
 
         PropertyCheckBox {
+            id: showStemSlashCheckBox
             text: qsTrc("propertiespanel", "Show stem slash")
             propertyItem: root.chordModel ? root.chordModel.showStemSlash : null
             visible: root.chordModel ? root.chordModel.showStemSlashVisible : false
@@ -66,7 +78,7 @@ FocusableItem {
 
             navigation.name: "Show stem slash"
             navigation.panel: root.navigationPanel
-            navigation.row: root.navigationRowStart + 2
+            navigation.row: stemlessCheckBox.navigation.row + 1
         }
 
         DirectionSection {
@@ -77,7 +89,7 @@ FocusableItem {
             propertyItem: root.stemModel ? root.stemModel.stemDirection : null
 
             navigationPanel: root.navigationPanel
-            navigationRowStart: root.navigationRowStart + 3
+            navigationRowStart: showStemSlashCheckBox.navigation.row + 1
         }
 
         Column {

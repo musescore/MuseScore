@@ -44,6 +44,7 @@ class AmbitusSettingsModel : public PropertiesPanelAbstractModel
 
     Q_PROPERTY(mu::propertiespanel::PropertyItem * direction READ direction CONSTANT)
     Q_PROPERTY(mu::propertiespanel::PropertyItem * lineThickness READ lineThickness CONSTANT)
+    Q_PROPERTY(mu::propertiespanel::PropertyItem * parentheses READ parentheses CONSTANT)
 
 public:
     explicit AmbitusSettingsModel(QObject* parent, const muse::modularity::ContextPtr& iocCtx, IElementRepositoryService* repository);
@@ -53,6 +54,8 @@ public:
     void createProperties() override;
     void requestElements() override;
     void loadProperties() override;
+    void onNotationChanged(const mu::engraving::PropertyIdSet& changedPropertyIdSet,
+                           const mu::engraving::StyleIdSet& changedStyleIdSet) override;
 
     PropertyItem* noteheadGroup() const;
     PropertyItem* noteheadType() const;
@@ -66,6 +69,7 @@ public:
 
     PropertyItem* direction() const;
     PropertyItem* lineThickness() const;
+    PropertyItem* parentheses() const;
 
 private:
     PropertyItem* m_noteheadGroup = nullptr;
@@ -80,5 +84,6 @@ private:
 
     PropertyItem* m_direction = nullptr;
     PropertyItem* m_lineThickness = nullptr;
+    PropertyItem* m_parentheses = nullptr;
 };
 }

@@ -80,8 +80,6 @@ class ClefKeyTimeSigPageModel : public AbstractStyleDialogModel
     Q_PROPERTY(
         mu::notation::StyleItem * useParensOtherJumpCourtesiesAfterCancelling READ useParensOtherJumpCourtesiesAfterCancelling CONSTANT)
 
-    Q_PROPERTY(mu::notation::StyleItem * smallParens READ smallParens CONSTANT)
-
     Q_PROPERTY(mu::notation::StyleItem * keySigNaturals READ keySigNaturals CONSTANT)
     Q_PROPERTY(mu::notation::StyleItem * keySigShowNaturalsChangingSharpsFlats READ keySigShowNaturalsChangingSharpsFlats CONSTANT)
 
@@ -141,8 +139,6 @@ public:
     StyleItem* useParensRepeatCourtesiesAfterCancelling() const;
     StyleItem* showCourtesiesAfterCancellingOtherJumps() const;
     StyleItem* useParensOtherJumpCourtesiesAfterCancelling() const;
-
-    StyleItem* smallParens() const;
 
     StyleItem* keySigNaturals() const;
     StyleItem* keySigShowNaturalsChangingSharpsFlats() const;

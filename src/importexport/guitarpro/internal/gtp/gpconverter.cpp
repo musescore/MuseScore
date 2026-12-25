@@ -34,6 +34,7 @@
 #include "engraving/dom/measurerepeat.h"
 #include "engraving/dom/note.h"
 #include "engraving/dom/ottava.h"
+#include "engraving/dom/parenthesis.h"
 #include "engraving/dom/part.h"
 #include "engraving/dom/rehearsalmark.h"
 #include "engraving/dom/rest.h"
@@ -455,6 +456,17 @@ void GPConverter::convertBar(const GPBar* bar, Context ctx)
     hideRestsInEmptyMeasures(ctx.curTrack, ctx.curTrack + VOICES);
 }
 
+static void addParenthesesToTimeSig(Measure* measure, TimeSig* ts)
+{
+    Parenthesis* lp = Factory::createParenthesis(measure);
+    lp->setTrack(ts->track());
+    lp->setDirection(DirectionH::LEFT);
+    Parenthesis* rp = Factory::createParenthesis(measure);
+    rp->setTrack(ts->track());
+    rp->setDirection(DirectionH::RIGHT);
+    measure->addParenthesisGroup(new ParenthesisGroup(lp, rp, { ts }));
+}
+
 void GPConverter::addBarline(const GPMasterBar* mB, Measure* measure, int32_t masterBarIndex)
 {
     static bool insideFreeTime = false;
@@ -501,8 +513,8 @@ void GPConverter::addBarline(const GPMasterBar* mB, Measure* measure, int32_t ma
                 TimeSig* ts = Factory::createTimeSig(s);
                 ts->setSig(scoreTimeSig);
                 ts->setTrack(staffIdx * VOICES);
-                ts->setLargeParentheses(true);
                 s->add(ts);
+                addParenthesesToTimeSig(measure, ts);
             }
         }
     } else {
@@ -760,10 +772,10 @@ void GPConverter::addTimeSig(const GPMasterBar* mB, Measure* measure)
             track_idx_t curTrack = staffIdx * VOICES;
             t->setTrack(curTrack);
             t->setSig(scoreTimeSig);
-            if (mB->freeTime()) {
-                t->setLargeParentheses(true);
-            }
             s->add(t);
+            if (mB->freeTime()) {
+                addParenthesesToTimeSig(measure, t);
+            }
         }
     }
 }

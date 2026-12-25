@@ -139,6 +139,11 @@
       </item>
       <item>
        <property name="text">
+        <string>Parentheses &amp; brackets</string>
+       </property>
+      </item>
+      <item>
+       <property name="text">
         <string>Slurs &amp; ties</string>
        </property>
       </item>
@@ -7504,6 +7509,9 @@
          </spacer>
         </item>
        </layout>
+      </widget>
+      <widget class="QWidget" name="PageParentheses">
+       <layout class="QVBoxLayout" name="verticalLayout_parentheses"/>
       </widget>
       <widget class="QWidget" name="PageSlursTies">
        <layout class="QVBoxLayout" name="verticalLayout_13"/>

@@ -46,6 +46,7 @@ class Chord;
 class Tuplet;
 class GuitarBend;
 class Box;
+class Parenthesis;
 
 //---------------------------------------------------------
 //   ElementPattern
@@ -136,6 +137,12 @@ public:
     bool elementsSelected(const ElementTypeSet& types) const;
     bool isOnSharedStave() const;
 
+    const std::unordered_set<const Parenthesis*>& isolatedParentheses() const { return m_isolatedParentheses; }
+    bool hasIsolatedParentheses() const;
+    bool isParenthesisIsolated(const Parenthesis* paren) const;
+    void setParenthesisIsolated(const Parenthesis* paren, bool isolated = true);
+    void clearParenthesisIsolation();
+
     void add(EngravingItem*);
     void deselectAll();
     void remove(EngravingItem*);
@@ -203,6 +210,8 @@ private:
     void appendChordRest(ChordRest* cr);
     void appendTupletHierarchy(Tuplet* innermostTuplet);
     void appendGuitarBend(GuitarBend* guitarBend);
+    bool canIsolateParenthesis(const Parenthesis* paren) const;
+    void pruneIsolatedParentheses();
 
     ChordRest* firstChordRestInRange(track_idx_t preferredTrack = muse::nidx) const;
     ChordRest* lastChordRestInRange(track_idx_t preferredTrack = muse::nidx) const;
@@ -238,5 +247,6 @@ private:
     bool m_rangeContainsMultiNoteChords = false; // cached - calculating this isn't free
 
     String m_lockReason;
+    std::unordered_set<const Parenthesis*> m_isolatedParentheses;
 };
 } // namespace mu::engraving

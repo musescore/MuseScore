@@ -143,7 +143,7 @@ private:
 
     static void layoutNote2(Note* note, LayoutContext& ctx);
 
-    static void createParenGroups(Chord* chord);
+    static void syncGeneratedNoteParenGroups(Chord* chord);
 
     static void placeDots(const std::vector<Chord*>& chords, const std::vector<Note*>& notes, LayoutContext& ctx);
 

@@ -42,25 +42,6 @@ StyledFlickable {
 
         StyledGroupBox {
             Layout.fillWidth: true
-            title: qsTrc("notation/editstyle/accidentals", "Accidentals")
-
-            StyleSpinboxWithReset {
-                styleItem: accidentalsPageModel.bracketedAccidentalPadding
-                label: qsTrc("notation/editstyle/accidentals", "Padding inside parentheses:")
-
-                suffix: qsTrc("global", "sp")
-                decimals: 3
-                step: 0.1
-                min: -10.0
-                max: 10.0
-
-                labelAreaWidth: -1
-                controlAreaWidth: spinBoxWidth
-            }
-        }
-
-        StyledGroupBox {
-            Layout.fillWidth: true
             title: qsTrc("notation/editstyle/accidentals", "Multiple accidentals in chords")
 
             ColumnLayout {

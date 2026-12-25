@@ -86,6 +86,15 @@ Column {
         model: root.model
     }
 
+    ParenthesesSection {
+        id: parenthesesSection
+
+        propertyItem: root.model ? root.model.parentheses : null
+
+        navigationPanel: root.navigationPanel
+        navigationRowStart: voicesAndPositionSection.navigationRowEnd + 1
+    }
+
     ExpandableBlank {
         id: showItem
         isExpanded: false
@@ -94,7 +103,7 @@ Column {
         width: parent.width
 
         navigation.panel: root.navigationPanel
-        navigation.row: voicesAndPositionSection.navigationRowEnd + 1
+        navigation.row: parenthesesSection.navigationRowEnd + 1
 
         contentItemComponent: Column {
             width: parent.width

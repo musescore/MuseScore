@@ -694,23 +694,193 @@ void TWrite::writeItemProperties(const EngravingItem* item, XmlWriter& xml, Writ
     writeProperty(item, xml, Pid::APPEARANCE_LINKED_TO_MASTER);
     writeProperty(item, xml, Pid::EXCLUDE_FROM_OTHER_PARTS);
 
-    bool leftGenerated = item->leftParen() && item->leftParen()->generated();
-    bool rightGenerated = item->rightParen() && item->rightParen()->generated();
-    if (!leftGenerated || !rightGenerated) {
-        writeProperty(item, xml, Pid::HAS_PARENTHESES);
+    // Grouped items write their parentheses via <ParenGroup> on the group owner instead
+    if (!item->elementParenthesisGroup()) {
+        // Filter out layout-generated sides so they are not persisted as permanent user parentheses
+        if (item->leftParen() || item->rightParen()) {
+            const bool writeLeft = item->leftParen() && !item->leftParen()->generated();
+            const bool writeRight = item->rightParen() && !item->rightParen()->generated();
+            if (writeLeft || writeRight) {
+                const ParenthesesMode persistedMode = (writeLeft && writeRight)
+                                                      ? ParenthesesMode::BOTH
+                                                      : (writeLeft ? ParenthesesMode::LEFT : ParenthesesMode::RIGHT);
+                xml.tagProperty(Pid::HAS_PARENTHESES, persistedMode, item->propertyDefault(Pid::HAS_PARENTHESES));
+            }
+            if (writeLeft) {
+                writeParenthesis(item->leftParen(), xml, ctx, /*withHost*/ true);
+            }
+            if (writeRight) {
+                writeParenthesis(item->rightParen(), xml, ctx, /*withHost*/ true);
+            }
+        } else {
+            writeProperty(item, xml, Pid::HAS_PARENTHESES);
+        }
     }
-    if (item->leftParen() && !item->leftParen()->generated()) {
-        writeItem(item->leftParen(), xml, ctx);
+
+    if (const InternalParenthesisList* internalParens = item->internalParentheses()) {
+        const std::vector<InternalParenthesisSlot>& entries = internalParens->items();
+        for (size_t idx = 0; idx < entries.size(); ++idx) {
+            const InternalParenthesisSlot& slot = entries[idx];
+            if (!slot.paren || slot.paren->generated() || !slot.hasCustomProperties(item)) {
+                continue;
+            }
+            xml.startElement("InternalParenthesis", { { "idx", static_cast<int>(idx) } });
+            writeParenthesis(slot.paren, xml, ctx, /*withHost*/ true, /*forceWrite*/ true);
+            xml.endElement();
+        }
     }
-    if (item->rightParen() && !item->rightParen()->generated()) {
-        writeItem(item->rightParen(), xml, ctx);
+}
+
+namespace {
+bool canWriteGroupElement(const EngravingItem* el, const WriteContext& ctx)
+{
+    if (!el || !ctx.canWriteVoice(el->track())) {
+        return false;
+    }
+    if (el->isNote()) {
+        const Chord* chord = toNote(el)->chord();
+        if (!chord) {
+            return false;
+        }
+        const std::vector<Note*>& notes = chord->notes();
+        const auto it = std::find(notes.begin(), notes.end(), el);
+        if (it == notes.end()) {
+            return false;
+        }
+        return ctx.canWriteNoteIdx(static_cast<size_t>(it - notes.begin()), notes.size());
+    }
+    if (el->isAccidental() && el->ownershipParent() && el->ownershipParent()->isNote()) {
+        return canWriteGroupElement(toNote(el->ownershipParent()), ctx);
+    }
+    return ctx.canWrite(el);
+}
+} // namespace
+
+void TWrite::writeParenGroup(const Parenthesis* leftParen, const Parenthesis* rightParen,
+                             const std::vector<const EngravingItem*>& elements, XmlWriter& xml, WriteContext& ctx, bool forceWrite)
+{
+    xml.startElement("ParenGroup");
+
+    if (leftParen) {
+        writeParenthesis(leftParen, xml, ctx, /*withHost*/ true, forceWrite);
+    }
+    if (rightParen) {
+        writeParenthesis(rightParen, xml, ctx, /*withHost*/ true, forceWrite);
+    }
+
+    xml.startElement("Elements");
+    for (const EngravingItem* el : elements) {
+        EID elemEID = el->eid();
+        if (!elemEID.isValid()) {
+            elemEID = el->assignNewEID();
+        }
+        xml.tag("ElementEID", elemEID.toStdString());
+    }
+    xml.endElement();
+    xml.endElement();
+}
+
+void TWrite::writeParenGroups(const EngravingItem* item, XmlWriter& xml, WriteContext& ctx, std::optional<staff_idx_t> staffFilter)
+{
+    const ParenthesisGroupList* groups = item ? item->parenthesisGroups() : nullptr;
+    if (!groups) {
+        return;
+    }
+
+    for (const ParenthesisGroup* group : *groups) {
+        if (!group || group->empty()) {
+            continue;
+        }
+        // Filter out layout-generated sides so generated groups are not reloaded as permanent user parentheses
+        const Parenthesis* leftParen = (group->leftParen() && !group->leftParen()->generated()) ? group->leftParen() : nullptr;
+        const Parenthesis* rightParen = (group->rightParen() && !group->rightParen()->generated()) ? group->rightParen() : nullptr;
+        if (!leftParen && !rightParen) {
+            continue;
+        }
+        if (!staffFilter.has_value() && ((leftParen && !ctx.canWrite(leftParen)) || (rightParen && !ctx.canWrite(rightParen)))) {
+            continue;
+        }
+
+        std::vector<const EngravingItem*> writableElements;
+        writableElements.reserve(group->size());
+        staff_idx_t firstWritableStaff = muse::nidx;
+        for (const EngravingItem* el : group->elements()) {
+            if (!canWriteGroupElement(el, ctx)) {
+                continue;
+            }
+            if (ctx.shouldWriteRange()) {
+                const WriteRange& range = ctx.range().value();
+                if (el->staffIdx() < range.startStaffIdx || el->staffIdx() >= range.endStaffIdx) {
+                    continue;
+                }
+            }
+            writableElements.push_back(el);
+            if (firstWritableStaff == muse::nidx || el->staffIdx() < firstWritableStaff) {
+                firstWritableStaff = el->staffIdx();
+            }
+        }
+        if (writableElements.empty()) {
+            continue;
+        }
+        // Write each cross-staff Measure group exactly once on its first writable staff
+        if (staffFilter.has_value() && firstWritableStaff != *staffFilter) {
+            continue;
+        }
+
+        writeParenGroup(leftParen, rightParen, writableElements, xml, ctx, /*forceWrite*/ staffFilter.has_value());
+    }
+}
+
+void TWrite::writeMeasureParenGroups(const Score* score, staff_idx_t staffStart, staff_idx_t staffEnd,
+                                     const Fraction& tickStart, const Fraction& tickEnd, XmlWriter& xml, WriteContext& ctx)
+{
+    if (!score) {
+        return;
+    }
+
+    for (const Measure* m = score->tick2measure(tickStart); m && m->tick() < tickEnd; m = m->nextMeasure()) {
+        const ParenthesisGroupList* groups = m->parenthesisGroups();
+        if (!groups || groups->empty()) {
+            continue;
+        }
+
+        for (const ParenthesisGroup* group : *groups) {
+            if (!group || group->empty()) {
+                continue;
+            }
+            const Parenthesis* leftParen = (group->leftParen() && !group->leftParen()->generated()) ? group->leftParen() : nullptr;
+            const Parenthesis* rightParen = (group->rightParen() && !group->rightParen()->generated()) ? group->rightParen() : nullptr;
+            if (!leftParen && !rightParen) {
+                continue;
+            }
+
+            std::vector<const EngravingItem*> writableElements;
+            writableElements.reserve(group->size());
+            for (const EngravingItem* el : group->elements()) {
+                if (!el || el->staffIdx() < staffStart || el->staffIdx() >= staffEnd) {
+                    continue;
+                }
+                const Fraction elTick = el->tick();
+                if (elTick < tickStart || elTick >= tickEnd) {
+                    continue;
+                }
+                if (!canWriteGroupElement(el, ctx)) {
+                    continue;
+                }
+                writableElements.push_back(el);
+            }
+            if (writableElements.empty()) {
+                continue;
+            }
+
+            writeParenGroup(leftParen, rightParen, writableElements, xml, ctx, /*forceWrite*/ true);
+        }
     }
 }
 
 void TWrite::write(const Accidental* item, XmlWriter& xml, WriteContext& ctx)
 {
     xml.startElement(item);
-    writeProperty(item, xml, Pid::ACCIDENTAL_BRACKET);
     writeProperty(item, xml, Pid::ACCIDENTAL_ROLE);
     writeProperty(item, xml, Pid::SMALL);
     writeProperty(item, xml, Pid::ACCIDENTAL_TYPE);
@@ -1174,25 +1344,6 @@ void TWrite::write(const Chord* item, XmlWriter& xml, WriteContext& ctx)
         write(note, xml, ctx);
     }
 
-    // Write parens
-    for (const NoteParenthesisInfo* parenPair : item->noteParentheses()) {
-        xml.startElement("NoteParenGroup");
-
-        write(parenPair->leftParen(), xml, ctx);
-        write(parenPair->rightParen(), xml, ctx);
-
-        xml.startElement("Notes");
-        for (const Note* note : parenPair->notes()) {
-            EID noteEID = note->eid();
-            if (!noteEID.isValid()) {
-                noteEID = note->assignNewEID();
-            }
-            xml.tag("NoteEID", noteEID.toStdString());
-        }
-        xml.endElement();
-        xml.endElement();
-    }
-
     if (item->arpeggio()) {
         writeItem(item->arpeggio(), xml, ctx);
     }
@@ -1211,6 +1362,10 @@ void TWrite::write(const Chord* item, XmlWriter& xml, WriteContext& ctx)
         }
         writeItem(e, xml, ctx);
     }
+
+    // Write after child items so their EIDs are already registered
+    writeParenGroups(item, xml, ctx);
+
     xml.endElement();
 }
 
@@ -2481,7 +2636,9 @@ void TWrite::write(const Note* item, XmlWriter& xml, WriteContext& ctx)
     bool write_dots = false;
     for (NoteDot* dot : item->dots()) {
         if (!dot->offset().isNull() || !dot->visible() || dot->color() != ctx.configuration()->defaultColor()
-            || dot->visible() != item->visible()) {
+            || dot->visible() != item->visible()
+            || (dot->leftParen() && !dot->leftParen()->generated())
+            || (dot->rightParen() && !dot->rightParen()->generated())) {
             write_dots = true;
             break;
         }
@@ -2613,12 +2770,63 @@ void TWrite::write(const PalmMute* item, XmlWriter& xml, WriteContext& ctx)
 
 void TWrite::write(const Parenthesis* item, XmlWriter& xml, WriteContext& ctx)
 {
-    if (!ctx.canWrite(item)) {
+    writeParenthesis(item, xml, ctx, /*withHost*/ false);
+}
+
+void TWrite::writeParenthesis(const Parenthesis* item, XmlWriter& xml, WriteContext& ctx, bool withHost, bool forceWrite)
+{
+    if (!forceWrite && !ctx.canWrite(item)) {
         return;
     }
 
     xml.startElement(item);
     writeProperty(item, xml, Pid::HORIZONTAL_DIRECTION);
+
+    const bool detachedInClipboard = !withHost && ctx.clipboardmode();
+    const bool writeExplicitStyle = (detachedInClipboard || item->paletteMode() != ParenthesesMode::NONE)
+                                    && item->isStyled(Pid::PARENTHESIS_STYLE);
+    if (writeExplicitStyle) {
+        xml.tag(propertyName(Pid::PARENTHESIS_STYLE), TConv::toXml(item->parenthesisStyle()));
+    } else {
+        writeProperty(item, xml, Pid::PARENTHESIS_STYLE, true);
+    }
+
+    writeProperty(item, xml, Pid::PARENTHESIS_TOP_EXTENSION);
+    writeProperty(item, xml, Pid::PARENTHESIS_BOTTOM_EXTENSION);
+    writeProperty(item, xml, Pid::PARENTHESIS_MID_WIDTH);
+    writeProperty(item, xml, Pid::PARENTHESIS_END_WIDTH);
+    writeProperty(item, xml, Pid::PARENTHESIS_CURVATURE);
+    writeProperty(item, xml, Pid::PARENTHESIS_BRACKET_LINE_WIDTH);
+    writeProperty(item, xml, Pid::PARENTHESIS_BRACKET_HOOK_LEN);
+    writeProperty(item, xml, Pid::BRACKET_HOOK_POS);
+    writeProperty(item, xml, Pid::PARENTHESIS_USE_SMUFL_SYMBOL, true);
+    writeProperty(item, xml, Pid::PARENTHESIS_REPEAT_AT_SYSTEM_BREAK, true);
+
+    const bool forceSingleSideInClipboard = detachedInClipboard && item->syncPair()
+                                            && (!item->matchingParenthesis() || item->isIsolatedInSelection());
+    if (forceSingleSideInClipboard) {
+        xml.tag(propertyName(Pid::PARENTHESIS_SYNC_PAIR), false);
+    } else {
+        writeProperty(item, xml, Pid::PARENTHESIS_SYNC_PAIR);
+    }
+    writeProperty(item, xml, Pid::PARENTHESIS_SPAN_STAFF);
+    if (item->spanStaff()) {
+        writeProperty(item, xml, Pid::PARENTHESIS_SPAN_STAVES_ABOVE);
+        writeProperty(item, xml, Pid::PARENTHESIS_SPAN_STAVES_BELOW);
+    }
+    if (item->paletteMode() != ParenthesesMode::NONE) {
+        xml.tag("paletteMode", TConv::toXml(item->paletteMode()));
+    }
+    if (item->paletteTargetType() != ElementType::INVALID) {
+        xml.tag("paletteTargetType", TConv::toXml(item->paletteTargetType()));
+    }
+    if (item->partnerEid().isValid() && !forceSingleSideInClipboard) {
+        if (!item->eid().isValid()) {
+            item->assignNewEID();
+        }
+        xml.tag("partner", item->partnerEid().toStdString());
+    }
+
     writeItemProperties(item, xml, ctx);
     xml.endElement();
 }
@@ -2831,7 +3039,9 @@ void TWrite::write(const Rest* item, XmlWriter& xml, WriteContext& ctx)
     bool write_dots = false;
     for (NoteDot* dot : item->dotList()) {
         if (!dot->offset().isNull() || !dot->visible() || dot->color() != ctx.configuration()->defaultColor()
-            || dot->visible() != item->visible()) {
+            || dot->visible() != item->visible()
+            || (dot->leftParen() && !dot->leftParen()->generated())
+            || (dot->rightParen() && !dot->rightParen()->generated())) {
             write_dots = true;
             break;
         }
@@ -3763,7 +3973,13 @@ void TWrite::writeSegments(XmlWriter& xml, WriteContext& ctx, track_idx_t strack
                 continue;
             }
             if (e->generated() && !isSharedStaffTimeSig(e, segment)) {
-                continue;
+                // Keep generated signature/barline hosts (e.g. HeaderClef, EndBarLine) in XML when
+                // the user explicitly attached a non-generated ParenthesisGroup referencing their EID.
+                const ParenthesisGroup* grp = e->elementParenthesisGroup();
+                const bool hasUserParenGroup = grp && grp->anyParen() && !grp->anyParen()->generated();
+                if (!hasUserParenGroup) {
+                    continue;
+                }
             }
             if (forceTimeSig && track2voice(track) == 0 && segment->segmentType() == SegmentType::ChordRest && !timeSigWritten
                 && !crWritten) {

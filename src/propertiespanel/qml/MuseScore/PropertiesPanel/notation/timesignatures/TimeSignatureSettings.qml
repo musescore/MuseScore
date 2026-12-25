@@ -40,7 +40,27 @@ Column {
     spacing: 12
 
     function focusOnFirst() {
-        horizontalScaleControl.navigation.requestActive()
+        parenthesesSection.focusOnFirst()
+    }
+
+    ParenthesesSection {
+        id: parenthesesSection
+
+        propertyItem: root.model ? root.model.parentheses : null
+
+        navigationPanel: root.navigationPanel
+        navigationRowStart: root.navigationRowStart
+    }
+
+    PropertyCheckBox {
+        id: showCourtesyCheckBox
+
+        text: qsTrc("propertiespanel", "Show courtesy time signature")
+        propertyItem: root.model ? root.model.shouldShowCourtesy : null
+
+        navigation.name: "ShowCourtesyCheckBox"
+        navigation.panel: root.navigationPanel
+        navigation.row: parenthesesSection.navigationRowEnd + 1
     }
 
     PropertyView {
@@ -51,7 +71,7 @@ Column {
         propertyItem: root.model ? root.model.horizontalScale : null
 
         navigationPanel: root.navigationPanel
-        navigationRowStart: root.navigationRowStart + 1
+        navigationRowStart: showCourtesyCheckBox.navigation.row + 1
         navigationRowEnd: verticalScaleControl.navigation.row
 
         isModified: root.model ? (root.model.horizontalScale.isModified
@@ -131,15 +151,6 @@ Column {
         }
     }
 
-    PropertyCheckBox {
-        text: qsTrc("propertiespanel", "Show courtesy time signature")
-        propertyItem: root.model ? root.model.shouldShowCourtesy : null
-
-        navigation.name: "ShowCourtesyCheckBox"
-        navigation.panel: root.navigationPanel
-        navigation.row: scaleSection.navigationRowEnd + 1
-    }
-
     FlatButton {
         width: parent.width
 
@@ -147,7 +158,7 @@ Column {
 
         navigation.name: "ChangeButton"
         navigation.panel: root.navigationPanel
-        navigation.row: scaleSection.navigationRowEnd + 2
+        navigation.row: scaleSection.navigationRowEnd + 1
 
         onClicked: {
             if (root.model) {

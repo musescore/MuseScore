@@ -22,6 +22,8 @@
 
 #include "harmony.h"
 
+#include <algorithm>
+
 #include "containers.h"
 #include "translation.h"
 
@@ -32,6 +34,7 @@
 #include "../editing/transpose.h"
 #include "../editing/transaction/transaction.h"
 #include "../editing/transaction/undostack.h"
+#include "../editing/transaction/undoablecommand.h"
 #include "../rendering/iscorerenderer.h"
 
 #include "chordlist.h"
@@ -56,6 +59,58 @@ using namespace mu::engraving;
 
 namespace mu::engraving {
 static const char* FALLBACK_SYMBOLTEXT_FONT = "Bravura Text";
+
+namespace {
+class ChangeHarmonyInnerText final : public UndoableCommand
+{
+    OBJECT_ALLOCATOR(engraving, ChangeHarmonyInnerText)
+
+    Harmony* m_harmony = nullptr;
+    String m_innerText;
+
+    void flip()
+    {
+        if (!m_harmony) {
+            return;
+        }
+
+        String prevInnerText = m_harmony->harmonyName();
+        if (m_harmony->leftParen() && !prevInnerText.isEmpty()) {
+            prevInnerText.remove(0, 1);
+        }
+        if (m_harmony->rightParen() && !prevInnerText.isEmpty()) {
+            prevInnerText.remove(prevInnerText.size() - 1, 1);
+        }
+
+        const String curText = m_harmony->xmlText();
+        m_harmony->setHarmony(m_innerText, /*parseOuterParens*/ false);
+
+        const String newFullText = m_harmony->harmonyName();
+        m_harmony->setPlainText(newFullText);
+        if (newFullText != curText) {
+            EngravingObject* parent = m_harmony->ownershipParent();
+            FretDiagram* fretDiagram = (parent && parent->isFretDiagram()) ? toFretDiagram(parent) : nullptr;
+            if (fretDiagram && !fretDiagram->isCustom(curText) && m_harmony->configuration()->autoUpdateFretboardDiagrams()) {
+                fretDiagram->updateDiagram(m_harmony->plainText());
+            }
+            m_harmony->score()->rebuildFretBox();
+        }
+        m_harmony->triggerLayout();
+
+        m_innerText = prevInnerText;
+    }
+
+public:
+    ChangeHarmonyInnerText(Harmony* harmony, String innerText)
+        : m_harmony(harmony), m_innerText(std::move(innerText))
+    {
+    }
+
+    void undo() override { flip(); }
+    void redo() override { flip(); }
+    const char* name() const override { return "ChangeHarmonyInnerText"; }
+};
+}
 
 //---------------------------------------------------------
 //   descr
@@ -184,7 +239,10 @@ String Harmony::displayText() const
             t.replace(u"\uE87C", u"/");
             name += t;
         } else if (const ChordSymbolParen* parenSeg = dynamic_cast<const ChordSymbolParen*>(segment)) {
-            name += parenSeg->parenItem->direction() == DirectionH::LEFT ? u"(" : u")";
+            const bool isBracket = parenSeg->parenItem->parenthesisStyle() == ParenthesisStyle::BRACKET;
+            name += parenSeg->parenItem->direction() == DirectionH::LEFT
+                    ? (isBracket ? u"[" : u"(")
+                    : (isBracket ? u"]" : u")");
         }
     }
 
@@ -200,7 +258,7 @@ String Harmony::harmonyName() const
     String name;
 
     if (leftParen()) {
-        name = u"(";
+        name = leftParen()->parenthesisStyle() == ParenthesisStyle::BRACKET ? u"[" : u"(";
     }
 
     for (size_t i = 0; i < m_chords.size(); i++) {
@@ -259,7 +317,7 @@ String Harmony::harmonyName() const
     }
 
     if (rightParen()) {
-        name += u")";
+        name += rightParen()->parenthesisStyle() == ParenthesisStyle::BRACKET ? u"]" : u")";
     }
 
     return name;
@@ -355,6 +413,7 @@ Harmony::Harmony(const Harmony& h)
     m_fontFamily = h.m_fontFamily;
     m_fontStyle  = h.m_fontStyle;
     m_fontSize   = h.m_fontSize;
+    m_internalParens.cloneFrom(h.m_internalParens, this);
 }
 
 //---------------------------------------------------------
@@ -446,6 +505,8 @@ void Harmony::afterRead()
         }
     }
 
+    syncInternalParentheses();
+
     // render chord from description (or _textName)
     setPlainText(harmonyName());
 }
@@ -468,26 +529,90 @@ bool Harmony::hasModifiers() const
 //    return true if chord is recognized
 //---------------------------------------------------------
 
-const std::vector<const ChordDescription*> Harmony::parseHarmony(const String& ss, bool syntaxOnly)
+const std::vector<const ChordDescription*> Harmony::parseHarmony(const String& ss, bool syntaxOnly, bool parseOuterParens)
 {
-    // pre-process for parentheses
+    // pre-process for outer parentheses / brackets
     String s = ss.simplified();
-    if (s.startsWith('(')) {
-        setParenthesesMode(rightParen() ? ParenthesesMode::BOTH : ParenthesesMode::LEFT, true, false);
-        s.remove(0, 1);
-    } else {
-        setParenthesesMode(rightParen() ? ParenthesesMode::RIGHT : ParenthesesMode::NONE, true, false);
-    }
+    if (parseOuterParens) {
+        bool hasOuterLeft = false;
+        bool hasOuterRight = false;
+        ParenthesisStyle outerLeftStyle = ParenthesisStyle::PARENTHESIS;
+        ParenthesisStyle outerRightStyle = ParenthesisStyle::PARENTHESIS;
 
-    if (s.endsWith(')') && s.count('(') < s.count(')')) {
-        setParenthesesMode(leftParen() ? ParenthesesMode::BOTH : ParenthesesMode::RIGHT, true, false);
-        s.remove(s.size() - 1, 1);
-    } else {
-        setParenthesesMode(leftParen() ? ParenthesesMode::LEFT : ParenthesesMode::NONE, true, false);
-    }
+        if (s.startsWith(u'(')) {
+            hasOuterLeft = true;
+            outerLeftStyle = ParenthesisStyle::PARENTHESIS;
+            s.remove(0, 1);
+        } else if (s.startsWith(u'[')) {
+            hasOuterLeft = true;
+            outerLeftStyle = ParenthesisStyle::BRACKET;
+            s.remove(0, 1);
+        }
 
-    if (parenthesesMode() == ParenthesesMode::BOTH) {
-        s = s.simplified();         // in case of spaces inside parentheses
+        auto hasUnmatchedTrailingClose = [](const String& str, Char openCh, Char closeCh) -> bool {
+            if (!str.endsWith(closeCh)) {
+                return false;
+            }
+            const size_t lastPipe = str.lastIndexOf(u'|');
+            const String lastSection = (lastPipe != muse::nidx) ? str.mid(lastPipe + 1) : str;
+            if (lastSection.empty()) {
+                return false;
+            }
+            int openDepth = 0;
+            for (size_t i = 0; i + 1 < lastSection.size(); ++i) {
+                const Char ch = lastSection.at(i);
+                if (ch == openCh) {
+                    ++openDepth;
+                } else if (ch == closeCh && openDepth > 0) {
+                    --openDepth;
+                }
+            }
+            return openDepth == 0;
+        };
+
+        if (hasUnmatchedTrailingClose(s, u'(', u')')) {
+            hasOuterRight = true;
+            outerRightStyle = ParenthesisStyle::PARENTHESIS;
+            s.remove(s.size() - 1, 1);
+        } else if (hasUnmatchedTrailingClose(s, u'[', u']')) {
+            hasOuterRight = true;
+            outerRightStyle = ParenthesisStyle::BRACKET;
+            s.remove(s.size() - 1, 1);
+        }
+
+        // Do not mutate DOM parentheses during live-typing syntax checks (syntaxOnly == true)
+        if (!syntaxOnly) {
+            const ParenthesesMode mode = (hasOuterLeft && hasOuterRight)
+                                         ? ParenthesesMode::BOTH
+                                         : (hasOuterLeft ? ParenthesesMode::LEFT
+                                            : (hasOuterRight ? ParenthesesMode::RIGHT : ParenthesesMode::NONE));
+            setParenthesesMode(mode, true, false);
+
+            auto applyOuterStyle = [](Parenthesis* paren, ParenthesisStyle desiredStyle) {
+                if (!paren) {
+                    return;
+                }
+                const PropertyValue defVal = paren->propertyDefault(Pid::PARENTHESIS_STYLE);
+                const ParenthesisStyle defStyle = defVal.isValid() ? defVal.value<ParenthesisStyle>() : ParenthesisStyle::PARENTHESIS;
+                if (desiredStyle == defStyle) {
+                    paren->setParenthesisStyle(defStyle);
+                    paren->setPropertyFlags(Pid::PARENTHESIS_STYLE, PropertyFlags::STYLED);
+                } else {
+                    paren->setParenthesisStyle(desiredStyle);
+                    paren->setPropertyFlags(Pid::PARENTHESIS_STYLE, PropertyFlags::UNSTYLED);
+                }
+            };
+            if (hasOuterLeft) {
+                applyOuterStyle(leftParen(), outerLeftStyle);
+            }
+            if (hasOuterRight) {
+                applyOuterStyle(rightParen(), outerRightStyle);
+            }
+        }
+
+        if (hasOuterLeft && hasOuterRight) {
+            s = s.simplified();         // in case of spaces inside parentheses
+        }
     }
 
     muse::DeleteAll(m_chords);
@@ -705,6 +830,7 @@ void Harmony::startEdit(EditData& ed)
     if (rightParen()) {
         rightParen()->mutldata()->reset();
     }
+    m_internalParens.resetLayoutData(/*skipDraw*/ true);
 
     // layout as text, without position reset
     renderer()->layoutText1(this, true);
@@ -877,11 +1003,11 @@ bool Harmony::isPlayable() const
 //   setHarmony
 //---------------------------------------------------------
 
-void Harmony::setHarmony(const String& s)
+void Harmony::setHarmony(const String& s, bool parseOuterParens)
 {
     m_realizedHarmony.setDirty(true);
 
-    std::vector<const ChordDescription*> descriptions = parseHarmony(s);
+    std::vector<const ChordDescription*> descriptions = parseHarmony(s, /*syntaxOnly*/ false, parseOuterParens);
     for (size_t i = 0; i < m_chords.size(); i++) {
         HarmonyInfo* info = m_chords.at(i);
         const ChordDescription* cd = i < descriptions.size() ? descriptions.at(i) : nullptr;
@@ -899,6 +1025,8 @@ void Harmony::setHarmony(const String& s)
             info->setId(-1);
         }
     }
+
+    syncInternalParentheses();
 }
 
 //---------------------------------------------------------
@@ -1168,12 +1296,79 @@ Color Harmony::curColor(const rendering::PaintOptions& opt) const
 void Harmony::setColor(const Color& color)
 {
     EngravingItem::setColor(color);
+    m_internalParens.setColor(color);
 
     for (HarmonyRenderItem* item : ldata()->renderItemList()) {
         if (ChordSymbolParen* paren = dynamic_cast<ChordSymbolParen*>(item)) {
-            paren->parenItem->setColor(color);
+            if (paren->ownsParen && paren->parenItem) {
+                paren->parenItem->setColor(color);
+            }
         }
     }
+}
+
+void Harmony::syncInternalParentheses()
+{
+    std::vector<InternalParenthesisSpec> specs;
+    if (m_harmonyType != HarmonyType::ROMAN) {
+        for (size_t chordIdx = 0; chordIdx < m_chords.size(); ++chordIdx) {
+            const HarmonyInfo* info = m_chords[chordIdx];
+            if (!info) {
+                continue;
+            }
+            InternalParenthesisList::collectSpecsFromString(info->textName(), static_cast<int>(chordIdx), specs,
+                                                            /*includeSquareBrackets*/ false);
+        }
+    }
+    m_internalParens.sync(this, specs);
+}
+
+bool Harmony::removeInternalParenthesis(Parenthesis* paren, bool removePair, bool removeLinked)
+{
+    const InternalParenthesisSlot* slot = m_internalParens.findSlot(paren);
+    if (!slot || slot->section < 0 || static_cast<size_t>(slot->section) >= m_chords.size()) {
+        return false;
+    }
+
+    const size_t sectionIdx = static_cast<size_t>(slot->section);
+    HarmonyInfo* targetInfo = m_chords[sectionIdx];
+    const String origTextName = targetInfo->textName();
+    String modifiedTextName = origTextName;
+    if (!m_internalParens.eraseCharsForParenthesis(score(), paren, removePair, modifiedTextName)) {
+        return false;
+    }
+
+    auto computeInnerText = [sectionIdx, &modifiedTextName](const Harmony* h) -> String {
+        HarmonyInfo* info = h->chords().at(sectionIdx);
+        const String saved = info->textName();
+        info->setTextName(modifiedTextName);
+        String inner = h->harmonyName();
+        info->setTextName(saved);
+        if (h->leftParen() && !inner.isEmpty()) {
+            inner.remove(0, 1);
+        }
+        if (h->rightParen() && !inner.isEmpty()) {
+            inner.remove(inner.size() - 1, 1);
+        }
+        return inner;
+    };
+
+    if (removeLinked && links()) {
+        for (EngravingObject* obj : *links()) {
+            if (!obj || !obj->isHarmony()) {
+                continue;
+            }
+            Harmony* lh = toHarmony(obj);
+            if (sectionIdx >= lh->chords().size() || lh->chords().at(sectionIdx)->textName() != origTextName) {
+                continue;
+            }
+            score()->undo(new ChangeHarmonyInnerText(lh, computeInnerText(lh)));
+        }
+    } else {
+        score()->undo(new ChangeHarmonyInnerText(this, computeInnerText(this)));
+    }
+
+    return true;
 }
 
 //---------------------------------------------------------
@@ -1446,7 +1641,7 @@ bool Harmony::acceptDrop(EditData& data) const
             return false;
         }
     }
-    return false;
+    return EngravingItem::acceptDrop(data);
 }
 
 //---------------------------------------------------------
@@ -1466,6 +1661,8 @@ EngravingItem* Harmony::drop(Transaction& tx, EditData& data)
         TextBase::drop(tx, data);
         renderer()->layoutText1(this);
         e = 0;          // cannot select
+    } else if (e->isParenthesis()) {
+        return EngravingItem::drop(tx, data);
     } else {
         LOGW("Harmony: cannot drop <%s>\n", e->typeName());
         delete e;

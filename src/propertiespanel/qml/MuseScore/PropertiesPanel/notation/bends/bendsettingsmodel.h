@@ -39,6 +39,7 @@ class BendSettingsModel : public PropertiesPanelAbstractModel
     Q_PROPERTY(mu::propertiespanel::PropertyItem * diveTabPos READ diveTabPos CONSTANT)
     Q_PROPERTY(mu::propertiespanel::PropertyItem * dipVibratoType READ dipVibratoType CONSTANT)
     Q_PROPERTY(mu::propertiespanel::PropertyItem * lineStyle READ lineStyle CONSTANT)
+    Q_PROPERTY(mu::propertiespanel::PropertyItem * parentheses READ parentheses CONSTANT)
 
     Q_PROPERTY(bool isShowHoldLineAvailable READ isShowHoldLineAvailable NOTIFY isShowHoldLineAvailableChanged)
     Q_PROPERTY(bool isDiveTabPosAvailable READ isDiveTabPosAvailable NOTIFY isDiveTabPosAvailableChanged)
@@ -58,12 +59,15 @@ public:
     void createProperties() override;
     void requestElements() override;
     void loadProperties() override;
+    void onNotationChanged(const mu::engraving::PropertyIdSet& changedPropertyIdSet,
+                           const mu::engraving::StyleIdSet& changedStyleIdSet) override;
 
     PropertyItem* bendDirection() const;
     PropertyItem* showHoldLine() const;
     PropertyItem* diveTabPos() const;
     PropertyItem* dipVibratoType() const;
     PropertyItem* lineStyle() const;
+    PropertyItem* parentheses() const;
 
     bool isShowHoldLineAvailable() const;
     bool isDiveTabPosAvailable() const;
@@ -112,6 +116,7 @@ private:
     PropertyItem* m_diveTabPos = nullptr;
     PropertyItem* m_dipVibratoType = nullptr;
     PropertyItem* m_lineStyle = nullptr;
+    PropertyItem* m_parentheses = nullptr;
 
     bool m_isShowHoldLineAvailable = false;
     bool m_isDiveTabPosAvailable = false;

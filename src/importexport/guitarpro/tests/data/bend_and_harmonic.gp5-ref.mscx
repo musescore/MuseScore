@@ -99,31 +99,18 @@
             <noStem>1</noStem>
             <Note>
               <eid>O_O</eid>
-              <parentheses>both</parentheses>
               <pitch>59</pitch>
               <tpc>19</tpc>
               <fret>4</fret>
               <string>2</string>
               <ghost>1</ghost>
               </Note>
-            <NoteParenGroup>
-              <Parenthesis>
-                <eid>P_P</eid>
-                </Parenthesis>
-              <Parenthesis>
-                <horizontalDirection>right</horizontalDirection>
-                <eid>Q_Q</eid>
-                </Parenthesis>
-              <Notes>
-                <NoteEID>O_O</NoteEID>
-                </Notes>
-              </NoteParenGroup>
             </Chord>
           <Chord>
-            <eid>R_R</eid>
+            <eid>P_P</eid>
             <durationType>half</durationType>
             <Note>
-              <eid>S_S</eid>
+              <eid>Q_Q</eid>
               <pitch>60</pitch>
               <tpc>14</tpc>
               <fret>4</fret>
@@ -133,13 +120,13 @@
                 <bendStartTimeFactor>0</bendStartTimeFactor>
                 <bendEndTimeFactor>1</bendEndTimeFactor>
                 <startElement>O_O</startElement>
-                <endElement>S_S</endElement>
-                <eid>T_T</eid>
+                <endElement>Q_Q</endElement>
+                <eid>R_R</eid>
                 <track>0</track>
                 </GuitarBend>
               </Note>
             <Note>
-              <eid>U_U</eid>
+              <eid>S_S</eid>
               <pitch>71</pitch>
               <tpc>19</tpc>
               <head>diamond</head>
@@ -149,7 +136,7 @@
               </Note>
             </Chord>
           <Rest>
-            <eid>V_V</eid>
+            <eid>T_T</eid>
             <durationType>half</durationType>
             </Rest>
           </voice>
@@ -163,7 +150,7 @@
         <track2>0</track2>
         <startTick>0/1</startTick>
         <ticks>1/2</ticks>
-        <eid>W_W</eid>
+        <eid>U_U</eid>
         <track>0</track>
         </HarmonicMark>
       </SpannerMap>

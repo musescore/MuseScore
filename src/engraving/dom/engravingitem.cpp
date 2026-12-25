@@ -53,6 +53,7 @@
 
 #include "../editing/addremoveelement.h"
 #include "../editing/editdata.h"
+#include "../editing/editparentheses.h"
 #include "../editing/editproperty.h"
 #include "../editing/elementeditdata.h"
 #include "../editing/navigation.h"
@@ -115,7 +116,7 @@ EngravingItem::EngravingItem(const EngravingItem& e, bool link)
         m_leftParenthesis = e.m_leftParenthesis->clone();
         m_leftParenthesis->setOwnershipParent(this);
         m_leftParenthesis->setTrack(track());
-        if (link) {
+        if (link && !e.m_leftParenthesis->generated()) {
             score()->undo(new Link(m_leftParenthesis, e.m_leftParenthesis));
         }
     }
@@ -123,7 +124,7 @@ EngravingItem::EngravingItem(const EngravingItem& e, bool link)
         m_rightParenthesis = e.m_rightParenthesis->clone();
         m_rightParenthesis->setOwnershipParent(this);
         m_rightParenthesis->setTrack(track());
-        if (link) {
+        if (link && !e.m_rightParenthesis->generated()) {
             score()->undo(new Link(m_rightParenthesis, e.m_rightParenthesis));
         }
     }
@@ -131,6 +132,11 @@ EngravingItem::EngravingItem(const EngravingItem& e, bool link)
 
 EngravingItem::~EngravingItem()
 {
+    delete m_leftParenthesis;
+    m_leftParenthesis = nullptr;
+    delete m_rightParenthesis;
+    m_rightParenthesis = nullptr;
+
     Score::onElementDestruction(this);
 
     delete m_layoutData;
@@ -361,7 +367,49 @@ EngravingItem* EngravingItem::linkedClone()
 {
     EngravingItem* e = clone();
     score()->undo(new Link(e, this));
+    if (m_leftParenthesis && e->m_leftParenthesis && !m_leftParenthesis->generated() && !e->m_leftParenthesis->links()) {
+        score()->undo(new Link(e->m_leftParenthesis, m_leftParenthesis));
+    }
+    if (m_rightParenthesis && e->m_rightParenthesis && !m_rightParenthesis->generated() && !e->m_rightParenthesis->links()) {
+        score()->undo(new Link(e->m_rightParenthesis, m_rightParenthesis));
+    }
     return e;
+}
+
+//---------------------------------------------------------
+//   setScore
+//---------------------------------------------------------
+
+void EngravingItem::setScore(Score* s)
+{
+    EngravingObject::setScore(s);
+    if (m_leftParenthesis) {
+        m_leftParenthesis->setScore(s);
+    }
+    if (m_rightParenthesis) {
+        m_rightParenthesis->setScore(s);
+    }
+    if (InternalParenthesisList* internalParens = internalParentheses()) {
+        internalParens->setScore(s);
+    }
+}
+
+//---------------------------------------------------------
+//   undoUnlink
+//---------------------------------------------------------
+
+void EngravingItem::undoUnlink()
+{
+    EngravingObject::undoUnlink();
+    if (m_leftParenthesis) {
+        m_leftParenthesis->undoUnlink();
+    }
+    if (m_rightParenthesis) {
+        m_rightParenthesis->undoUnlink();
+    }
+    if (InternalParenthesisList* internalParens = internalParentheses()) {
+        internalParens->undoUnlink();
+    }
 }
 
 //---------------------------------------------------------
@@ -392,6 +440,10 @@ void EngravingItem::scanElements(std::function<void(EngravingItem*)> func)
 
     if (m_rightParenthesis) {
         m_rightParenthesis->scanElements(func);
+    }
+
+    if (InternalParenthesisList* internalParens = internalParentheses()) {
+        internalParens->scanElements(func);
     }
 
     func(this);
@@ -499,6 +551,9 @@ void EngravingItem::setTrack(track_idx_t val)
     }
     if (m_rightParenthesis) {
         m_rightParenthesis->setTrack(val);
+    }
+    if (InternalParenthesisList* internalParens = internalParentheses()) {
+        internalParens->setTrack(val);
     }
 }
 
@@ -1107,12 +1162,24 @@ void EngravingItem::add(EngravingItem* e)
     switch (e->type()) {
     case ElementType::PARENTHESIS: {
         Parenthesis* p = toParenthesis(e);
-        p->setVisible(visible());
+        if (track() != muse::nidx) {
+            p->setTrack(track());
+        }
+        if (!visible()) {
+            p->setVisible(false);
+        }
         if (p->direction() == DirectionH::LEFT) {
+            if (m_leftParenthesis && m_leftParenthesis != p) {
+                delete m_leftParenthesis;
+            }
             m_leftParenthesis = p;
         } else if (p->direction() == DirectionH::RIGHT) {
+            if (m_rightParenthesis && m_rightParenthesis != p) {
+                delete m_rightParenthesis;
+            }
             m_rightParenthesis = p;
         }
+        p->styleChanged();
         break;
     }
     default:
@@ -1139,6 +1206,38 @@ void EngravingItem::remove(EngravingItem* e)
     default:
         ASSERT_X(String(u"EngravingItem: cannot remove %1 from %2").arg(String::fromAscii(e->typeName()), String::fromAscii(typeName())));
     }
+}
+
+//---------------------------------------------------------
+//   acceptDrop
+//---------------------------------------------------------
+
+bool EngravingItem::acceptDrop(EditData& data) const
+{
+    const EngravingItem* e = data.dropElement;
+    if (e && e->isParenthesis()) {
+        return EditParentheses::canAcceptParenthesisPrototype(this, toParenthesis(e));
+    }
+
+    return false;
+}
+
+//---------------------------------------------------------
+//   drop
+//---------------------------------------------------------
+
+EngravingItem* EngravingItem::drop(Transaction& tx, EditData& data)
+{
+    EngravingItem* e = data.dropElement;
+    if (!e || !e->isParenthesis()) {
+        return nullptr;
+    }
+
+    const std::vector<EngravingItem*> applied = EditParentheses::applyParenthesisToItems(tx, { this }, toParenthesis(e));
+    delete e;
+    data.dropElement = nullptr;
+
+    return applied.empty() ? nullptr : applied.front();
 }
 
 //---------------------------------------------------------
@@ -2277,6 +2376,10 @@ bool EngravingItem::isUserModified() const
             return true;
         }
     }
+    if ((m_leftParenthesis && !m_leftParenthesis->generated())
+        || (m_rightParenthesis && !m_rightParenthesis->generated())) {
+        return true;
+    }
     return false;
 }
 
@@ -2609,6 +2712,10 @@ void EngravingItem::setParenthesesMode(const ParenthesesMode& v, bool addToLinke
 
 ParenthesesMode EngravingItem::parenthesesMode() const
 {
+    if (const ParenthesisGroup* group = elementParenthesisGroup()) {
+        return group->parenthesesMode();
+    }
+
     ParenthesesMode p = ParenthesesMode::NONE;
     if (m_leftParenthesis) {
         p |= ParenthesesMode::LEFT;
@@ -2618,6 +2725,98 @@ ParenthesesMode EngravingItem::parenthesesMode() const
     }
 
     return p;
+}
+
+const ParenthesisGroup* EngravingItem::findParenthesisGroupForItem(const EngravingItem* item) const
+{
+    const ParenthesisGroupList* groups = parenthesisGroups();
+    if (!groups || !item) {
+        return nullptr;
+    }
+
+    for (const ParenthesisGroup* group : *groups) {
+        if (group && group->contains(item)) {
+            return group;
+        }
+    }
+
+    return nullptr;
+}
+
+const ParenthesisGroup* EngravingItem::findParenthesisGroup(const Parenthesis* paren) const
+{
+    const ParenthesisGroupList* groups = parenthesisGroups();
+    if (!groups || !paren) {
+        return nullptr;
+    }
+
+    for (const ParenthesisGroup* group : *groups) {
+        if (group && group->hasParen(paren)) {
+            return group;
+        }
+    }
+
+    return nullptr;
+}
+
+ParenthesisGroup* EngravingItem::findParenthesisGroup(const Parenthesis* paren)
+{
+    const ParenthesisGroupList* groups = parenthesisGroups();
+    if (!groups || !paren) {
+        return nullptr;
+    }
+
+    for (ParenthesisGroup* group : *groups) {
+        if (group && group->hasParen(paren)) {
+            return group;
+        }
+    }
+
+    return nullptr;
+}
+
+void EngravingItem::addParenthesisGroup(ParenthesisGroup* group)
+{
+    LOGD("EngravingItem::addParenthesisGroup: unsupported on <%s>", typeName());
+    delete group;
+}
+
+void EngravingItem::removeParenthesisGroup(const ParenthesisGroup*)
+{
+    LOGD("EngravingItem::removeParenthesisGroup: unsupported on <%s>", typeName());
+}
+
+void EngravingItem::addElementToParenthesisGroup(EngravingItem* item, const Parenthesis* paren)
+{
+    if (ParenthesisGroup* group = findParenthesisGroup(paren)) {
+        group->insertElement(item);
+    }
+}
+
+void EngravingItem::removeElementFromParenthesisGroup(EngravingItem* item, const Parenthesis* paren)
+{
+    if (ParenthesisGroup* group = findParenthesisGroup(paren)) {
+        group->removeElement(item);
+    }
+}
+
+const ParenthesisGroup* EngravingItem::elementParenthesisGroup() const
+{
+    for (const EngravingItem* owner = ownershipParentItem(); owner; owner = owner->ownershipParentItem()) {
+        if (const ParenthesisGroup* group = owner->findParenthesisGroupForItem(this)) {
+            return group;
+        }
+        if (owner->isMeasure()) {
+            break;
+        }
+    }
+    return nullptr;
+}
+
+Parenthesis* EngravingItem::matchingInternalParenthesis(const Parenthesis* paren) const
+{
+    const InternalParenthesisList* list = internalParentheses();
+    return list ? list->matchingParenthesis(paren) : nullptr;
 }
 
 void EngravingItem::setHasLeftParenthesis(bool v, bool addToLinked, bool generated)
@@ -2639,11 +2838,18 @@ void EngravingItem::setHasLeftParenthesis(bool v, bool addToLinked, bool generat
             paren->setTrack(track());
             paren->setDirection(DirectionH::LEFT);
             paren->setGenerated(generated);
+            paren->setVisible(visible());
 
             score()->undoAddElement(paren, addToLinked);
         }
     } else {
-        score()->undoRemoveElement(m_leftParenthesis, addToLinked);
+        Parenthesis* paren = m_leftParenthesis;
+        for (EngravingObject* ee : paren->linkList()) {
+            EngravingItem* e = static_cast<EngravingItem*>(ee);
+            if (e == paren || addToLinked) {
+                score()->doUndoRemoveElement(e);
+            }
+        }
         assert(m_leftParenthesis == nullptr);
     }
 }
@@ -2667,11 +2873,18 @@ void EngravingItem::setHasRightParenthesis(bool v, bool addToLinked, bool genera
             paren->setTrack(track());
             paren->setDirection(DirectionH::RIGHT);
             paren->setGenerated(generated);
+            paren->setVisible(visible());
 
             score()->undoAddElement(paren, addToLinked);
         }
     } else {
-        score()->undoRemoveElement(m_rightParenthesis, addToLinked);
+        Parenthesis* paren = m_rightParenthesis;
+        for (EngravingObject* ee : paren->linkList()) {
+            EngravingItem* e = static_cast<EngravingItem*>(ee);
+            if (e == paren || addToLinked) {
+                score()->doUndoRemoveElement(e);
+            }
+        }
         assert(m_rightParenthesis == nullptr);
     }
 }
@@ -2768,12 +2981,26 @@ void EngravingItem::setSelected(bool f)
 
 void EngravingItem::setVisible(bool f)
 {
+    const bool visibilityChanged = visible() != f;
+    const ParenthesisGroup* group = visibilityChanged ? elementParenthesisGroup() : nullptr;
+    const bool hadOtherVisibleElements = group ? group->hasVisibleElements(this) : false;
+
     setFlag(ElementFlag::INVISIBLE, !f);
     if (m_leftParenthesis) {
         m_leftParenthesis->setVisible(f);
     }
     if (m_rightParenthesis) {
         m_rightParenthesis->setVisible(f);
+    }
+
+    // Hide group parentheses once all grouped elements are hidden/show them when one becomes visible again
+    if (group && !hadOtherVisibleElements) {
+        if (group->leftParen()) {
+            group->leftParen()->setVisible(f);
+        }
+        if (group->rightParen()) {
+            group->rightParen()->setVisible(f);
+        }
     }
 }
 
@@ -3016,17 +3243,25 @@ const RectF& EngravingItem::LayoutData::bbox(LD_ACCESS mode) const
 
 Shape EngravingItem::LayoutData::shape(LD_ACCESS mode) const
 {
-    //! NOTE Temporary disabled CHECK - a lot of messages
-    Shape sh = m_shape.value(LD_ACCESS::MAYBE_NOTINITED);
+    // Ensure elements that lazily populate m_shape in the switch below also include attached parentheses
+    auto addParensToShape = [this](Shape s) -> Shape {
+        if (m_item->isChord()) {
+            // Chord parentheses are already added in ChordLayout::fillShape
+            return s;
+        }
+        const Parenthesis* leftParen = m_item->leftParen();
+        if (leftParen && leftParen->addToSkyline()) {
+            s.add(leftParen->ldata()->shape().translated(leftParen->pos()));
+        }
+        const Parenthesis* rightParen = m_item->rightParen();
+        if (rightParen && rightParen->addToSkyline()) {
+            s.add(rightParen->ldata()->shape().translated(rightParen->pos()));
+        }
+        return s;
+    };
 
-    const Parenthesis* leftParen = m_item->leftParen();
-    if (leftParen && leftParen->addToSkyline()) {
-        sh.add(leftParen->ldata()->shape().translated(leftParen->pos()));
-    }
-    const Parenthesis* rightParen = m_item->rightParen();
-    if (rightParen && rightParen->addToSkyline()) {
-        sh.add(rightParen->ldata()->shape().translated(rightParen->pos()));
-    }
+    //! NOTE Temporary disabled CHECK - a lot of messages
+    Shape sh = addParensToShape(m_shape.value(LD_ACCESS::MAYBE_NOTINITED));
 
     //! NOTE Temporary
     //! Reimplementation: done
@@ -3062,21 +3297,21 @@ Shape EngravingItem::LayoutData::shape(LD_ACCESS mode) const
                 ChordRest::LayoutData* ldata = static_cast<ChordRest::LayoutData*>(const_cast<LayoutData*>(this));
                 ChordLayout::checkAndFillShape(toChordRest(m_item), ldata, ctx.conf());
             }
-            return m_shape.value(LD_ACCESS::CHECK);
+            return addParensToShape(m_shape.value(LD_ACCESS::CHECK));
         } break;
         case ElementType::GUITAR_BEND_SEGMENT: {
             //! NOTE Temporary fix
             //! We can remove it the moment we figure out the layout order of the elements
             TLayout::fillGuitarBendSegmentShape(toGuitarBendSegment(m_item),
                                                 static_cast<GuitarBendSegment::LayoutData*>(const_cast<LayoutData*>(this)));
-            return m_shape.value(LD_ACCESS::CHECK);
+            return addParensToShape(m_shape.value(LD_ACCESS::CHECK));
         } break;
         case ElementType::HAIRPIN_SEGMENT: {
             //! To be removed when we're confident enough...
             IF_ASSERT_FAILED(m_shape.has_value()) {
                 const_cast<LayoutData*>(this)->setShape(TLayout::recalculateTextLineBaseSegmentShape(toHairpinSegment(m_item)));
             }
-            return m_shape.value(LD_ACCESS::CHECK);
+            return addParensToShape(m_shape.value(LD_ACCESS::CHECK));
         } break;
         case ElementType::TRILL_SEGMENT: {
             //! NOTE Temporary fix
@@ -3085,13 +3320,13 @@ Shape EngravingItem::LayoutData::shape(LD_ACCESS mode) const
             TLayout::fillTrillSegmentShape(toTrillSegment(m_item),
                                            static_cast<HairpinSegment::LayoutData*>(const_cast<LayoutData*>(this)),
                                            ctx.conf());
-            return m_shape.value(LD_ACCESS::CHECK);
+            return addParensToShape(m_shape.value(LD_ACCESS::CHECK));
         } break;
         case ElementType::TUPLET: {
             //! NOTE Temporary fix
             //! We can remove it the moment we figure out the layout order of the elements
             TLayout::fillTupletShape(toTuplet(m_item), static_cast<Tuplet::LayoutData*>(const_cast<LayoutData*>(this)));
-            return m_shape.value(LD_ACCESS::CHECK);
+            return addParensToShape(m_shape.value(LD_ACCESS::CHECK));
         } break;
         default:
             break;

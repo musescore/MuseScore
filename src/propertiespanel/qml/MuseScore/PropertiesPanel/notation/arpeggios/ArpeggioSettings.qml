@@ -19,31 +19,36 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
+import QtQuick
 
-#include "editaccidentalbrackets.h"
+import Muse.Ui
+import Muse.UiComponents
+import MuseScore.PropertiesPanel
 
-#include "../dom/accidental.h"
-#include "../dom/score.h"
-#include "../dom/select.h"
+import "../../common"
 
-using namespace mu::engraving;
+Column {
+    id: root
 
-void EditAccidentalBrackets::addBracket(Transaction&, Score* score)
-{
-    for (EngravingItem* el : score->selection().elements()) {
-        if (el->isAccidental()) {
-            Accidental* acc = toAccidental(el);
-            acc->undoChangeProperty(Pid::ACCIDENTAL_BRACKET, int(AccidentalBracket::BRACKET));
-        }
+    spacing: 12
+
+    required property ArpeggioSettingsModel model
+
+    property NavigationPanel navigationPanel: null
+    property int navigationRowStart: 1
+
+    objectName: "ArpeggioSettings"
+
+    function focusOnFirst() {
+        parenthesesSection.focusOnFirst()
     }
-}
 
-void EditAccidentalBrackets::addBraces(Transaction&, Score* score)
-{
-    for (EngravingItem* el : score->selection().elements()) {
-        if (el->isAccidental()) {
-            Accidental* acc = toAccidental(el);
-            acc->undoChangeProperty(Pid::ACCIDENTAL_BRACKET, int(AccidentalBracket::BRACE));
-        }
+    ParenthesesSection {
+        id: parenthesesSection
+
+        propertyItem: root.model ? root.model.parentheses : null
+
+        navigationPanel: root.navigationPanel
+        navigationRowStart: root.navigationRowStart
     }
 }

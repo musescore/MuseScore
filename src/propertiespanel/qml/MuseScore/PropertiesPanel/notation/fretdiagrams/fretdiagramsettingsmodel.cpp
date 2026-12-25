@@ -25,6 +25,7 @@
 #include "translation.h"
 
 #include "engraving/dom/fret.h"
+#include "engraving/editing/editparentheses.h"
 
 using namespace mu::propertiespanel;
 
@@ -95,6 +96,7 @@ void FretDiagramSettingsModel::createProperties()
     });
 
     m_verticalAlign = buildPropertyItem(mu::engraving::Pid::EXCLUDE_VERTICAL_ALIGN);
+    m_parentheses = buildParenthesesPropertyItem();
 }
 
 void FretDiagramSettingsModel::requestElements()
@@ -126,6 +128,26 @@ void FretDiagramSettingsModel::loadProperties()
     loadPropertyItem(m_fingerings);
     emit fingeringsChanged(fingerings());
     loadPropertyItem(m_verticalAlign);
+    loadParenthesesPropertyItem(m_parentheses);
+}
+
+void FretDiagramSettingsModel::onNotationChanged(const mu::engraving::PropertyIdSet& changedPropertyIdSet,
+                                                 const mu::engraving::StyleIdSet& changedStyleIdSet)
+{
+    if (hasParenthesesChange(changedPropertyIdSet, changedStyleIdSet)) {
+        loadParenthesesPropertyItem(m_parentheses);
+    }
+}
+
+QList<mu::engraving::EngravingItem*> FretDiagramSettingsModel::parenthesesTargetElements() const
+{
+    QList<mu::engraving::EngravingItem*> targets;
+    for (mu::engraving::EngravingItem* item : m_elementList) {
+        if (mu::engraving::EditParentheses::canHaveParentheses(item)) {
+            targets.push_back(item);
+        }
+    }
+    return targets;
 }
 
 PropertyItem* FretDiagramSettingsModel::scale() const
@@ -171,6 +193,11 @@ PropertyItem* FretDiagramSettingsModel::verticalAlign() const
 PropertyItem* FretDiagramSettingsModel::showFingerings() const
 {
     return m_showFingerings;
+}
+
+PropertyItem* FretDiagramSettingsModel::parentheses() const
+{
+    return m_parentheses;
 }
 
 QStringList FretDiagramSettingsModel::fingerings() const

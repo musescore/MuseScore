@@ -87,7 +87,13 @@ public:
     QByteArray toMimeData() const;
 
     static PaletteCellPtr fromMimeData(const QByteArray& data, const muse::modularity::ContextPtr& iocCtx);
-    static PaletteCellPtr fromElementMimeData(const QByteArray& data, const muse::modularity::ContextPtr& iocCtx);
+    static PaletteCellPtr fromElementMimeData(const QByteArray& data, const muse::modularity::ContextPtr& iocCtx,
+                                              engraving::ElementType parenthesisTargetType = engraving::ElementType::INVALID);
+    static const char* parenthesisCellName(engraving::ElementType targetType, engraving::ParenthesisStyle style,
+                                           engraving::ParenthesesMode mode);
+    static std::shared_ptr<engraving::Parenthesis> makeParenthesisPrototype(engraving::Score* score, engraving::ParenthesisStyle style,
+                                                                            engraving::ParenthesesMode mode, engraving::ElementType targetType =
+                                                                            engraving::ElementType::INVALID);
 
     mu::engraving::ElementPtr element;
     mu::engraving::ElementPtr untranslatedElement;

@@ -24,6 +24,7 @@
 
 #include "beamlayout.h"
 #include "chordlayout.h"
+#include "parenthesislayout.h"
 #include "tlayout.h"
 
 #include "dom/beam.h"
@@ -153,14 +154,29 @@ void RestLayout::layoutRest(const Rest* item, Rest::LayoutData* ldata, const Lay
     for (NoteDot* dot : item->dotList()) {
         NoteDot::LayoutData* dotldata = dot->mutldata();
         TLayout::layoutNoteDot(dot, dotldata);
-        if (dot->visible()) {
-            dotldata->setPos(visibleX, y);
-            visibleX += visibleDX;
-        } else {
-            invisibleX +=  0.1 * item->spatium();
-            dotldata->setPos(invisibleX, y);
-            invisibleX += item->symWidth(SymId::augmentationDot) * dot->mag();
+        double leftParenOverhang = 0.0;
+        double rightParenOverhang = 0.0;
+        if (dot->leftParen() || dot->rightParen()) {
+            ParenthesisLayout::layoutParentheses(dot, ctx);
+            if (Parenthesis* lp = dot->leftParen(); lp && !lp->ldata()->isSkipDraw()) {
+                leftParenOverhang = std::max(0.0, -(lp->ldata()->bbox().left() + lp->pos().x()));
+            }
+            if (Parenthesis* rp = dot->rightParen(); rp && !rp->ldata()->isSkipDraw()) {
+                rightParenOverhang = std::max(0.0, (rp->ldata()->bbox().right() + rp->pos().x()) - dotldata->bbox().right());
+            }
         }
+        if (dot->visible()) {
+            visibleX += leftParenOverhang;
+            dotldata->setPos(visibleX, y);
+            visibleX += visibleDX + rightParenOverhang;
+        } else {
+            invisibleX += 0.1 * item->spatium() + leftParenOverhang;
+            dotldata->setPos(invisibleX, y);
+            invisibleX += item->symWidth(SymId::augmentationDot) * dot->mag() + rightParenOverhang;
+        }
+    }
+    if (!item->dotList().empty() && !item->shouldNotBeDrawn()) {
+        fillShape(item, ldata, ctx.conf());
     }
 }
 
@@ -732,6 +748,12 @@ void RestLayout::fillShape(const Rest* item, Rest::LayoutData* ldata)
         for (const NoteDot* dot : item->dotList()) {
             if (dot->addToSkyline()) {
                 shape.add(item->symBbox(SymId::augmentationDot).translated(dot->pos()), dot);
+                if (const Parenthesis* lp = dot->leftParen(); lp && lp->addToSkyline()) {
+                    shape.add(lp->shape().translated(lp->pos() + dot->pos()));
+                }
+                if (const Parenthesis* rp = dot->rightParen(); rp && rp->addToSkyline()) {
+                    shape.add(rp->shape().translated(rp->pos() + dot->pos()));
+                }
             }
         }
     }
@@ -866,6 +888,12 @@ void RestLayout::updateSymbol(const Rest* item, Rest::LayoutData* ldata)
     double y = item->pos().y();
     int line = floor(y / lineDistance);
 
-    ldata->sym = item->getSymbol(item->durationType().type(), line, lines);
+    const SymId newSym = item->getSymbol(item->durationType().type(), line, lines);
+    if (newSym != ldata->sym) {
+        ldata->sym = newSym;
+        if (!item->isMMRest() && !item->shouldNotBeDrawn()) {
+            fillShape(item, ldata);
+        }
+    }
 }
 } // namespace mu::engraving::rendering::score

@@ -108,8 +108,6 @@ target_sources(engraving PRIVATE
     editing/cmd.cpp
     editing/cmd.h
     editing/edit.cpp
-    editing/editaccidentalbrackets.cpp
-    editing/editaccidentalbrackets.h
     editing/editautomationpoints.cpp
     editing/editautomationpoints.h
     editing/editbeam.cpp

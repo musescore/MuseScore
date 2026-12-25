@@ -2872,12 +2872,13 @@ static void writeAccidental(XmlWriter& xml, const String& tagName, const Acciden
                 attrs = { { "smufl", accidentalType2SmuflMusicXmlString(acc->accidentalType()) } };
             }
             String tag = tagName;
-            if (acc->bracket() == AccidentalBracket::BRACKET) {
+            const std::optional<ParenthesisStyle> parenStyle = acc->parenthesisStyle();
+            if (parenStyle == ParenthesisStyle::BRACKET) {
                 if (acc->role() == AccidentalRole::USER) {
                     attrs.emplace_back(std::make_pair("editorial", "yes"));
                 }
                 attrs.emplace_back(std::make_pair("bracket", "yes"));
-            } else if (acc->bracket() == AccidentalBracket::PARENTHESIS) {
+            } else if (parenStyle == ParenthesisStyle::PARENTHESIS) {
                 if (acc->role() == AccidentalRole::USER) {
                     attrs.emplace_back(std::make_pair("cautionary", "yes"));
                 }

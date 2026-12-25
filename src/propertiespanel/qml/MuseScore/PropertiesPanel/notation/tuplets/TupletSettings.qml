@@ -88,4 +88,13 @@ Column {
         maxValue: 1
         step: 0.1
     }
+
+    ParenthesesSection {
+        id: parenthesesSection
+
+        propertyItem: root.model ? root.model.parentheses : null
+
+        navigationPanel: root.navigationPanel
+        navigationRowStart: lineThicknessSection.navigationRowEnd + 1
+    }
 }

@@ -97,6 +97,7 @@ class OttavaSegment;
 
 class PalmMute;
 class PalmMuteSegment;
+class Parenthesis;
 class Pedal;
 class PedalSegment;
 class PlayCountText;
@@ -216,6 +217,7 @@ public:
     static void layout(Ottava* item, const Context& ctx);
 
     static void layout(PalmMute* item, const Context& ctx);
+    static void layout(Parenthesis* item, const Context& ctx);
     static void layout(Pedal* item, const Context& ctx);
     static void layout(PlayCountText* item, const Context& ctx);
     static void layout(PlayTechAnnotation* item, const Context& ctx);

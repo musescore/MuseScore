@@ -35,6 +35,7 @@ static const QMap<mu::engraving::ElementType, PropertiesPanelModelType> NOTE_PAR
     { mu::engraving::ElementType::STEM, PropertiesPanelModelType::TYPE_STEM },
     { mu::engraving::ElementType::BEAM, PropertiesPanelModelType::TYPE_BEAM },
     { mu::engraving::ElementType::HOOK, PropertiesPanelModelType::TYPE_HOOK },
+    { mu::engraving::ElementType::NOTEDOT, PropertiesPanelModelType::TYPE_NOTEDOT },
 };
 
 NoteSettingsProxyModel::NoteSettingsProxyModel(QObject* parent, const muse::modularity::ContextPtr& iocCtx,

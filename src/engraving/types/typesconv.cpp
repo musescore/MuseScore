@@ -972,6 +972,21 @@ ParenthesesMode TConv::fromXml(const AsciiStringView& str, ParenthesesMode def)
     return findTypeByXmlTag<ParenthesesMode>(PARENTHESES_MODE, str, def);
 }
 
+static const std::vector<Item<ParenthesisStyle> > PARENTHESIS_STYLE = {
+    { ParenthesisStyle::PARENTHESIS, "parenthesis" },
+    { ParenthesisStyle::BRACKET, "bracket" },
+};
+
+AsciiStringView TConv::toXml(ParenthesisStyle ps)
+{
+    return findXmlTagByType<ParenthesisStyle>(PARENTHESIS_STYLE, ps);
+}
+
+ParenthesisStyle TConv::fromXml(const AsciiStringView& str, ParenthesisStyle def)
+{
+    return findTypeByXmlTag<ParenthesisStyle>(PARENTHESIS_STYLE, str, def);
+}
+
 static const std::vector<Item<RepeatPlayCountPreset> > REPEAT_COUNT_PRESET = {
     { RepeatPlayCountPreset::X_N, "xn",                         muse::TranslatableString("engraving", "x%1") },
     { RepeatPlayCountPreset::N_X, "nx",                         muse::TranslatableString("engraving", "%1x") },

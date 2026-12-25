@@ -40,7 +40,11 @@ Column {
     spacing: 12
 
     function focusOnFirst() {
-        styleSection.focusOnFirst()
+        if (styleSection.visible) {
+            styleSection.focusOnFirst()
+        } else {
+            parenthesesSection.focusOnFirst()
+        }
     }
 
     FlatRadioButtonGroupPropertyView {
@@ -65,6 +69,15 @@ Column {
         propertyItem: root.model ? root.model.direction : null
 
         navigationPanel: root.navigationPanel
-        navigationRowStart: root.navigationRowStart + 2
+        navigationRowStart: styleSection.navigationRowEnd + 1
+    }
+
+    ParenthesesSection {
+        id: parenthesesSection
+
+        propertyItem: root.model ? root.model.parentheses : null
+
+        navigationPanel: root.navigationPanel
+        navigationRowStart: directionSection.navigationRowEnd + 1
     }
 }

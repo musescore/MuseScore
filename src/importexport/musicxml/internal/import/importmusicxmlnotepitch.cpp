@@ -69,9 +69,9 @@ static Accidental* accidental(muse::XmlStreamReader& e, Score* score)
         } // except via the use of parentheses vs. brackets
         if (noParentheses || noBrackets) { // explicitly none wanted
         } else if (parentheses || cautionary) { // set to "yes" or "cautionary" and not set at all
-            a->setBracket(AccidentalBracket(AccidentalBracket::PARENTHESIS));
+            a->setProperty(Pid::ACCIDENTAL_BRACKET, int(AccidentalBracket::PARENTHESIS));
         } else if (brackets || editorial) { // set to "yes" or "editorial" and not set at all
-            a->setBracket(AccidentalBracket(AccidentalBracket::BRACKET));
+            a->setProperty(Pid::ACCIDENTAL_BRACKET, int(AccidentalBracket::BRACKET));
         }
         if (accColor.isValid()) {
             a->setColor(accColor);

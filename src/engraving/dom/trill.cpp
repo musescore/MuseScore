@@ -60,6 +60,10 @@ TrillSegment::TrillSegment(Trill* sp)
 
 void TrillSegment::remove(EngravingItem* e)
 {
+    if (e->isParenthesis()) {
+        LineSegment::remove(e);
+        return;
+    }
     if (trill()->accidental() == e) {
         // accidental is part of trill
         trill()->setAccidental(nullptr);
@@ -130,7 +134,7 @@ void TrillSegment::rebaseAnchors(EditData& ed, Grip grip)
 
 void TrillSegment::scanElements(std::function<void(EngravingItem*)> func)
 {
-    func(this);
+    LineSegment::scanElements(func);
     if (isSingleType() || isBeginType()) {
         Accidental* a = trill()->accidental();
         if (a) {
@@ -181,11 +185,10 @@ Trill::Trill(const Trill& t)
 
 EngravingItem* Trill::linkedClone()
 {
-    Trill* linkedTrill = clone();
+    Trill* linkedTrill = toTrill(EngravingItem::linkedClone());
     Ornament* linkedOrnament = toOrnament(m_ornament->linkedClone());
     linkedTrill->setOrnament(linkedOrnament);
     linkedTrill->setAutoplace(true);
-    score()->undo(new Link(linkedTrill, this));
     return linkedTrill;
 }
 
@@ -195,10 +198,22 @@ EngravingItem* Trill::linkedClone()
 
 void Trill::remove(EngravingItem* e)
 {
+    if (e->isParenthesis()) {
+        SLine::remove(e);
+        return;
+    }
     if (e == m_accidental) {
         m_accidental = nullptr;
         e->removed();
     }
+}
+
+void Trill::removed()
+{
+    if (m_ornament) {
+        m_ornament->removed();
+    }
+    SLine::removed();
 }
 
 void Trill::setTrack(track_idx_t n)

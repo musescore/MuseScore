@@ -64,7 +64,6 @@ ClefKeyTimeSigPageModel::ClefKeyTimeSigPageModel(QObject* parent)
                                          StyleId::useParensRepeatCourtesiesAfterCancelling,
                                          StyleId::showCourtesiesAfterCancellingOtherJumps,
                                          StyleId::useParensOtherJumpCourtesiesAfterCancelling,
-                                         StyleId::smallParens,
                                          StyleId::keySigNaturals,
                                          StyleId::keySigShowNaturalsChangingSharpsFlats, })
 {
@@ -302,11 +301,6 @@ StyleItem* ClefKeyTimeSigPageModel::showCourtesiesAfterCancellingOtherJumps() co
 StyleItem* ClefKeyTimeSigPageModel::useParensOtherJumpCourtesiesAfterCancelling() const
 {
     return styleItem(StyleId::useParensOtherJumpCourtesiesAfterCancelling);
-}
-
-StyleItem* ClefKeyTimeSigPageModel::smallParens() const
-{
-    return styleItem(StyleId::smallParens);
 }
 
 StyleItem* ClefKeyTimeSigPageModel::keySigNaturals() const

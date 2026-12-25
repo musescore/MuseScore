@@ -21,13 +21,18 @@
  */
 #include "guitardivelayout.h"
 
+#include "dom/chord.h"
 #include "dom/guitarbend.h"
+#include "dom/measure.h"
 #include "dom/note.h"
+#include "dom/parenthesis.h"
+#include "dom/segment.h"
 #include "dom/staff.h"
 #include "dom/stafftype.h"
 #include "dom/system.h"
 #include "dom/whammybar.h"
 
+#include "parenthesislayout.h"
 #include "horizontalspacing.h"
 #include "textlayout.h"
 #include "tlayout.h"
@@ -126,16 +131,37 @@ void GuitarDiveLayout::layoutDiveTabStaff(GuitarBendSegment* item, LayoutContext
         return; // On TAB only one dive line can exist and only from the top note
     }
 
+    auto syncNoteParenVisibility = [&ctx](Note* note) {
+        const ParenthesisGroup* group = note->elementParenthesisGroup();
+        if (!group) {
+            return;
+        }
+        const bool anyVisible = std::any_of(group->elements().begin(), group->elements().end(),
+                                            [](const EngravingItem* el) { return el && el->visible(); });
+        if (!anyVisible) {
+            for (Parenthesis* p : { group->leftParen(), group->rightParen() }) {
+                if (p) {
+                    p->mutldata()->reset();
+                    p->mutldata()->setIsSkipDraw(true);
+                }
+            }
+        } else if (Measure* m = note->findMeasure()) {
+            ParenthesisLayout::layoutParenthesisGroup(m, group, ctx);
+        }
+    };
+
     if (bend->bendType() == GuitarBendType::PRE_DIVE) {
         bool alignToGrace = ctx.conf().styleB(Sid::alignPreBendAndPreDiveToGraceNote);
         for (Note* note : startChord->notes()) {
             if (!note->overrideBendVisibilityRules()) {
                 note->setVisible(alignToGrace);
+                syncNoteParenVisibility(note);
             }
         }
         for (Note* note : endChord->notes()) {
             if (!note->overrideBendVisibilityRules()) {
                 note->setVisible(!alignToGrace);
+                syncNoteParenVisibility(note);
             }
         }
     } else if (bend->isFullReleaseDive() || item->isEndType()) {
@@ -147,10 +173,14 @@ void GuitarDiveLayout::layoutDiveTabStaff(GuitarBendSegment* item, LayoutContext
             note->mutldata()->reset();
         }
         TLayout::layoutChord(endNote->chord(), ctx);
+        for (Note* note : endChord->notes()) {
+            syncNoteParenVisibility(note);
+        }
     } else if (!bend->isFullReleaseDive() || !ctx.conf().styleB(Sid::showFretOnFullBendRelease)) {
         for (Note* note : endChord->notes()) {
             if (!note->overrideBendVisibilityRules()) {
                 note->setVisible(false);
+                syncNoteParenVisibility(note);
             }
         }
     }
@@ -503,18 +533,38 @@ void GuitarDiveLayout::layoutScoop(GuitarBendSegment* item)
 
 RectF GuitarDiveLayout::getNoteAndParenthesesShape(const Note* note)
 {
-    const NoteParenthesisInfo* parenInfo = note->parenthesisInfo();
+    const ParenthesisGroup* parenGroup = note->elementParenthesisGroup();
     RectF noteBbox = note->ldata()->bbox();
 
-    if (!parenInfo) {
+    if (!parenGroup) {
         return noteBbox;
     }
 
-    const Parenthesis* leftParen = parenInfo->leftParen();
-    const Parenthesis* rightParen = parenInfo->rightParen();
+    const Measure* measure = note->findMeasure();
+    const bool usePagePos = measure && measure->system();
 
-    noteBbox.unite(leftParen->ldata()->bbox().translated(leftParen->pos() - note->pos()));
-    noteBbox.unite(rightParen->ldata()->bbox().translated(rightParen->pos() - note->pos()));
+    PointF noteInMeasure = note->pos();
+    if (!usePagePos) {
+        if (const Chord* ch = note->chord()) {
+            noteInMeasure += ch->pos();
+            if (ch->isGrace() && ch->ownershipParent() && ch->ownershipParent()->isChord()) {
+                noteInMeasure += toChord(ch->ownershipParent())->pos();
+            }
+            if (const Segment* seg = ch->segment()) {
+                noteInMeasure += seg->pos();
+            }
+        }
+    }
+
+    for (const Parenthesis* paren : { parenGroup->leftParen(), parenGroup->rightParen() }) {
+        if (!paren || !paren->visible() || paren->ldata()->isSkipDraw() || !paren->ldata()->bbox().isValid()) {
+            continue;
+        }
+        const PointF delta = usePagePos
+                             ? (paren->pagePos() - note->pagePos())
+                             : (paren->ownershipParent() == note ? paren->pos() : paren->pos() - noteInMeasure);
+        noteBbox.unite(paren->ldata()->bbox().translated(delta));
+    }
 
     return noteBbox;
 }

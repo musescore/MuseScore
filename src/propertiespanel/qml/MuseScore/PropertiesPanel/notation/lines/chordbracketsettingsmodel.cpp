@@ -43,6 +43,7 @@ void ChordBracketSettingsModel::createProperties()
     m_bracketRightSide = buildPropertyItem(Pid::BRACKET_RIGHT_SIDE);
     m_hookPos = buildPropertyItem(Pid::BRACKET_HOOK_POS);
     m_hookLen = buildPropertyItem(Pid::BRACKET_HOOK_LEN);
+    m_parentheses = buildParenthesesPropertyItem();
 }
 
 void ChordBracketSettingsModel::loadProperties()
@@ -50,8 +51,16 @@ void ChordBracketSettingsModel::loadProperties()
     loadPropertyItem(m_bracketRightSide);
     loadPropertyItem(m_hookPos);
     loadPropertyItem(m_hookLen);
+    loadParenthesesPropertyItem(m_parentheses);
 
     updateIsBracket();
+}
+
+void ChordBracketSettingsModel::onNotationChanged(const PropertyIdSet& changedPropertyIdSet, const StyleIdSet& changedStyleIdSet)
+{
+    if (hasParenthesesChange(changedPropertyIdSet, changedStyleIdSet)) {
+        loadParenthesesPropertyItem(m_parentheses);
+    }
 }
 
 void ChordBracketSettingsModel::updateIsBracket()

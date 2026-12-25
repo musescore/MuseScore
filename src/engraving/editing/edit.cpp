@@ -65,6 +65,7 @@
 #include "../dom/noteline.h"
 #include "../dom/ottava.h"
 #include "../dom/pagelockindicator.h"
+#include "../dom/parenthesis.h"
 #include "../dom/part.h"
 #include "../dom/partialtie.h"
 #include "../dom/playcounttext.h"
@@ -106,6 +107,7 @@
 #include "editmeasures.h"
 #include "editnote.h"
 #include "editpagelocks.h"
+#include "editparentheses.h"
 #include "editpart.h"
 #include "editproperty.h"
 #include "editrehearsalmark.h"
@@ -1692,26 +1694,6 @@ void Score::deleteItem(EngravingItem* el)
         EditPageLocks::undoRemovePageLock(tx, pageLock);
     }
     break;
-    case ElementType::PARENTHESIS: {
-        Parenthesis* paren = toParenthesis(el);
-        // Use EditChord::removeChordParentheses when parent is a chord
-        if (el->parent() && el->parent()->isChord()) {
-            Chord* chord = toChord(el->parent());
-            NoteParenthesisInfo* parenInfo = chord->findNoteParenthesisInfo(paren);
-            IF_ASSERT_FAILED(parenInfo) {
-                LOGD() << "deleteItem: This parenthesis does not belong to this chord";
-                return;
-            }
-            for (Note* note : parenInfo->notes()) {
-                note->undoChangeProperty(Pid::HIDE_GENERATED_PARENTHESES, true);
-                note->undoChangeProperty(Pid::HAS_PARENTHESES, ParenthesesMode::NONE);
-            }
-            EditChord::removeChordParentheses(chord, parenInfo->notes());
-        } else {
-            undoRemoveElement(el);
-        }
-    }
-    break;
     case ElementType::STAVE_SHARING_CHANGE:
         EditStaveSharing::removeStaveSharingChange(tx, toStaveSharingChange(el));
         break;
@@ -2504,6 +2486,15 @@ void Score::cmdDeleteSelection(Transaction& tx)
                             deletedSpanners.insert(toSpanner(se));
                         }
                     }
+                } else if (e->isParenthesis()) {
+                    const Parenthesis* paren = toParenthesis(e);
+                    if (paren->syncPair() && !paren->isIsolatedInSelection()) {
+                        if (const Parenthesis* partner = paren->matchingParenthesis()) {
+                            for (EngravingObject* pe : partner->linkList()) {
+                                deletedElements.insert(pe);
+                            }
+                        }
+                    }
                 }
                 deleteItem(e);
             }
@@ -2778,6 +2769,8 @@ void Score::removeChordRest(ChordRest* cr, bool clearSegment)
 {
     std::set<Segment*> segments;
     for (EngravingObject* e : cr->linkList()) {
+        EngravingItem* linkedItem = static_cast<EngravingItem*>(e);
+        EditParentheses::detachElementFromGroupIfNeeded(linkedItem, /*removeLinked*/ false);
         if (cr->isChord()) {
             std::set<Spanner*> startingSpanners = toChord(e)->startingSpanners();
             for (Spanner* spanner : startingSpanners) {
@@ -2786,7 +2779,7 @@ void Score::removeChordRest(ChordRest* cr, bool clearSegment)
                 }
             }
         }
-        doUndoRemoveElement(static_cast<EngravingItem*>(e));
+        doUndoRemoveElement(linkedItem);
         if (clearSegment) {
             Segment* s = toChordRest(e)->segment();
             if (segments.find(s) == segments.end()) {
@@ -3861,6 +3854,7 @@ void Score::undoChangeElement(EngravingItem* oldElement, EngravingItem* newEleme
         const std::list<EngravingObject*> links = oldElement->linkList();
         for (EngravingObject* obj : links) {
             EngravingItem* item = toEngravingItem(obj);
+            EditParentheses::detachElementFromGroupIfNeeded(item, /*removeLinked*/ false);
             if (item == oldElement) {
                 undo(new ChangeElement(oldElement, newElement));
             } else {
@@ -4914,6 +4908,23 @@ void Score::undoRemoveElement(EngravingItem* element, bool removeLinked)
     if (!element) {
         return;
     }
+
+    // Must run before doUndoRemoveElement detaches ownershipParent() to dummy
+    Parenthesis* pairedPartnerToRemove = nullptr;
+    if (element->isParenthesis()) {
+        Parenthesis* paren = toParenthesis(element);
+        if (EditParentheses::removeManagedParenthesis(paren, removeLinked)) {
+            return;
+        }
+        if (EngravingItem* owner = paren->ownershipParentItem(); owner&& paren->syncPair()) {
+            Parenthesis* partner = paren->matchingParenthesis();
+            if (partner && (partner == owner->leftParen() || partner == owner->rightParen())) {
+                pairedPartnerToRemove = partner;
+            }
+        }
+    } else {
+        EditParentheses::detachElementFromGroupIfNeeded(element, removeLinked);
+    }
     std::vector<Segment*> segments;
     for (EngravingObject* ee : element->linkList()) {
         EngravingItem* e = static_cast<EngravingItem*>(ee);
@@ -4930,6 +4941,10 @@ void Score::undoRemoveElement(EngravingItem* element, bool removeLinked)
                 e->setOwnershipParent(0);   // systems will be regenerated upon redo, so detach
             }
         }
+    }
+
+    if (pairedPartnerToRemove && pairedPartnerToRemove->ownershipParentItem()) {
+        undoRemoveElement(pairedPartnerToRemove, removeLinked);
     }
 
     if (element->isMeasureRepeat()) {

@@ -94,8 +94,6 @@ static constexpr PropertyMetaData propertyList[] = {
     { Pid::LEADING_SPACE,                       P_TYPE::SPATIUM,                   PropertyGroup::POSITION,   false, "leadingSpace",                    QT_TRANSLATE_NOOP("engraving/propertyName", "leading space") },
     { Pid::END_OF_MEASURE_CHANGE,               P_TYPE::BOOL,                      PropertyGroup::NONE,       false, "endOfMeasureChange",              QT_TRANSLATE_NOOP("engraving/propertyName", "end of measure change") },
     { Pid::MIRROR_HEAD,                         P_TYPE::DIRECTION_H,               PropertyGroup::POSITION,   false, "mirror",                          QT_TRANSLATE_NOOP("engraving/propertyName", "mirror") },
-    { Pid::HAS_PARENTHESES,                     P_TYPE::PARENTHESES_MODE,          PropertyGroup::NONE,       true,  "parentheses",                     QT_TRANSLATE_NOOP("engraving/propertyName", "parentheses") },
-    { Pid::HIDE_GENERATED_PARENTHESES,          P_TYPE::BOOL,                      PropertyGroup::NONE,       false, "hideGeneratedParentheses",        QT_TRANSLATE_NOOP("engraving/propertyName", "hide generated parentheses") },
     { Pid::DOT_POSITION,                        P_TYPE::DIRECTION_V,               PropertyGroup::POSITION,   false, "dotPosition",                     QT_TRANSLATE_NOOP("engraving/propertyName", "dot position") },
     { Pid::COMBINE_VOICE,                       P_TYPE::AUTO_ON_OFF,               PropertyGroup::POSITION,   true,  "combineVoice",                    QT_TRANSLATE_NOOP("engraving/propertyName", "combine voice") },
     { Pid::TUNING,                              P_TYPE::REAL,                      PropertyGroup::APPEARANCE, false, "tuning",                          QT_TRANSLATE_NOOP("engraving/propertyName", "tuning") },
@@ -524,6 +522,23 @@ static constexpr PropertyMetaData propertyList[] = {
     { Pid::STAFF_REFLECT_TRANSPOSITION,         P_TYPE::BOOL,                      PropertyGroup::APPEARANCE, false, "",                                QT_TRANSLATE_NOOP("engraving/propertyName", "reflect transposition") },
 
     { Pid::SHARED_PART_ENABLED,                 P_TYPE::BOOL,                      PropertyGroup::NONE,       false, "sharedPartEnabled",               QT_TRANSLATE_NOOP("engraving/propertyName", "shared part enabled") },
+
+    { Pid::HAS_PARENTHESES,                     P_TYPE::PARENTHESES_MODE,          PropertyGroup::NONE,       true,  "parentheses",                     QT_TRANSLATE_NOOP("engraving/propertyName", "parentheses") },
+    { Pid::HIDE_GENERATED_PARENTHESES,          P_TYPE::BOOL,                      PropertyGroup::NONE,       false, "hideGeneratedParentheses",        QT_TRANSLATE_NOOP("engraving/propertyName", "hide generated parentheses") },
+    { Pid::PARENTHESIS_STYLE,                   P_TYPE::PARENTHESIS_STYLE,         PropertyGroup::APPEARANCE, false, "parenthesisStyle",                QT_TRANSLATE_NOOP("engraving/propertyName", "parenthesis style") },
+    { Pid::PARENTHESIS_TOP_EXTENSION,           P_TYPE::SPATIUM,                   PropertyGroup::APPEARANCE, false, "parenthesisTopExtension",         QT_TRANSLATE_NOOP("engraving/propertyName", "parenthesis top extension") },
+    { Pid::PARENTHESIS_BOTTOM_EXTENSION,        P_TYPE::SPATIUM,                   PropertyGroup::APPEARANCE, false, "parenthesisBottomExtension",      QT_TRANSLATE_NOOP("engraving/propertyName", "parenthesis bottom extension") },
+    { Pid::PARENTHESIS_MID_WIDTH,               P_TYPE::SPATIUM,                   PropertyGroup::APPEARANCE, false, "parenthesisMidWidth",             QT_TRANSLATE_NOOP("engraving/propertyName", "parenthesis middle width") },
+    { Pid::PARENTHESIS_END_WIDTH,               P_TYPE::SPATIUM,                   PropertyGroup::APPEARANCE, false, "parenthesisEndWidth",             QT_TRANSLATE_NOOP("engraving/propertyName", "parenthesis end width") },
+    { Pid::PARENTHESIS_CURVATURE,               P_TYPE::REAL,                      PropertyGroup::APPEARANCE, false, "parenthesisCurvature",            QT_TRANSLATE_NOOP("engraving/propertyName", "parenthesis curvature") },
+    { Pid::PARENTHESIS_BRACKET_LINE_WIDTH,      P_TYPE::SPATIUM,                   PropertyGroup::APPEARANCE, false, "parenthesisBracketLineWidth",     QT_TRANSLATE_NOOP("engraving/propertyName", "bracket line width") },
+    { Pid::PARENTHESIS_BRACKET_HOOK_LEN,        P_TYPE::SPATIUM,                   PropertyGroup::APPEARANCE, false, "parenthesisBracketHookLen",       QT_TRANSLATE_NOOP("engraving/propertyName", "bracket hook length") },
+    { Pid::PARENTHESIS_USE_SMUFL_SYMBOL,        P_TYPE::BOOL,                      PropertyGroup::APPEARANCE, false, "useSmuflSymbol",                  QT_TRANSLATE_NOOP("engraving/propertyName", "use SMuFL symbol") },
+    { Pid::PARENTHESIS_SYNC_PAIR,               P_TYPE::BOOL,                      PropertyGroup::NONE,       false, "syncPair",                        QT_TRANSLATE_NOOP("engraving/propertyName", "sync to matching parenthesis") },
+    { Pid::PARENTHESIS_SPAN_STAFF,              P_TYPE::BOOL,                      PropertyGroup::NONE,       false, "spanStaff",                       QT_TRANSLATE_NOOP("engraving/propertyName", "span staff") },
+    { Pid::PARENTHESIS_SPAN_STAVES_ABOVE,       P_TYPE::INT,                       PropertyGroup::NONE,       false, "spanStavesAbove",                 QT_TRANSLATE_NOOP("engraving/propertyName", "span staves above") },
+    { Pid::PARENTHESIS_SPAN_STAVES_BELOW,       P_TYPE::INT,                       PropertyGroup::NONE,       false, "spanStavesBelow",                 QT_TRANSLATE_NOOP("engraving/propertyName", "span staves below") },
+    { Pid::PARENTHESIS_REPEAT_AT_SYSTEM_BREAK,  P_TYPE::BOOL,                      PropertyGroup::APPEARANCE, false, "repeatAtSystemBreak",             QT_TRANSLATE_NOOP("engraving/propertyName", "repeat at system break") },
 
     { Pid::END,                                 P_TYPE::INT,                       PropertyGroup::NONE,       false, "++end++",                         nullptr }
 };

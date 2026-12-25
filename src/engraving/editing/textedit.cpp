@@ -873,11 +873,14 @@ void SplitJoinText::split()
 //   drop
 //---------------------------------------------------------
 
-EngravingItem* TextBase::drop(Transaction&, EditData& ed)
+EngravingItem* TextBase::drop(Transaction& tx, EditData& ed)
 {
-    TextCursor* cursor = this->cursor();
-
     EngravingItem* e = ed.dropElement;
+    if (e && e->isParenthesis()) {
+        return EngravingItem::drop(tx, ed);
+    }
+
+    TextCursor* cursor = this->cursor();
 
     switch (e->type()) {
     case ElementType::SYMBOL:

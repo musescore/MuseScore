@@ -25,19 +25,12 @@ using namespace mu::notation;
 
 AccidentalsPageModel::AccidentalsPageModel(QObject* parent)
     : AbstractStyleDialogModel(parent, {
-    StyleId::bracketedAccidentalPadding,
-
     StyleId::accidentalOrderFollowsNoteDisplacement,
     StyleId::alignAccidentalOctavesAcrossSubChords,
     StyleId::keepAccidentalSecondsTogether,
     StyleId::alignOffsetOctaveAccidentals
 })
 {
-}
-
-StyleItem* AccidentalsPageModel::bracketedAccidentalPadding() const
-{
-    return styleItem(StyleId::bracketedAccidentalPadding);
 }
 
 StyleItem* AccidentalsPageModel::accidFollowNoteOffset() const
