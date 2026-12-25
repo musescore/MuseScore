@@ -2861,7 +2861,9 @@ bool MeiImporter::readInstrDef(pugi::xml_node instrDefNode, Part* part)
     libmei::InstrDef meiInstrDef;
     meiInstrDef.Read(instrDefNode);
 
-    part->setMidiProgram(meiInstrDef.GetMidiInstrnum());
+    if (meiInstrDef.HasMidiInstrnum()) {
+        part->setMidiProgram(std::clamp(meiInstrDef.GetMidiInstrnum(), 0, 127));
+    }
 
     return true;
 }
