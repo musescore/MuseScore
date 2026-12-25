@@ -46,7 +46,7 @@ namespace mu::iex::musicxml {
 //   importMusicXmlfromBuffer
 //---------------------------------------------------------
 
-Ret importMusicXmlfromBuffer(Score* score, const String& name, const ByteArray& data, bool forceMode)
+Ret importMusicXmlfromBuffer(Score* score, const String& name, const ByteArray& data, [[maybe_unused]] bool forceMode)
 {
     MusicXmlLogger logger;
     logger.setLoggingLevel(MusicXmlLogger::Level::MXML_ERROR);   // errors only
