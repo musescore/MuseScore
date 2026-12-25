@@ -49,6 +49,18 @@ public:
     virtual QString brailleTable() const = 0;
     virtual void setBrailleTable(const QString& table) = 0;
     virtual QStringList brailleTableList() const = 0;
+
+    virtual muse::async::Notification barsToShowChanged() const = 0;
+    virtual BrailleBarsToShow barsToShow() const = 0;
+    virtual void setBarsToShow(const BrailleBarsToShow barsToShow) = 0;
+
+    virtual bool showMeasureNumbers() const = 0;
+    virtual void setShowMeasureNumbers(bool show) = 0;
+    virtual muse::async::Notification showMeasureNumbersChanged() const = 0;
+
+    virtual muse::async::Notification barAlignmentChanged() const = 0;
+    virtual BrailleBarAlignment barAlignment() const = 0;
+    virtual void setBarAlignment(const BrailleBarAlignment barAlignment) = 0;
 };
 }
 
