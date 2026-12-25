@@ -27,16 +27,18 @@
 #include "modularity/ioc.h"
 #include "shortcuts_v2/ishortcutsresolver.h"
 #include "ui/inavigationcontroller.h"
+#include "braille/inotationbraille.h"
 #include "notation/inotationcommandscontroller.h"
 
 namespace mu::appshell {
 //! NOTE Sets the shortcut scopes of the app: their titles and priorities.
-//! The scopes NOTATION* are active only when the notation is focused.
+//! The scopes NOTATION* apply in the score view and in the Braille panel's MuseScore shortcuts mode.
 class AppShortcutsScopes : public muse::Contextable, public std::enable_shared_from_this<AppShortcutsScopes>
 {
     muse::ContextInject<muse::shortcuts::IShortcutsResolver> shortcutsResolver = { this };
     muse::ContextInject<muse::ui::INavigationController> navigationController = { this };
     muse::ContextInject<notation::INotationCommandsController> notationCommandsController = { this };
+    muse::ContextInject<braille::INotationBraille> notationBraille = { this };
 
 public:
     AppShortcutsScopes(const muse::modularity::ContextPtr& iocCtx)
