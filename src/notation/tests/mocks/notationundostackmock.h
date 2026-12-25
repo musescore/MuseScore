@@ -63,5 +63,8 @@ public:
     MOCK_METHOD(muse::async::Notification, stackChanged, (), (const, override));
     MOCK_METHOD(muse::async::Channel<engraving::ScoreChanges>, changesChannel, (), (const, override));
     MOCK_METHOD(muse::async::Notification, undoRedoNotification, (), (const, override));
+
+    MOCK_METHOD(void, setAutomationModeEnabled, (bool), (override));
+    MOCK_METHOD(muse::async::Channel<bool>, automationModeChangeRequested, (), (const, override));
 };
 }

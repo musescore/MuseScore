@@ -72,6 +72,9 @@ public:
     virtual muse::async::Notification stackChanged() const = 0;
     virtual muse::async::Channel<engraving::ScoreChanges> changesChannel() const = 0;
     virtual muse::async::Notification undoRedoNotification() const = 0;
+
+    virtual void setAutomationModeEnabled(bool enabled) = 0;
+    virtual muse::async::Channel<bool> automationModeChangeRequested() const = 0;
 };
 
 using INotationUndoStackPtr = std::shared_ptr<INotationUndoStack>;

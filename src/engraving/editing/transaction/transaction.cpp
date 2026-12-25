@@ -33,6 +33,21 @@
 
 using namespace mu::engraving;
 
+static bool isAutomationEditOnly(const UndoableTransaction::ChangesInfo& changesInfo)
+{
+    bool hasAutomationEdit = false;
+    for (const auto& [object, commandTypes] : changesInfo.changedObjects) {
+        UNUSED(object);
+        for (CommandType commandType : commandTypes) {
+            if (commandType != CommandType::EditAutomationPoints) {
+                return false;
+            }
+            hasAutomationEdit = true;
+        }
+    }
+    return hasAutomationEdit;
+}
+
 static ScoreChanges buildScoreChanges(const CmdState& cmdState, const UndoableTransaction::ChangesInfo& changes,
                                       const std::vector<UndoableCommand*>& commands)
 {
@@ -173,17 +188,28 @@ UndoStack* TransactionManager::undoStack() const
 
 muse::Ret TransactionManager::transaction(const muse::TranslatableString& description, std::function<void(Transaction&)> func)
 {
+    return transaction(description, std::move(func), false);
+}
+
+muse::Ret TransactionManager::transaction(const muse::TranslatableString& description, std::function<void(Transaction&)> func,
+                                          bool madeInAutomationMode)
+{
     IF_ASSERT_FAILED(!m_currentTransaction) {
         LOGW() << "transaction already active";
         func(*m_currentTransaction);
         return muse::make_ok();
     }
-    beginTransaction(description);
+    beginTransaction(description, madeInAutomationMode);
     func(*m_currentTransaction);
     return endTransaction();
 }
 
 void TransactionManager::beginTransaction(const muse::TranslatableString& description)
+{
+    beginTransaction(description, false);
+}
+
+void TransactionManager::beginTransaction(const muse::TranslatableString& description, bool madeInAutomationMode)
 {
     UndoStack* stack = undoStack();
 
@@ -197,7 +223,7 @@ void TransactionManager::beginTransaction(const muse::TranslatableString& descri
     }
 
     m_masterScore->cmdState().reset();
-    stack->beginTransaction(m_masterScore, description);
+    stack->beginTransaction(m_masterScore, description, madeInAutomationMode);
     m_currentTransaction = std::unique_ptr<Transaction>(new Transaction(stack->activeTransaction()));
 }
 
@@ -243,6 +269,13 @@ muse::Ret TransactionManager::endTransaction(bool rollback, bool layoutAllParts,
     LOGD() << "Undo stack current transaction commands count: " << stack->activeTransaction()->commands().size();
 
     const bool isCurrentTransactionEmpty = stack->activeTransaction()->empty(); // nothing to undo?
+    if (!rollback && !isCurrentTransactionEmpty) {
+        UndoableTransaction* transaction = stack->activeTransaction();
+        if (isAutomationEditOnly(transaction->changesInfo())) {
+            transaction->setIsAutomationEdit(true);
+        }
+    }
+
     stack->endTransaction(isCurrentTransactionEmpty);
     m_currentTransaction.reset();
 

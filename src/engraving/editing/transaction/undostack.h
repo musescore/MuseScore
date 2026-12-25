@@ -95,6 +95,10 @@ public:
     ChangesInfo changesInfo(bool undo = false) const;
     const muse::TranslatableString& actionName() const;
 
+    bool isAutomationScoped() const;
+    void setMadeInAutomationMode(bool madeInAutomationMode);
+    void setIsAutomationEdit(bool isAutomationEdit);
+
 private:
     void appendCommands(UndoableTransaction& other);
 
@@ -105,6 +109,9 @@ private:
     SelectionInfo m_undoSelectionInfo;
     SelectionInfo m_redoSelectionInfo;
     muse::TranslatableString m_actionName;
+
+    bool m_madeInAutomationMode = false;
+    bool m_isAutomationEdit = false;
 
     Score* m_score = nullptr;
 
@@ -124,6 +131,7 @@ public:
     bool hasActiveTransaction() const { return m_activeTransaction != nullptr; }
 
     void beginTransaction(Score*, const muse::TranslatableString& actionName);
+    void beginTransaction(Score*, const muse::TranslatableString& actionName, bool madeInAutomationMode);
     void endTransaction(bool rollback);
 
     bool canUndo() const { return m_currentIndex > 0; }

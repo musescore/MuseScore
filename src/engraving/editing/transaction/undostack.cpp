@@ -119,6 +119,11 @@ void UndoStack::setLocked(bool locked)
 
 void UndoStack::beginTransaction(Score* score, const TranslatableString& actionName)
 {
+    beginTransaction(score, actionName, false);
+}
+
+void UndoStack::beginTransaction(Score* score, const TranslatableString& actionName, bool madeInAutomationMode)
+{
     if (m_isLocked) {
         return;
     }
@@ -129,6 +134,7 @@ void UndoStack::beginTransaction(Score* score, const TranslatableString& actionN
     }
 
     m_activeTransaction = new UndoableTransaction(score, actionName);
+    m_activeTransaction->setMadeInAutomationMode(madeInAutomationMode);
 }
 
 void UndoStack::remove(size_t idx)
@@ -421,10 +427,27 @@ void UndoableTransaction::redo()
 void UndoableTransaction::append(UndoableTransaction&& other)
 {
     appendCommands(other);
+    m_madeInAutomationMode = m_madeInAutomationMode || other.m_madeInAutomationMode;
+    m_isAutomationEdit = m_isAutomationEdit || other.m_isAutomationEdit;
     if (m_score == other.m_score) {
         m_redoInputState = std::move(other.m_redoInputState);
         m_redoSelectionInfo = std::move(other.m_redoSelectionInfo);
     }
+}
+
+bool UndoableTransaction::isAutomationScoped() const
+{
+    return m_madeInAutomationMode || m_isAutomationEdit;
+}
+
+void UndoableTransaction::setMadeInAutomationMode(bool madeInAutomationMode)
+{
+    m_madeInAutomationMode = madeInAutomationMode;
+}
+
+void UndoableTransaction::setIsAutomationEdit(bool isAutomationEdit)
+{
+    m_isAutomationEdit = isAutomationEdit;
 }
 
 const InputState& UndoableTransaction::undoInputState() const

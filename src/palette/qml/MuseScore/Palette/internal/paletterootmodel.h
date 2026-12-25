@@ -29,6 +29,8 @@
 #include "async/asyncable.h"
 
 #include "modularity/ioc.h"
+#include "notation/inotationcommandscontroller.h"
+
 #include "internal/paletteprovider.h"
 #include "internal/ipalettecommandscontroller.h"
 
@@ -82,9 +84,11 @@ class PaletteRootModel : public QObject, public QQmlParserStatus, public muse::a
     Q_INTERFACES(QQmlParserStatus)
 
     Q_PROPERTY(mu::palette::PaletteProvider * paletteProvider READ paletteProvider_property CONSTANT)
+    Q_PROPERTY(bool enabled READ enabled NOTIFY enabledChanged)
 
     muse::ContextInject<IPaletteProvider> paletteProvider = { this };
     muse::ContextInject<IPaletteCommandsController> commandsController = { this };
+    muse::ContextInject<mu::notation::INotationCommandsController> notationCommandsController = { this };
 
     QML_ELEMENT
 
@@ -94,9 +98,12 @@ public:
 
     PaletteProvider* paletteProvider_property() const;
 
+    bool enabled() const;
+
 signals:
     void paletteSearchRequested();
     void applyCurrentPaletteElementRequested();
+    void enabledChanged();
 
 private:
     void classBegin() override;

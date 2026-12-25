@@ -32,6 +32,8 @@ import "internal"
 Item {
     id: root
 
+    enabled: paletteRootModel.enabled
+
     property NavigationSection navigationSection: null
     property int navigationOrderStart: 1
 

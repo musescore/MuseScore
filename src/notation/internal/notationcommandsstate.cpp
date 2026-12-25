@@ -415,6 +415,21 @@ static const std::vector<Command> SHARED_STAVE_BLOCKED_COMMANDS = joined(
     commands(DURATION_COMMANDS), commands(DOT_COUNT_COMMANDS), commands(ACCIDENTAL_COMMANDS),
     commands(ADD_ARTICULATION_COMMANDS), commands(VOICE_COMMANDS));
 
+static const std::vector<Command> VIEW_ZOOM_COMMANDS = {
+    ZoomInCommand::id,
+    ZoomOutCommand::id,
+    ZoomTo100Command::id,
+    ZoomToPageWidthCommand::id,
+    ZoomToWholePageCommand::id,
+    ZoomToTwoPagesCommand::id,
+    ZoomToPercentCommand::id,
+    SetViewModeCommand::id,
+    ViewModePageCommand::id,
+    ViewModeFloatCommand::id,
+    ViewModeContinuousCommand::id,
+    ViewModeSingleCommand::id,
+};
+
 static const std::vector<Command> AUTOMATION_COMMANDS = {
     AutomationNavigateCommand::id,
     AutomationNudgeCommand::id,
@@ -436,6 +451,18 @@ static const std::vector<Command> AUTOMATION_COMMANDS = {
     AutomationDeletePrevNodeCommand::id,
     AutomationDeleteNextNodeCommand::id,
 };
+
+static const std::vector<Command> ALLOWED_IN_AUTOMATION_MODE_COMMANDS = joined(
+    AUTOMATION_COMMANDS,
+    std::vector<Command> {
+    ToggleAutomationCommand::id,
+    SelectAutomationTypeCommand::id,
+    ChangeDynamicCommand::id,
+    IncreaseDynamicCommand::id,
+    DecreaseDynamicCommand::id,
+},
+    UNDO_REDO_COMMANDS,
+    VIEW_ZOOM_COMMANDS);
 
 static const std::vector<Command> DEBUG_COMMANDS = {
     SHOW_ELEMENT_BOUNDING_RECTS_COMMAND,
@@ -532,8 +559,7 @@ void NotationCommandsState::init()
     });
 
     controller()->automationModeEnabledChanged().onNotify(this, [this]() {
-        updateCommandStates({ ToggleAutomationCommand::id });
-        updateCommandStates(AUTOMATION_COMMANDS);
+        updateCommandStates();
     });
 
     controller()->debuggingOptionsChanged().onNotify(this, [this]() {
@@ -583,6 +609,10 @@ void NotationCommandsState::updateCommandStates(const std::vector<Command>& comm
 CommandState NotationCommandsState::doCommandState(const Command& command) const
 {
     if (!isProjectOpened() || !isAvailableInViewMode(command)) {
+        return CommandState(false, false);
+    }
+
+    if (controller()->isAutomationModeEnabled() && !muse::contains(ALLOWED_IN_AUTOMATION_MODE_COMMANDS, command)) {
         return CommandState(false, false);
     }
 

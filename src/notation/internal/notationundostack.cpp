@@ -36,6 +36,39 @@ NotationUndoStack::NotationUndoStack(IGetScore* getScore, Channel<muse::RectF> n
 {
 }
 
+bool NotationUndoStack::madeInAutomationMode() const
+{
+    return m_automationModeEnabled;
+}
+
+void NotationUndoStack::setAutomationModeEnabled(bool enabled)
+{
+    m_automationModeEnabled = enabled;
+}
+
+muse::async::Channel<bool> NotationUndoStack::automationModeChangeRequested() const
+{
+    return m_automationModeChangeRequested;
+}
+
+void NotationUndoStack::requestAutomationModeChangeIfNeed(bool isUndo)
+{
+    mu::engraving::UndoStack* stack = undoStack();
+    if (!stack) {
+        return;
+    }
+
+    const engraving::UndoableTransaction* transaction = isUndo ? stack->last() : stack->next();
+    if (!transaction) {
+        return;
+    }
+
+    const bool transactionIsAutomationScoped = transaction->isAutomationScoped();
+    if (m_automationModeEnabled != transactionIsAutomationScoped) {
+        m_automationModeChangeRequested.send(transactionIsAutomationScoped);
+    }
+}
+
 bool NotationUndoStack::canUndo() const
 {
     IF_ASSERT_FAILED(undoStack()) {
@@ -51,6 +84,7 @@ void NotationUndoStack::undo(mu::engraving::EditData* editData)
         return;
     }
 
+    requestAutomationModeChangeIfNeed(/*isUndo*/ true);
     transactionManager()->undoRedo(true, editData);
 
     notifyAboutNotationChanged();
@@ -73,6 +107,7 @@ void NotationUndoStack::redo(mu::engraving::EditData* editData)
         return;
     }
 
+    requestAutomationModeChangeIfNeed(/*isUndo*/ false);
     transactionManager()->undoRedo(false, editData);
 
     notifyAboutNotationChanged();
@@ -93,9 +128,11 @@ void NotationUndoStack::undoRedoToIndex(size_t idx, mu::engraving::EditData* edi
     }
 
     while (stack->currentIndex() > idx && stack->canUndo()) {
+        requestAutomationModeChangeIfNeed(/*isUndo*/ true);
         transactionManager()->undoRedo(true, editData);
     }
     while (stack->currentIndex() < idx && stack->canRedo()) {
+        requestAutomationModeChangeIfNeed(/*isUndo*/ false);
         transactionManager()->undoRedo(false, editData);
     }
 
@@ -111,7 +148,7 @@ muse::Ret NotationUndoStack::transaction(const muse::TranslatableString& actionN
         return muse::make_ret(muse::Ret::Code::InternalError);
     }
 
-    muse::Ret ret = transactionManager()->transaction(actionName, func);
+    muse::Ret ret = transactionManager()->transaction(actionName, func, madeInAutomationMode());
 
     notifyAboutStateChanged();
 
@@ -128,7 +165,7 @@ void NotationUndoStack::prepareChanges(const muse::TranslatableString& actionNam
         return;
     }
 
-    transactionManager()->beginTransaction(actionName);
+    transactionManager()->beginTransaction(actionName, madeInAutomationMode());
 }
 
 muse::Ret NotationUndoStack::rollbackChanges()
