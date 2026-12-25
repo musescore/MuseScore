@@ -674,18 +674,32 @@ static std::vector<int> chordPitchesInMeasure(const Measure* m, track_idx_t trac
     return pitches;
 }
 
-static std::vector<String> staveSharingLabelTexts(const Measure* m, track_idx_t track)
+static std::vector<StaveSharingLabel*> staveSharingLabels(const Measure* m, const Fraction& tick, track_idx_t track)
 {
-    const Segment* seg = m ? m->first(SegmentType::ChordRest) : nullptr;
-    std::vector<String> texts;
+    const Segment* seg = m ? m->findSegment(SegmentType::ChordRest, tick) : nullptr;
+    std::vector<StaveSharingLabel*> labels;
     if (seg) {
-        for (const EngravingItem* item : seg->annotations()) {
+        for (EngravingItem* item : seg->annotations()) {
             if (item->isStaveSharingLabel() && item->track() == track) {
-                texts.push_back(toStaveSharingLabel(item)->xmlText());
+                labels.push_back(toStaveSharingLabel(item));
             }
         }
     }
+    return labels;
+}
+
+static std::vector<String> staveSharingLabelTexts(const Measure* m, const Fraction& tick, track_idx_t track)
+{
+    std::vector<String> texts;
+    for (const StaveSharingLabel* label : staveSharingLabels(m, tick, track)) {
+        texts.push_back(label->xmlText());
+    }
     return texts;
+}
+
+static std::vector<String> staveSharingLabelTexts(const Measure* m, track_idx_t track)
+{
+    return m ? staveSharingLabelTexts(m, m->tick(), track) : std::vector<String> {};
 }
 
 static void setUserTrackMap(MasterScore* score, SharedPart* sharedPart, Measure* m, const SharedTrackMap& userTrackMap)
@@ -4607,5 +4621,275 @@ TEST_F(Engraving_StaveSharingTests, testKeySigsAtMidMeasureSharingChange)
     ASSERT_TRUE(keySigSeg);
     EXPECT_GT(keySigSeg->width(), 0.0);
 
+    delete score;
+}
+
+struct NonUnisonFlutes {
+    Measure* m1 = nullptr;
+    Measure* m2 = nullptr;
+    Measure* m3 = nullptr;
+    track_idx_t shared1 = muse::nidx;
+    track_idx_t shared1Voice2 = muse::nidx;
+    Fraction fl3FirstNoteTick;
+};
+
+static NonUnisonFlutes setUpNonUnisonFlutes(MasterScore* score)
+{
+    // firstNoteLabelAfterStaleRestate.mscx: Flutes 1 and 2 in unison from bar 1, Flute 3 resting until beat 3 of bar 3,
+    // and a system break after bar 2. Flutes 1 and 2 share voice 1 of the first shared stave, and Flute 3 takes voice 2
+    toggleStaveSharing(score, true);
+
+    SharedPart* sharedPart = nullptr;
+    std::vector<Part*> originParts;
+    collectSharedAndOriginParts(score, &sharedPart, originParts);
+    if (!checkSharedPartExist(sharedPart, originParts) || originParts.size() != 3) {
+        return {};
+    }
+
+    NonUnisonFlutes fl;
+    fl.m1 = score->crMeasure(0);
+    fl.m2 = score->crMeasure(1);
+    fl.m3 = score->crMeasure(2);
+    fl.shared1 = staff2track(sharedPart->staff(0)->idx());
+    fl.shared1Voice2 = staff2track(sharedPart->staff(0)->idx(), 1);
+    if (!fl.m1 || !fl.m2 || !fl.m3) {
+        return {};
+    }
+
+    const track_idx_t origin1 = staff2track(originParts.at(0)->staff(0)->idx());
+    const track_idx_t origin2 = staff2track(originParts.at(1)->staff(0)->idx());
+    const track_idx_t origin3 = staff2track(originParts.at(2)->staff(0)->idx());
+    setUserTrackMap(score, sharedPart, fl.m1, { { origin1, fl.shared1 }, { origin2, fl.shared1 }, { origin3, fl.shared1Voice2 } });
+
+    fl.fl3FirstNoteTick = fl.m3->tick() + Fraction(2, 4);
+    return fl;
+}
+
+static void removeSystemBreakAfter(MasterScore* score, Measure* m)
+{
+    score->startCmd(muse::TranslatableString::untranslatable("Remove system break"));
+    m->undoSetLineBreak(false);
+    // Only endCmd's partial relayout: a further full layout would rebuild the labels and hide a lost label
+    score->endCmd();
+}
+
+TEST_F(Engraving_StaveSharingTests, testFirstNoteLabelKeptWhenRestateBecomesStale)
+{
+    // [GIVEN] Flutes 1 and 2 in unison from bar 1, with Flute 3 resting until beat 3 of bar 3,
+    // non-unison labels placed on the first note, and a system break after bar 2
+    MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + u"firstNoteLabelAfterStaleRestate.mscx");
+    ASSERT_TRUE(score);
+    ASSERT_TRUE(score->style().styleB(Sid::placeNonUnisonLabelOnFirstNote));
+    const NonUnisonFlutes fl = setUpNonUnisonFlutes(score);
+    ASSERT_TRUE(fl.m3);
+    Measure* m1 = fl.m1;
+    Measure* m2 = fl.m2;
+    Measure* m3 = fl.m3;
+    const track_idx_t shared1 = fl.shared1;
+    const track_idx_t shared1Voice2 = fl.shared1Voice2;
+    const Fraction fl3FirstNoteTick = fl.fl3FirstNoteTick;
+    ASSERT_TRUE(m3->isFirstInSystem());
+
+    // [THEN] Bar 3 restates the unison, and Flute 3's first note gets a restated non-unison label
+    ASSERT_EQ(staveSharingLabelTexts(m3, shared1).size(), 1);
+    const std::vector<String> restatedTexts = staveSharingLabelTexts(m3, fl3FirstNoteTick, shared1Voice2);
+    ASSERT_EQ(restatedTexts.size(), 1);
+    const String restatedText = restatedTexts.front();
+    ASSERT_TRUE(restatedText.startsWith(u'(') && restatedText.endsWith(u')')) << restatedText.toStdString();
+
+    // [WHEN] The system break is removed, so bar 3 is mid-system
+    removeSystemBreakAfter(score, m2);
+
+    ASSERT_EQ(m1->system(), m3->system());
+
+    // [THEN] The unison is no longer restated at bar 3
+    EXPECT_TRUE(staveSharingLabelTexts(m3, shared1).empty());
+
+    // [THEN] Flute 3's first note since the unison started in bar 1 keeps its label, without brackets
+    const String plainText = restatedText.mid(1, restatedText.size() - 2);
+    EXPECT_EQ(staveSharingLabelTexts(m3, fl3FirstNoteTick, shared1Voice2), (std::vector<String> { plainText }));
+
+    EXPECT_TRUE(score->sanityCheck());
+    delete score;
+}
+
+TEST_F(Engraving_StaveSharingTests, testNonUnisonLabelOnRestRemovedWhenRestateBecomesStale)
+{
+    // [GIVEN] The flutes, with non-unison labels at the unison tick, and bar 3 starting a system
+    MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + u"firstNoteLabelAfterStaleRestate.mscx");
+    ASSERT_TRUE(score);
+    score->style().set(Sid::placeNonUnisonLabelOnFirstNote, false);
+    const NonUnisonFlutes fl = setUpNonUnisonFlutes(score);
+    ASSERT_TRUE(fl.m3);
+    ASSERT_TRUE(fl.m3->isFirstInSystem());
+
+    // [THEN] Flute 3's rest at bar 3 has a restated non-unison label, and its first note has none
+    const std::vector<String> restatedTexts = staveSharingLabelTexts(fl.m3, fl.shared1Voice2);
+    ASSERT_EQ(restatedTexts.size(), 1);
+    EXPECT_TRUE(restatedTexts.front().startsWith(u'(')) << restatedTexts.front().toStdString();
+    EXPECT_TRUE(staveSharingLabelTexts(fl.m3, fl.fl3FirstNoteTick, fl.shared1Voice2).empty());
+
+    // [WHEN] The system break is removed, so bar 3 is mid-system
+    removeSystemBreakAfter(score, fl.m2);
+    ASSERT_EQ(fl.m1->system(), fl.m3->system());
+
+    // [THEN] Neither the unison nor Flute 3's voice is labelled in bar 3
+    EXPECT_TRUE(staveSharingLabelTexts(fl.m3, fl.shared1).empty());
+    EXPECT_TRUE(staveSharingLabelTexts(fl.m3, fl.shared1Voice2).empty());
+    EXPECT_TRUE(staveSharingLabelTexts(fl.m3, fl.fl3FirstNoteTick, fl.shared1Voice2).empty());
+
+    EXPECT_TRUE(score->sanityCheck());
+    delete score;
+}
+
+TEST_F(Engraving_StaveSharingTests, testFirstNoteLabelInLaterSystem)
+{
+    // [GIVEN] The flutes, with non-unison labels on the first note and no unison restates,
+    // so the only unison label is in bar 1 and Flute 3's first note is on the next system
+    MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + u"firstNoteLabelAfterStaleRestate.mscx");
+    ASSERT_TRUE(score);
+    score->style().set(Sid::unisonLabelRestateOnNewSystem, AutoOnOff::OFF);
+    const NonUnisonFlutes fl = setUpNonUnisonFlutes(score);
+    ASSERT_TRUE(fl.m3);
+    ASSERT_NE(fl.m1->system(), fl.m3->system());
+
+    // [THEN] Bar 3 has no unison label, and Flute 3's first note is labelled, without brackets
+    EXPECT_TRUE(staveSharingLabelTexts(fl.m3, fl.shared1).empty());
+    const std::vector<StaveSharingLabel*> labels = staveSharingLabels(fl.m3, fl.fl3FirstNoteTick, fl.shared1Voice2);
+    ASSERT_EQ(labels.size(), 1);
+    EXPECT_FALSE(labels.front()->xmlText().contains(score->style().styleSt(Sid::textForUnisonLabel)));
+    EXPECT_FALSE(labels.front()->xmlText().startsWith(u'(')) << labels.front()->xmlText().toStdString();
+
+    EXPECT_TRUE(score->sanityCheck());
+    delete score;
+}
+
+TEST_F(Engraving_StaveSharingTests, testNonUnisonLabelsRemovedWhenStyleTurnedOff)
+{
+    // [GIVEN] The flutes, with a non-unison label on Flute 3's first note
+    MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + u"firstNoteLabelAfterStaleRestate.mscx");
+    ASSERT_TRUE(score);
+    const NonUnisonFlutes fl = setUpNonUnisonFlutes(score);
+    ASSERT_TRUE(fl.m3);
+    ASSERT_EQ(staveSharingLabels(fl.m3, fl.fl3FirstNoteTick, fl.shared1Voice2).size(), 1);
+
+    // [WHEN] Non-unison labels are turned off
+    score->style().set(Sid::makeNonUnisonLabel, false);
+    score->doLayout();
+
+    // [THEN] Flute 3's voice, which is never in unison, has no labels left, and the unison labels stay
+    for (const Measure* m = score->firstMeasure(); m; m = m->nextMeasure()) {
+        for (const Segment* seg = m->first(SegmentType::ChordRest); seg; seg = seg->next(SegmentType::ChordRest)) {
+            EXPECT_TRUE(staveSharingLabelTexts(m, seg->tick(), fl.shared1Voice2).empty())
+                << "label at tick " << seg->tick().toString().toStdString();
+        }
+    }
+    EXPECT_EQ(staveSharingLabelTexts(fl.m1, fl.shared1).size(), 1);
+
+    EXPECT_TRUE(score->sanityCheck());
+    delete score;
+}
+
+TEST_F(Engraving_StaveSharingTests, testNoFirstNoteLabelAfterUnisonEnds)
+{
+    // [GIVEN] Flutes 1 and 2 in unison in bar 1, then playing different notes, with Flute 3 resting until beat 3 of bar 3,
+    // and non-unison labels placed on the first note
+    MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + u"nonUnisonLabelAfterUnisonEnds.mscx");
+    ASSERT_TRUE(score);
+    ASSERT_TRUE(score->style().styleB(Sid::placeNonUnisonLabelOnFirstNote));
+    toggleStaveSharing(score, true);
+
+    SharedPart* sharedPart = nullptr;
+    std::vector<Part*> originParts;
+    collectSharedAndOriginParts(score, &sharedPart, originParts);
+    ASSERT_TRUE(checkSharedPartExist(sharedPart, originParts));
+    ASSERT_EQ(originParts.size(), 3);
+
+    const track_idx_t origin1 = staff2track(originParts.at(0)->staff(0)->idx());
+    const track_idx_t origin2 = staff2track(originParts.at(1)->staff(0)->idx());
+    const track_idx_t origin3 = staff2track(originParts.at(2)->staff(0)->idx());
+    const track_idx_t shared1 = staff2track(sharedPart->staff(0)->idx());
+    const track_idx_t shared1Voice2 = staff2track(sharedPart->staff(0)->idx(), 1);
+
+    Measure* m1 = score->crMeasure(0);
+    Measure* m3 = score->crMeasure(2);
+    ASSERT_TRUE(m1 && m3);
+
+    // [WHEN] Flutes 1 and 2 share voice 1 of the first shared stave, and Flute 3 takes voice 2
+    setUserTrackMap(score, sharedPart, m1, { { origin1, shared1 }, { origin2, shared1 }, { origin3, shared1Voice2 } });
+
+    std::optional<StaveSharingState> state = sharedPart->exactStaveSharingStateAtTick(m1->tick());
+    ASSERT_TRUE(state && state->userTrackMap() && state->isUserMapValid());
+    const Chord* splitChord = chordInMeasure(score->crMeasure(1), shared1);
+    ASSERT_TRUE(splitChord);
+    ASSERT_EQ(splitChord->notes().size(), 2);
+
+    // [THEN] The unison in bar 1 is labelled, but Flute 3's first note comes after it ended, so has no label
+    EXPECT_EQ(staveSharingLabelTexts(m1, shared1).size(), 1);
+    EXPECT_TRUE(staveSharingLabelTexts(m3, m3->tick() + Fraction(2, 4), shared1Voice2).empty());
+
+    EXPECT_TRUE(score->sanityCheck());
+    delete score;
+}
+
+TEST_F(Engraving_StaveSharingTests, testUnisonChordGetsNoNonUnisonLabel)
+{
+    // [GIVEN] Flutes 1 and 2 playing the same two-note chords, and flutes 3 and 4 the same single notes
+    MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + u"nonUnisonLabelUnisonChordsInBothVoices.mscx");
+    ASSERT_TRUE(score);
+    toggleStaveSharing(score, true);
+
+    SharedPart* sharedPart = nullptr;
+    std::vector<Part*> originParts;
+    collectSharedAndOriginParts(score, &sharedPart, originParts);
+    ASSERT_TRUE(checkSharedPartExist(sharedPart, originParts));
+    ASSERT_EQ(originParts.size(), 4);
+
+    const track_idx_t origin1 = staff2track(originParts.at(0)->staff(0)->idx());
+    const track_idx_t origin2 = staff2track(originParts.at(1)->staff(0)->idx());
+    const track_idx_t origin3 = staff2track(originParts.at(2)->staff(0)->idx());
+    const track_idx_t origin4 = staff2track(originParts.at(3)->staff(0)->idx());
+    const track_idx_t shared1 = staff2track(sharedPart->staff(0)->idx());
+    const track_idx_t shared1Voice2 = staff2track(sharedPart->staff(0)->idx(), 1);
+
+    Measure* m1 = score->crMeasure(0);
+    ASSERT_TRUE(m1);
+
+    // [WHEN] Flutes 1 and 2 share voice 1 of the first shared stave, and flutes 3 and 4 share voice 2
+    setUserTrackMap(score, sharedPart, m1, { { origin1, shared1 }, { origin2, shared1 }, { origin3, shared1Voice2 },
+                        { origin4, shared1Voice2 } });
+    const Chord* chord = chordInMeasure(m1, shared1);
+    ASSERT_TRUE(chord);
+    ASSERT_EQ(chord->notes().size(), 2);
+
+    // [THEN] Each voice has only its own unison label, even though the other voice is a labelled unison
+    for (track_idx_t track : { shared1, shared1Voice2 }) {
+        const std::vector<StaveSharingLabel*> labels = staveSharingLabels(m1, m1->tick(), track);
+        ASSERT_EQ(labels.size(), 1) << "track " << track;
+        EXPECT_TRUE(labels.front()->xmlText().contains(score->style().styleSt(Sid::textForUnisonLabel)))
+            << "track " << track << ": " << labels.front()->xmlText().toStdString();
+    }
+
+    EXPECT_TRUE(score->sanityCheck());
+    delete score;
+}
+
+TEST_F(Engraving_StaveSharingTests, testVoice1LabelAboveWhenVoice2Used)
+{
+    // [GIVEN] The flutes, with stave sharing labels placed below the stave by style
+    MasterScore* score = ScoreRW::readScore(STAVE_SHARING_DIR + u"firstNoteLabelAfterStaleRestate.mscx");
+    ASSERT_TRUE(score);
+    score->style().set(Sid::staveSharingLabelPlacement, PlacementV::BELOW);
+
+    // [WHEN] Flutes 1 and 2 share voice 1 of the first shared stave, and Flute 3 takes voice 2
+    const NonUnisonFlutes fl = setUpNonUnisonFlutes(score);
+    ASSERT_TRUE(fl.m1);
+
+    // [THEN] The unison label in voice 1 is placed above, so it doesn't clash with voice 2
+    const std::vector<StaveSharingLabel*> labels = staveSharingLabels(fl.m1, fl.m1->tick(), fl.shared1);
+    ASSERT_EQ(labels.size(), 1);
+    EXPECT_EQ(labels.front()->placement(), PlacementV::ABOVE);
+
+    EXPECT_TRUE(score->sanityCheck());
     delete score;
 }

@@ -42,6 +42,8 @@ class StaveSharingPageModel : public AbstractStyleDialogModel
     Q_PROPERTY(StyleItem * sharedOnStaffNumeralsHyphenEnable READ sharedOnStaffNumeralsHyphenEnable CONSTANT)
     Q_PROPERTY(StyleItem * sharedOnStaffNumeralsHyphenThreshold READ sharedOnStaffNumeralsHyphenThreshold CONSTANT)
     Q_PROPERTY(StyleItem * unisonLabelRestateOnNewSystem READ unisonLabelRestateOnNewSystem CONSTANT)
+    Q_PROPERTY(StyleItem * makeNonUnisonLabel READ makeNonUnisonLabel CONSTANT)
+    Q_PROPERTY(StyleItem * placeNonUnisonLabelOnFirstNote READ placeNonUnisonLabelOnFirstNote CONSTANT)
     Q_PROPERTY(StyleItem * staveSharingInstrChangePlayerNum READ staveSharingInstrChangePlayerNum CONSTANT)
 
 public:
@@ -62,6 +64,8 @@ public:
     StyleItem* sharedOnStaffNumeralsHyphenEnable() const;
     StyleItem* sharedOnStaffNumeralsHyphenThreshold() const;
     StyleItem* unisonLabelRestateOnNewSystem() const;
+    StyleItem* makeNonUnisonLabel() const;
+    StyleItem* placeNonUnisonLabelOnFirstNote() const;
     StyleItem* staveSharingInstrChangePlayerNum() const;
 };
 }
