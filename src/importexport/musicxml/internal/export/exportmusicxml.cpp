@@ -3832,12 +3832,10 @@ static void writeBeam(XmlWriter& xml, ChordRest* const cr, Beam* const b)
         }
 
         const ChordRest* previousChord = nullptr;
-        size_t previousChordIdx = muse::nidx;
         for (size_t i = restIdx; i > 0;) {
             --i;
             if (elements[i]->isChord()) {
                 previousChord = elements[i];
-                previousChordIdx = i;
                 break;
             }
         }
@@ -3857,14 +3855,6 @@ static void writeBeam(XmlWriter& xml, ChordRest* const cr, Beam* const b)
         const ChordRest* previousRestNeighbor = restIdx > 0 ? elements[restIdx - 1] : nullptr;
         b->calcBeamBreaks(rest, previousRestNeighbor, level, isBroken16, isBroken32);
         if (!((isBroken16 && level < 1) || (isBroken32 && level < 2) || (!isBroken16 && !isBroken32))) {
-            return false;
-        }
-
-        bool previousChordBreak16 = false;
-        bool previousChordBreak32 = false;
-        b->calcBeamBreaks(previousChord, previousChordIdx > 0 ? elements[previousChordIdx - 1] : nullptr,
-                          level, previousChordBreak16, previousChordBreak32);
-        if (previousChordBreak16 || previousChordBreak32) {
             return false;
         }
 
