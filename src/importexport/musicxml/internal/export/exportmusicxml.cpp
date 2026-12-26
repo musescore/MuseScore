@@ -3825,15 +3825,19 @@ static void writeBeam(XmlWriter& xml, ChordRest* const cr, Beam* const b)
 
     const auto midRestContinuesLevel = [&elements, b](size_t restIdx, int level) {
         const ChordRest* rest = elements[restIdx];
-        if (!rest->isRest() || rest->beamMode() != BeamMode::MID || level < rest->beams()) {
+        const BeamMode restMode = rest->beamMode();
+        if (!rest->isRest() || (restMode != BeamMode::MID && restMode != BeamMode::BEGIN16 && restMode != BeamMode::BEGIN32)
+            || level < rest->beams()) {
             return false;
         }
 
         const ChordRest* previousChord = nullptr;
+        size_t previousChordIdx = muse::nidx;
         for (size_t i = restIdx; i > 0;) {
             --i;
             if (elements[i]->isChord()) {
                 previousChord = elements[i];
+                previousChordIdx = i;
                 break;
             }
         }
@@ -3852,7 +3856,22 @@ static void writeBeam(XmlWriter& xml, ChordRest* const cr, Beam* const b)
         bool isBroken32 = false;
         const ChordRest* previousRestNeighbor = restIdx > 0 ? elements[restIdx - 1] : nullptr;
         b->calcBeamBreaks(rest, previousRestNeighbor, level, isBroken16, isBroken32);
-        return (isBroken16 && level < 1) || (isBroken32 && level < 2) || (!isBroken16 && !isBroken32);
+        if (!((isBroken16 && level < 1) || (isBroken32 && level < 2) || (!isBroken16 && !isBroken32))) {
+            return false;
+        }
+
+        bool previousChordBreak16 = false;
+        bool previousChordBreak32 = false;
+        b->calcBeamBreaks(previousChord, previousChordIdx > 0 ? elements[previousChordIdx - 1] : nullptr,
+                          level, previousChordBreak16, previousChordBreak32);
+        if (previousChordBreak16 || previousChordBreak32) {
+            return false;
+        }
+
+        bool nextChordBreak16 = false;
+        bool nextChordBreak32 = false;
+        b->calcBeamBreaks(nextChord, rest, level, nextChordBreak16, nextChordBreak32);
+        return !nextChordBreak16 && !nextChordBreak32;
     };
 
     int blp = -1;   // beam level previous chord or rest
