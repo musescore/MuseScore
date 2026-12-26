@@ -3822,6 +3822,39 @@ static void writeBeam(XmlWriter& xml, ChordRest* const cr, Beam* const b)
         LOGD("writeBeam: cannot find ChordRest");
         return;
     }
+
+    const auto midRestContinuesLevel = [&elements, b](size_t restIdx, int level) {
+        const ChordRest* rest = elements[restIdx];
+        if (!rest->isRest() || rest->beamMode() != BeamMode::MID || level < rest->beams()) {
+            return false;
+        }
+
+        const ChordRest* previousChord = nullptr;
+        for (size_t i = restIdx; i > 0;) {
+            --i;
+            if (elements[i]->isChord()) {
+                previousChord = elements[i];
+                break;
+            }
+        }
+        const ChordRest* nextChord = nullptr;
+        for (size_t i = restIdx + 1; i < elements.size(); ++i) {
+            if (elements[i]->isChord()) {
+                nextChord = elements[i];
+                break;
+            }
+        }
+        if (!previousChord || !nextChord || level >= previousChord->beams() || level >= nextChord->beams()) {
+            return false;
+        }
+
+        bool isBroken16 = false;
+        bool isBroken32 = false;
+        const ChordRest* previousRestNeighbor = restIdx > 0 ? elements[restIdx - 1] : nullptr;
+        b->calcBeamBreaks(rest, previousRestNeighbor, level, isBroken16, isBroken32);
+        return (isBroken16 && level < 1) || (isBroken32 && level < 2) || (!isBroken16 && !isBroken32);
+    };
+
     int blp = -1;   // beam level previous chord or rest
     int blc = -1;   // beam level current chord or rest
     int bln = -1;   // beam level next chord or rest
@@ -3870,6 +3903,14 @@ static void writeBeam(XmlWriter& xml, ChordRest* const cr, Beam* const b)
         bool directionNextBreak32 = false;
         if (nextCr) {
             b->calcBeamBreaks(nextCr, cr, i - 1, directionNextBreak16, directionNextBreak32);
+        }
+        if (idx > 0 && elements[idx - 1]->isRest()
+            && midRestContinuesLevel(idx - 1, i - 1)) {
+            connectedToPrevious = true;
+        }
+        if (idx + 1 < elements.size() && elements[idx + 1]->isRest()
+            && midRestContinuesLevel(idx + 1, i - 1)) {
+            connectedToNext = true;
         }
         if ((bmc == BeamMode::BEGIN16 && i > 1) || (bmc == BeamMode::BEGIN32 && i > 2)) {
             connectedToPrevious = false;
