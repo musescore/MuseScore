@@ -763,6 +763,10 @@ TEST_F(Engraving_NoteTests, jianpuOctave)
     EXPECT_EQ(pitch2JianpuOctave(57, Tpc::TPC_C_BBB, Tpc::TPC_C_BBB, KeyMode::MAJOR), -1);
     EXPECT_EQ(pitch2JianpuOctave(69, Tpc::TPC_C_BBB, Tpc::TPC_C_BBB, KeyMode::MAJOR), 0);
     EXPECT_EQ(pitch2JianpuOctave(60, Tpc::TPC_B_S, Tpc::TPC_B_S, KeyMode::MAJOR), 0);
+
+    // B♯ at pitch 0 is written in the octave below C at pitch 0, so it needs one more low dot.
+    EXPECT_EQ(pitch2JianpuOctave(0, Tpc::TPC_C, Key::C, KeyMode::MAJOR), -5);
+    EXPECT_EQ(pitch2JianpuOctave(0, Tpc::TPC_B_S, Key::C, KeyMode::MAJOR), -6);
 }
 
 TEST_F(Engraving_NoteTests, jianpuModeMapping)
