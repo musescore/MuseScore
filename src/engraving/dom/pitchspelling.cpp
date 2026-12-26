@@ -431,6 +431,21 @@ int pitch2tpc(int pitch, Key key, Prefer prefer)
     return (pitch * 7 + 26 - (int(prefer) + int(key))) % 12 + (int(prefer) + int(key));
 }
 
+// Integer division rounded down (C++ "/" truncates toward zero), e.g. floorDiv(-1, 7) == -1.
+static int floorDiv(int value, int divisor)
+{
+    assert(divisor != 0);
+    if (divisor == 0) {
+        return 0;
+    }
+
+    int quotient = value / divisor;
+    if (value % divisor != 0 && (value < 0) != (divisor < 0)) {
+        --quotient;
+    }
+    return quotient;
+}
+
 //---------------------------------------------------------
 //   pitch2absStepByKey
 //    absolute step (C0 = 0, D0 = 1, ... C1 = 7, D2 = 8, ...) for a pitch/tpc according to key
@@ -446,7 +461,7 @@ int pitch2absStepByKey(int pitch, int tpc, Key key, int& alter)
     tpc = clampEnharmonic(tpc);
     key = clampKey(key);
 
-    int octave = (pitch - int(tpc2alter(tpc))) / PITCH_DELTA_OCTAVE;
+    int octave = floorDiv(pitch - int(tpc2alter(tpc)), PITCH_DELTA_OCTAVE);
     int step = tpc2step(tpc);
     alter = tpc2alterByKey(tpc, key);
     return octave * STEP_DELTA_OCTAVE + step;
@@ -480,21 +495,6 @@ static int jianpuTonicTpcOffset(KeyMode mode)
 int jianpuTonicTpc(Key relativeMajorKey, KeyMode mode)
 {
     return clampEnharmonic(key2Tpc(relativeMajorKey) + jianpuTonicTpcOffset(mode));
-}
-
-// Integer division rounded down (C++ "/" truncates toward zero), e.g. floorDiv(-1, 7) == -1.
-static int floorDiv(int value, int divisor)
-{
-    assert(divisor != 0);
-    if (divisor == 0) {
-        return 0;
-    }
-
-    int quotient = value / divisor;
-    if (value % divisor != 0 && (value < 0) != (divisor < 0)) {
-        --quotient;
-    }
-    return quotient;
 }
 
 void tpc2Jianpu(int tpc, int tonicTpc, KeyMode mode, String& accName, String& stepName)
