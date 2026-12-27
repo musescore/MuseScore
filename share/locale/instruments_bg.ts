@@ -14715,7 +14715,7 @@
         <source>Percussion</source>
         <comment>percussion-synthesizer longName</comment>
         <extracomment>longName for General MIDI Percussion; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
-        <translation>Ключ за ударни инструменти (Неутрален ключ)</translation>
+        <translation>Ударни инструменти</translation>
     </message>
     <message>
         <location filename="../instruments/instrumentsxml.h" line="4756"/>
@@ -14743,7 +14743,7 @@
         <source>Percussion</source>
         <comment>percussion longName</comment>
         <extracomment>longName for Mixed Percussion; Please see https://github.com/musescore/MuseScore/wiki/Translating-instrument-names</extracomment>
-        <translation>Ключ за ударни инструменти (Неутрален ключ)</translation>
+        <translation>Ударни инструменти</translation>
     </message>
     <message>
         <location filename="../instruments/instrumentsxml.h" line="4765"/>
