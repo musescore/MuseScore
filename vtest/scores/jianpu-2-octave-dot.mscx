@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<museScore version="5.00">
-  <programVersion>5.0.0</programVersion>
+<museScore version="4.80">
+  <programVersion>4.8.0</programVersion>
   <programRevision></programRevision>
   <Score>
     <Division>480</Division>
@@ -10,8 +10,8 @@
     <showMargins>0</showMargins>
     <open>1</open>
     <Style>
-      <pageWidth>3.14961</pageWidth>
-      <pageHeight>1.57795</pageHeight>
+      <pageWidth>3.15</pageWidth>
+      <pageHeight>2.03</pageHeight>
       <pagePrintableWidth>2.99213</pagePrintableWidth>
       <pageEvenLeftMargin>0.0787402</pageEvenLeftMargin>
       <pageOddLeftMargin>0.0787402</pageOddLeftMargin>
