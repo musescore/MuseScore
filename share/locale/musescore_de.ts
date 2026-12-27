@@ -6903,7 +6903,7 @@ niemals linksbündig ausrichten</translation>
     <message>
         <location filename="../../src/notationscene/internal/notationuiactions.cpp" line="719"/>
         <source>Insert one measure at end of score</source>
-        <translation>Einen Takt am Ende der Partitur anhängen</translation>
+        <translation>Einen Takt am Ende der Partitur anfügen</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/internal/notationuiactions.cpp" line="700"/>
@@ -6923,17 +6923,17 @@ niemals linksbündig ausrichten</translation>
     <message>
         <location filename="../../src/notationscene/internal/notationuiactions.cpp" line="718"/>
         <source>Insert &amp;one measure at end of score</source>
-        <translation>Einen Takt am Ende der &amp;Partitur anhängen</translation>
+        <translation>Einen Takt am Ende der &amp;Partitur anfügen</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/internal/notationuiactions.cpp" line="724"/>
         <source>Insert at &amp;end of score…</source>
-        <translation>Am &amp;Ende der Partitur anhängen…</translation>
+        <translation>Am &amp;Ende der Partitur anfügen…</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/internal/notationuiactions.cpp" line="725"/>
         <source>Insert measures at end of score</source>
-        <translation>Takte am Ende der Partitur anhängen</translation>
+        <translation>Takte am Ende der Partitur anfügen</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/internal/notationuiactions.cpp" line="730"/>
@@ -6983,7 +6983,7 @@ niemals linksbündig ausrichten</translation>
     <message>
         <location filename="../../src/notationscene/internal/notationuiactions.cpp" line="759"/>
         <source>Insert horizontal frame at end of score</source>
-        <translation>Waagerechten Rahmen am Ende der Partitur anhängen</translation>
+        <translation>Waagerechten Rahmen am Ende der Partitur anfügen</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/internal/notationuiactions.cpp" line="765"/>
@@ -6993,7 +6993,7 @@ niemals linksbündig ausrichten</translation>
     <message>
         <location filename="../../src/notationscene/internal/notationuiactions.cpp" line="766"/>
         <source>Insert vertical frame at end of score</source>
-        <translation>Senkrechten Rahmen am Ende der Partitur anhängen</translation>
+        <translation>Senkrechten Rahmen am Ende der Partitur anfügen</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/internal/notationuiactions.cpp" line="772"/>
@@ -7003,7 +7003,7 @@ niemals linksbündig ausrichten</translation>
     <message>
         <location filename="../../src/notationscene/internal/notationuiactions.cpp" line="773"/>
         <source>Insert text frame at end of score</source>
-        <translation>Textrahmen am Ende der Partitur anhängen</translation>
+        <translation>Textrahmen am Ende der Partitur anfügen</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/internal/notationuiactions.cpp" line="779"/>
@@ -7013,7 +7013,7 @@ niemals linksbündig ausrichten</translation>
     <message>
         <location filename="../../src/notationscene/internal/notationuiactions.cpp" line="780"/>
         <source>Insert fretboard diagram legend at end of score</source>
-        <translation>Griffbrettdiagrammlegende am Ende der Partitur anhängen</translation>
+        <translation>Griffbrettdiagrammlegende am Ende der Partitur anfügen</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/internal/notationuiactions.cpp" line="786"/>
@@ -28074,7 +28074,7 @@ Wenn das Problem weiterhin besteht, den Schritten zu den Fehlerbehebungen im Lin
     <message>
         <location filename="../../src/appshell/qml/MuseScore/AppShell/appmenumodel.cpp" line="701"/>
         <source>Insert &amp;one measure at end of score</source>
-        <translation>Einen Takt am Ende der &amp;Partitur anhängen</translation>
+        <translation>Einen Takt am Ende der &amp;Partitur anfügen</translation>
     </message>
     <message>
         <location filename="../../src/appshell/qml/MuseScore/AppShell/appmenumodel.cpp" line="706"/>
@@ -28086,13 +28086,13 @@ Wenn das Problem weiterhin besteht, den Schritten zu den Fehlerbehebungen im Lin
         <location filename="../../src/appshell/qml/MuseScore/AppShell/appmenumodel.cpp" line="707"/>
         <location filename="../../src/web/appshell/view/appmenumodel.cpp" line="371"/>
         <source>Insert at &amp;end of score…</source>
-        <translation>Am &amp;Ende der Partitur anhängen…</translation>
+        <translation>Am &amp;Ende der Partitur anfügen…</translation>
     </message>
     <message>
         <location filename="../../src/appshell/qml/MuseScore/AppShell/appmenumodel.cpp" line="721"/>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/noteinputbarmodel.cpp" line="685"/>
         <source>Insert at end of score</source>
-        <translation>Am Ende der Partitur anhängen</translation>
+        <translation>Am Ende der Partitur anfügen</translation>
     </message>
     <message>
         <location filename="../../src/appshell/qml/MuseScore/AppShell/notationstatusbarmodel.cpp" line="168"/>

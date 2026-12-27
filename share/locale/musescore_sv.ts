@@ -4,17 +4,17 @@
     <message>
         <location filename="../../src/notationscene/widgets/align_select.ui" line="64"/>
         <source>Left-align text within its bounding box</source>
-        <translation>Vänsterjustera text inuti dess ruta</translation>
+        <translation>Vänsterjustera texten i dess ruta</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/align_select.ui" line="89"/>
         <source>Horizontally center text within its bounding box</source>
-        <translation>Centrera horisontellt text inuti dess ruta</translation>
+        <translation>Centrera texten horisontellt i dess ruta</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/align_select.ui" line="114"/>
         <source>Right-align text within its bounding box</source>
-        <translation>Högerjustera text inuti dess ruta</translation>
+        <translation>Högerjustera texten i dess ruta</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/align_select.ui" line="139"/>
@@ -29,7 +29,7 @@
     <message>
         <location filename="../../src/notationscene/widgets/align_select.ui" line="189"/>
         <source>Horizontally center text box to reference point</source>
-        <translation>Centrera horisontellt textruta mot referenspunkt</translation>
+        <translation>Centrera textrutan horisontellt mot referenspunkten</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/align_select.ui" line="214"/>
@@ -1196,7 +1196,7 @@
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="172"/>
         <source>Bends &amp; dives</source>
-        <translation>Bends &amp; dives</translation>
+        <translation>Tonhöjdsböjningar och dykningar</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="177"/>
@@ -5532,7 +5532,7 @@ som följs av streck</translation>
         <location filename="../../src/appshell/internal/applicationuiactions.cpp" line="158"/>
         <location filename="../../src/web/appshell/internal/applicationuiactions.cpp" line="93"/>
         <source>Show/hide undo history</source>
-        <translation>Via/dölj ångrahistorik</translation>
+        <translation>Visa/dölj ångrahistorik</translation>
     </message>
     <message>
         <location filename="../../src/appshell/internal/applicationuiactions.cpp" line="166"/>
@@ -5809,17 +5809,17 @@ som följs av streck</translation>
     <message>
         <location filename="../../src/framework/diagnostics/internal/diagnosticsactions.cpp" line="79"/>
         <source>Show engraving elements</source>
-        <translation>Visa tryckelement</translation>
+        <translation>Visa notsättningselement</translation>
     </message>
     <message>
         <location filename="../../src/framework/diagnostics/internal/diagnosticsactions.cpp" line="84"/>
         <source>Show engraving &amp;undo stack</source>
-        <translation>Visa &amp;ångrastack för tryck</translation>
+        <translation>Visa ångringshistorik för notsättningen</translation>
     </message>
     <message>
         <location filename="../../src/framework/diagnostics/internal/diagnosticsactions.cpp" line="85"/>
         <source>Show engraving undo stack</source>
-        <translation>Visa ångrastack för tryck</translation>
+        <translation>Visa ångringshistorik för notsättningen</translation>
     </message>
     <message>
         <location filename="../../src/framework/diagnostics/internal/diagnosticsactions.cpp" line="90"/>
@@ -6888,7 +6888,7 @@ som följs av streck</translation>
     <message>
         <location filename="../../src/notationscene/internal/notationuiactions.cpp" line="701"/>
         <source>Insert measures before selection</source>
-        <translation>Infoga takter för markering</translation>
+        <translation>Infoga takter före markeringen</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/internal/notationuiactions.cpp" line="707"/>
@@ -7724,7 +7724,7 @@ som följs av streck</translation>
     <message>
         <location filename="../../src/notationscene/internal/notationuiactions.cpp" line="1465"/>
         <source>Enter tuplet: other</source>
-        <translation>Mata in N-ol: annan</translation>
+        <translation>Mata in n-ol: annan</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/internal/notationuiactions.cpp" line="1470"/>
@@ -9592,7 +9592,7 @@ som följs av streck</translation>
     <message>
         <location filename="../../src/project/internal/projectuiactions.cpp" line="38"/>
         <source>Open</source>
-        <translation>Öppen</translation>
+        <translation>Öppna</translation>
     </message>
     <message>
         <location filename="../../src/project/internal/projectuiactions.cpp" line="44"/>
@@ -10568,7 +10568,7 @@ Publicerad under &lt;a href=&quot;%1&quot;&gt;GNU General Public License version
     <message>
         <location filename="../../src/framework/audio/main/platform/general/generalsoundfontcontroller.cpp" line="52"/>
         <source>Do you want to add SoundFont %1?</source>
-        <translation>Vill du lägga till SOundFont %1?</translation>
+        <translation>Vill du lägga till SoundFont %1?</translation>
     </message>
     <message>
         <location filename="../../src/framework/audio/main/platform/general/generalsoundfontcontroller.cpp" line="72"/>
@@ -13915,7 +13915,7 @@ Band %1 på strängar %2</translation>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.cpp" line="779"/>
         <source>Long</source>
-        <translation>Long</translation>
+        <translation>Lång</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.cpp" line="780"/>
@@ -15989,7 +15989,7 @@ Band %1 på strängar %2</translation>
     <message>
         <location filename="../../src/engraving/types/typesconv.cpp" line="1119"/>
         <source>Pitch names</source>
-        <translation>Klingande namn</translation>
+        <translation>Tonnamn</translation>
     </message>
     <message>
         <location filename="../../src/engraving/types/typesconv.cpp" line="1120"/>
@@ -16483,7 +16483,7 @@ Band %1 på strängar %2</translation>
     <message>
         <location filename="../../src/engraving/dom/property.cpp" line="116"/>
         <source>number type</source>
-        <translation>nummertp</translation>
+        <translation>nummertyp</translation>
     </message>
     <message>
         <location filename="../../src/engraving/dom/property.cpp" line="117"/>
@@ -17048,7 +17048,7 @@ Band %1 på strängar %2</translation>
     <message>
         <location filename="../../src/engraving/dom/property.cpp" line="250"/>
         <source>visibility of multimeasure rest number</source>
-        <translation>synlighet av flertaktspaussiffra</translation>
+        <translation>synlighet för flertaktspaussiffra</translation>
     </message>
     <message>
         <location filename="../../src/engraving/dom/property.cpp" line="252"/>
@@ -23503,7 +23503,7 @@ upptakt</translation>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/general/playback/internal/ArpeggioExpandableBlank.qml" line="44"/>
         <source>Spread delay</source>
-        <translation>Brytningstid</translation>
+        <translation>Spridningsfördröjning</translation>
     </message>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/general/playback/internal/BreathExpandableBlank.qml" line="53"/>
@@ -25991,7 +25991,7 @@ upptakt</translation>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/notation/lines/textlinesettingsmodel.cpp" line="447"/>
         <source>Line arrow</source>
         <comment>hook type</comment>
-        <translation>Linje pil</translation>
+        <translation>Linje med pil</translation>
     </message>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/notation/lines/ottavasettingsmodel.cpp" line="86"/>
@@ -26595,7 +26595,7 @@ upptakt</translation>
     <message>
         <location filename="../../src/instrumentsscene/qml/MuseScore/InstrumentsScene/internal/LayoutPanelAddButton.qml" line="41"/>
         <source>Add instruments or system markings</source>
-        <translation>Lägg till instrument- eller systemmarkeringar</translation>
+        <translation>Lägg till instrument eller systemmarkeringar</translation>
     </message>
     <message>
         <location filename="../../src/instrumentsscene/qml/MuseScore/InstrumentsScene/internal/LayoutPanelAddButton.qml" line="48"/>
@@ -26605,7 +26605,7 @@ upptakt</translation>
     <message>
         <location filename="../../src/instrumentsscene/qml/MuseScore/InstrumentsScene/internal/LayoutPanelAddButton.qml" line="50"/>
         <source>System markings (tempo, rehearsal marks, etc.)</source>
-        <translation>Systemmarkeringar (tempo, repetitionsbokstäver, osv.)</translation>
+        <translation>Systemmarkeringar (tempo, repetitionsmärken osv.)</translation>
     </message>
     <message>
         <location filename="../../src/instrumentsscene/qml/MuseScore/InstrumentsScene/internal/LayoutPanelItemDelegate.qml" line="247"/>
@@ -27607,7 +27607,7 @@ Om problemet kvarstår, följ stegen på felsäkningslänken nedanför.</transla
     <message>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/styledialog/BeamsPage.qml" line="152"/>
         <source>Draw inner stems to nearest beam (“French” style)</source>
-        <translation>Rita inre skaft till närmaste balk (Fransk stil)</translation>
+        <translation>Rita inre skaft till närmaste balk (fransk stil)</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/styledialog/BendsPage.qml" line="263"/>
@@ -27887,7 +27887,7 @@ Om problemet kvarstår, följ stegen på felsäkningslänken nedanför.</transla
     <message>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/styledialog/GlissandoSection.qml" line="83"/>
         <source>Edit glissando text style</source>
-        <translation>Redigera glissando-textstil</translation>
+        <translation>Redigera textstil för glissando</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/styledialog/LineStyleSection.qml" line="47"/>
@@ -28347,7 +28347,7 @@ Om problemet kvarstår, följ stegen på felsäkningslänken nedanför.</transla
     <message>
         <location filename="../../src/notation/internal/mscoreerrorscontroller.cpp" line="175"/>
         <source>Make a list selection of notes or rests on the same beat or any range selection and retry.</source>
-        <translation>Gör en listmarkering av noter eller pauser på samma taktslag eller valfri intervallmarkering och försök igen.</translation>
+        <translation>Gör en listmarkering av noter eller pauser på samma taktslag eller en valfri intervallmarkering och försök igen.</translation>
     </message>
     <message>
         <location filename="../../src/notation/internal/mscoreerrorscontroller.cpp" line="178"/>
@@ -28367,7 +28367,7 @@ Om problemet kvarstår, följ stegen på felsäkningslänken nedanför.</transla
     <message>
         <location filename="../../src/notation/internal/mscoreerrorscontroller.cpp" line="184"/>
         <source>Cannot explode or implode between different local time signatures</source>
-        <translation>Kan inte explodera eller implodera mellan olika lokala taktarter</translation>
+        <translation>Kan inte dela eller sammanfoga vid olika lokala taktarter</translation>
     </message>
     <message>
         <location filename="../../src/notation/internal/notationaccessibility.cpp" line="123"/>
@@ -28397,7 +28397,7 @@ Om problemet kvarstår, följ stegen på felsäkningslänken nedanför.</transla
     <message>
         <location filename="../../src/notation/internal/notationinteraction.cpp" line="2253"/>
         <source>Sorry, instrument change on the web is not supported at this time.</source>
-        <translation>Tyvärr, att ändra instrument via internet stöds inte för närvarande.</translation>
+        <translation>Det går för närvarande inte att byta instrument i webbversionen.</translation>
     </message>
     <message>
         <location filename="../../src/notation/internal/notationinteraction.cpp" line="4571"/>
@@ -28675,7 +28675,7 @@ Om problemet kvarstår, följ stegen på felsäkningslänken nedanför.</transla
     <message>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/notationcontextmenumodel.cpp" line="217"/>
         <source>Add c&amp;hord symbol</source>
-        <translation>Lägg till ac%kordsymbol</translation>
+        <translation>Lägg till ac&amp;kordsymbol</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/notationcontextmenumodel.cpp" line="233"/>
@@ -29327,7 +29327,7 @@ Om problemet kvarstår, följ stegen på felsäkningslänken nedanför.</transla
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/styledialog/BendsPage.qml" line="58"/>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/styledialog/BendsPage.qml" line="171"/>
         <source>Standard staff</source>
-        <translation>Standardsystem</translation>
+        <translation>Standardnotrad</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/styledialog/BendsPage.qml" line="61"/>
@@ -29396,7 +29396,7 @@ Om problemet kvarstår, följ stegen på felsäkningslänken nedanför.</transla
     <message>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/styledialog/BendsPage.qml" line="296"/>
         <source>Use cue sized fret numbers</source>
-        <translation>Använd bandnummer i sticknotsstorlek</translation>
+        <translation>Använd små bandnummer för prydnadsnoter</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/styledialog/BendsPage.qml" line="307"/>
@@ -29509,7 +29509,7 @@ Om problemet kvarstår, följ stegen på felsäkningslänken nedanför.</transla
     <message>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/styledialog/ChordSymbolsPage.qml" line="625"/>
         <source>Vertically align chord symbols and fretboard diagrams on the same system</source>
-        <translation>Justera vertikalt ackordsymboler och greppbrädediagram i samma notsystem</translation>
+        <translation>Justera ackordsymboler och greppbrädediagram vertikalt i samma notsystem</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/styledialog/ChordSymbolsPage.qml" line="667"/>
@@ -29955,7 +29955,7 @@ Om problemet kvarstår, följ stegen på felsäkningslänken nedanför.</transla
     <message>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/styledialog/ClefKeyTimeSigPage.qml" line="183"/>
         <source>Set where time signatures appear using the Layout panel.</source>
-        <translation>Ange var taktarter visas med Layout-panelen.</translation>
+        <translation>Ange var taktarter visas i layoutpanelen.</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/styledialog/ClefKeyTimeSigPage.qml" line="201"/>
@@ -30085,7 +30085,7 @@ Om problemet kvarstår, följ stegen på felsäkningslänken nedanför.</transla
     <message>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/styledialog/ClefKeyTimeSigPage.qml" line="667"/>
         <source>Allow changes between end-start repeats</source>
-        <translation>Tillåt ändringar mellan slut-till-början-repriser</translation>
+        <translation>Tillåt ändringar mellan slut- och börjanrepriser</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/styledialog/ClefKeyTimeSigPage.qml" line="693"/>
@@ -30258,7 +30258,7 @@ Om problemet kvarstår, följ stegen på felsäkningslänken nedanför.</transla
     <message>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/styledialog/MeasureNumbersPage.qml" line="328"/>
         <source>Show measure number ranges</source>
-        <translation>Visa taktnummeromfattning</translation>
+        <translation>Visa intervall för taktsiffror</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/styledialog/MeasureNumbersPage.qml" line="374"/>
@@ -30449,7 +30449,7 @@ Om problemet kvarstår, följ stegen på felsäkningslänken nedanför.</transla
     <message>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/PercussionPanelPadSwapDialog.qml" line="133"/>
         <source>Leave MIDI notes and keyboard shortcuts fixed to original pad positions</source>
-        <translation>Låt MIDI-noter och kortkommandon stå fixerade på ursprungliga positioner</translation>
+        <translation>Låt MIDI-noter och kortkommandon ligga kvar på plattornas ursprungliga positioner</translation>
     </message>
     <message>
         <location filename="../../src/preferences/qml/MuseScore/Preferences/PercussionPreferencesPage.qml" line="58"/>
@@ -32000,7 +32000,7 @@ misslyckades: %2</translation>
         <location filename="../../src/palette/widgets/specialcharactersdialog.cpp" line="102"/>
         <source>Basic Latin</source>
         <extracomment>For strings in the &quot;palette/unicodeRanges&quot; context, it may help to refer to https://en.wikipedia.org/wiki/Unicode_block or translated versions of this resource.</extracomment>
-        <translation>Enkel latin</translation>
+        <translation>Grundläggande latinska tecken</translation>
     </message>
     <message>
         <location filename="../../src/palette/widgets/specialcharactersdialog.cpp" line="103"/>
@@ -32025,7 +32025,7 @@ misslyckades: %2</translation>
     <message>
         <location filename="../../src/palette/widgets/specialcharactersdialog.cpp" line="107"/>
         <source>Spacing Modifier Letters</source>
-        <translation>Spacing Modifier Letters</translation>
+        <translation>Fristående modifierande bokstäver</translation>
     </message>
     <message>
         <location filename="../../src/palette/widgets/specialcharactersdialog.cpp" line="108"/>
@@ -33505,12 +33505,12 @@ misslyckades: %2</translation>
     <message>
         <location filename="../../src/palette/widgets/specialcharactersdialog.cpp" line="403"/>
         <source>Supplementary Private Use Area-A</source>
-        <translation>Tillägg enskild användning område-A</translation>
+        <translation>Kompletterande område för privat bruk A</translation>
     </message>
     <message>
         <location filename="../../src/palette/widgets/specialcharactersdialog.cpp" line="404"/>
         <source>Supplementary Private Use Area-B</source>
-        <translation>Tillägg enskild användning område-B</translation>
+        <translation>Kompletterande område för privat bruk B</translation>
     </message>
 </context>
 <context>
@@ -33648,7 +33648,7 @@ misslyckades: %2</translation>
     <message>
         <location filename="../../src/playback/qml/MuseScore/Playback/OnlineSoundsStatusView.qml" line="117"/>
         <source>Online sounds processed</source>
-        <translation>Online-ljud behandlas</translation>
+        <translation>Online-ljud har behandlats</translation>
     </message>
     <message>
         <location filename="../../src/playback/qml/MuseScore/Playback/PlaybackToolBar.qml" line="40"/>
@@ -34032,7 +34032,7 @@ misslyckades: %2</translation>
     <message>
         <location filename="../../src/preferences/qml/MuseScore/Preferences/internal/CommonAudioApiConfiguration.qml" line="71"/>
         <source>Buffer size</source>
-        <translation>Bufferstorlek</translation>
+        <translation>Buffertstorlek</translation>
     </message>
     <message>
         <location filename="../../src/preferences/qml/MuseScore/Preferences/internal/CommonAudioApiConfiguration.qml" line="89"/>
@@ -34162,7 +34162,7 @@ misslyckades: %2</translation>
     <message>
         <location filename="../../src/preferences/qml/MuseScore/Preferences/internal/MidiDevicesSection.qml" line="63"/>
         <source>MIDI output</source>
-        <translation>MIDI-ut</translation>
+        <translation>MIDI-utmatning</translation>
     </message>
     <message>
         <location filename="../../src/preferences/qml/MuseScore/Preferences/internal/MidiSection.qml" line="42"/>
@@ -34298,7 +34298,7 @@ misslyckades: %2</translation>
     <message>
         <location filename="../../src/preferences/qml/MuseScore/Preferences/internal/NoteInput/NoteInputSection.qml" line="62"/>
         <source>Apply accidentals, augmentation dots, and articulations</source>
-        <translation>Verkställ förtecken, punkteringar, och artikuleringar</translation>
+        <translation>Tillämpa förtecken, punkteringar och artikulationer</translation>
     </message>
     <message>
         <location filename="../../src/preferences/qml/MuseScore/Preferences/internal/NoteInput/NoteInputSection.qml" line="69"/>
@@ -34333,7 +34333,7 @@ misslyckades: %2</translation>
     <message>
         <location filename="../../src/preferences/qml/MuseScore/Preferences/internal/NoteInput/NotePreviewSection.qml" line="59"/>
         <source>Hear playback when adding, editing, and selecting notes</source>
-        <translation>Spela upp ljud när du lägger till, redigerar, och markerar noter</translation>
+        <translation>Spela upp ljud när du lägger till, redigerar och markerar noter</translation>
     </message>
     <message>
         <location filename="../../src/preferences/qml/MuseScore/Preferences/internal/NoteInput/NotePreviewSection.qml" line="73"/>
@@ -34378,7 +34378,7 @@ misslyckades: %2</translation>
     <message>
         <location filename="../../src/preferences/qml/MuseScore/Preferences/internal/NoteInput/VoiceAssignmentSection.qml" line="39"/>
         <source>When entered, dynamics and hairpins should affect</source>
-        <translation>När de används ska dynamiker påverka</translation>
+        <translation>När de matas in ska dynamikangivelser och crescendo-/diminuendopilar påverka</translation>
     </message>
     <message>
         <location filename="../../src/preferences/qml/MuseScore/Preferences/internal/NoteInput/VoiceAssignmentSection.qml" line="46"/>
@@ -34388,7 +34388,7 @@ misslyckades: %2</translation>
     <message>
         <location filename="../../src/preferences/qml/MuseScore/Preferences/internal/NoteInput/VoiceAssignmentSection.qml" line="62"/>
         <source>Only the voice they are applied to</source>
-        <translation>Endast stämman de läggs till på</translation>
+        <translation>Endast den stämma de tillämpas på</translation>
     </message>
     <message>
         <location filename="../../src/preferences/qml/MuseScore/Preferences/internal/OnlineSoundsSection.qml" line="30"/>
@@ -34598,7 +34598,7 @@ misslyckades: %2</translation>
     <message>
         <location filename="../../src/preferences/qml/MuseScore/Preferences/internal/ZoomSection.qml" line="94"/>
         <source>Mouse zoom precision</source>
-        <translation>Precision för mus-zoom</translation>
+        <translation>Precision vid zoomning med musen</translation>
     </message>
     <message>
         <location filename="../../src/preferences/qml/MuseScore/Preferences/PercussionPreferencesPage.qml" line="144"/>
@@ -35140,7 +35140,7 @@ misslyckades: %2</translation>
     <message>
         <location filename="../../src/notationscene/internal/notationactioncontroller.cpp" line="2368"/>
         <source>This file contains errors that could cause MuseScore Studio to malfunction. Please fix those at the earliest, to prevent crashes and further corruptions.</source>
-        <translation>Filen innehåller fel som skulle kunna leda till att MuseScore Studio inte fungerar korrekt. Åtgärda dessa så fort som möjligt, för att förhindra krascher och att annat går sönder.</translation>
+        <translation>Filen innehåller fel som kan få MuseScore Studio att fungera felaktigt. Åtgärda dem så snart som möjligt för att förhindra krascher och ytterligare skador.</translation>
     </message>
     <message>
         <location filename="../../src/project/internal/opensaveprojectscenario.cpp" line="113"/>
@@ -35408,7 +35408,7 @@ misslyckades: %2</translation>
     <message>
         <location filename="../../src/project/qml/MuseScore/Project/internal/ScoresPage/ScoreItemMenuButton.qml" line="94"/>
         <source>Remove from recent files list</source>
-        <translation>Ta bort från senaste filer-listan</translation>
+        <translation>Ta bort från listan över senaste filer</translation>
     </message>
     <message>
         <location filename="../../src/project/qml/MuseScore/Project/internal/ScoresPage/ScoreItemMenuButton.qml" line="98"/>
@@ -35552,13 +35552,13 @@ misslyckades: %2</translation>
     </message>
     <message>
         <source>Please try again later, or get help for this problem on MuseScore.org.</source>
-        <translation>Försök igen senare, eller få hjälp med problemet på MuseScore.org·</translation>
+        <translation>Försök igen senare, eller få hjälp med problemet på MuseScore.org.</translation>
     </message>
     <message>
         <location filename="../../src/project/internal/opensaveprojectscenario.cpp" line="483"/>
         <location filename="../../src/project/internal/opensaveprojectscenario.cpp" line="615"/>
         <source>Please try again later, or get help for this problem on MuseScore.com.</source>
-        <translation>Försök igen senare, eller gå hjälp med problemet på MuseScore.com.</translation>
+        <translation>Försök igen senare, eller få hjälp med problemet på MuseScore.com.</translation>
     </message>
     <message>
         <location filename="../../src/project/internal/opensaveprojectscenario.cpp" line="499"/>
@@ -35743,7 +35743,7 @@ misslyckades: %2</translation>
     </message>
     <message>
         <source>Make sure you’re importing a suitable PDF, image or MP3 file.</source>
-        <translation>Kontollera att du importerar en lämplig PDF-, bild- eller MP3-fil.</translation>
+        <translation>Kontrollera att du importerar en lämplig PDF-, bild- eller MP3-fil.</translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/project/internal/convertfiletoscorescenario.cpp" line="512"/>
@@ -36021,7 +36021,7 @@ misslyckades: %2</translation>
         <location filename="../../src/project/internal/convertfiletoscorescenario.cpp" line="586"/>
         <location filename="../../src/project/tests/convertfiletoscorescenario_tests.cpp" line="343"/>
         <source>We weren’t able to convert ‘%1’. Please try again with a better quality file.</source>
-        <translation>Vi kunde inte konvfertera ”%1”. Försök igen med en fil i bättre kvalitet.</translation>
+        <translation>Vi kunde inte konvertera ”%1”. Försök igen med en fil i bättre kvalitet.</translation>
     </message>
     <message>
         <location filename="../../src/project/internal/convertfiletoscorescenario.cpp" line="589"/>
@@ -36257,7 +36257,7 @@ misslyckades: %2</translation>
         <location filename="../../src/project/qml/MuseScore/Project/internal/ConvertFileToScore/LinkEntryPage.qml" line="123"/>
         <location filename="../../src/project/qml/MuseScore/Project/internal/ConvertFileToScore/LinkPastePanel.qml" line="82"/>
         <source>Link</source>
-        <translation>Länka</translation>
+        <translation>Länk</translation>
     </message>
     <message>
         <location filename="../../src/project/qml/MuseScore/Project/internal/ConvertFileToScore/LinkEntryPage.qml" line="134"/>
@@ -36294,7 +36294,7 @@ misslyckades: %2</translation>
     <message>
         <location filename="../../src/project/qml/MuseScore/Project/internal/ConvertFileToScore/ScoreQualityFeedbackPanel.qml" line="82"/>
         <source>Tell us how your score could look better</source>
-        <translation>Berätta för oss hur ditt partitur skulle se bättre ut</translation>
+        <translation>Berätta hur ditt partitur skulle kunna se bättre ut</translation>
     </message>
     <message>
         <location filename="../../src/project/qml/MuseScore/Project/internal/ConvertFileToScore/ScoreQualityFeedbackPanel.qml" line="89"/>
@@ -36463,7 +36463,7 @@ misslyckades: %2</translation>
     <message>
         <location filename="../../src/project/qml/MuseScore/Project/internal/Export/MnxSettingsPage.qml" line="34"/>
         <source>Enable to export the staff line of every rest. Disable to let the importing app decide.</source>
-        <translation>Aktivera för att exportera notraden för varje paus. Avaktivera för att låta importprogrammet bestämma.</translation>
+        <translation>Aktivera för att exportera notradspositionen för varje paus. Avaktivera för att låta importprogrammet bestämma.</translation>
     </message>
     <message>
         <location filename="../../src/project/qml/MuseScore/Project/internal/Export/MnxSettingsPage.qml" line="38"/>
@@ -37288,7 +37288,7 @@ misslyckades: %2</translation>
     <message>
         <location filename="../../src/project/qml/MuseScore/Project/AskSaveLocationTypeDialog.qml" line="79"/>
         <source>Files are saved privately on your own personal account. You can share drafts with others and publish your finished scores publicly too.</source>
-        <translation>Filer sparas privat på ditt personliga konto. Du kan dela skisser med andra, och dessutom publicera dina färdiga noter.</translation>
+        <translation>Filer sparas privat på ditt personliga konto. Du kan dela skisser med andra och även publicera dina färdiga partitur offentligt.</translation>
     </message>
     <message>
         <location filename="../../src/project/qml/MuseScore/Project/AskSaveLocationTypeDialog.qml" line="81"/>
@@ -38161,13 +38161,13 @@ misslyckades: %2</translation>
         <location filename="../../src/framework/uicomponents/qml/Muse/UiComponents/ValueList.qml" line="159"/>
         <source>Value list header panel</source>
         <extracomment>Accessibility description of the header of a value list (table)</extracomment>
-        <translation>Värdelista rubrikpanel</translation>
+        <translation>Rubrikpanel för värdelista</translation>
     </message>
     <message>
         <location filename="../../src/framework/uicomponents/qml/Muse/UiComponents/ValueList.qml" line="253"/>
         <source>Value list panel</source>
         <extracomment>Accessibility description of the body of a value list (table)</extracomment>
-        <translation>Värdelista panel</translation>
+        <translation>Panel för värdelista</translation>
     </message>
     <message>
         <location filename="../../src/framework/uicomponents/qml/Muse/UiComponents/VisibilityBox.qml" line="65"/>
@@ -38370,7 +38370,7 @@ misslyckades: %2</translation>
     <message>
         <location filename="../../src/braille/internal/notationbraille.cpp" line="783"/>
         <source>Add long slur</source>
-        <translation>Lägg till långt legato</translation>
+        <translation>Lägg till lång legatobåge</translation>
     </message>
     <message>
         <location filename="../../src/engraving/api/v1/qmlpluginapi.cpp" line="404"/>
@@ -38396,7 +38396,7 @@ misslyckades: %2</translation>
     <message>
         <location filename="../../src/engraving/dom/playcounttext.cpp" line="53"/>
         <source>Update play count text</source>
-        <translation>Uppdatera spelantalstext</translation>
+        <translation>Uppdatera text för antal uppspelningar</translation>
     </message>
     <message>
         <location filename="../../src/engraving/dom/unrollrepeats.cpp" line="101"/>
@@ -38481,13 +38481,13 @@ misslyckades: %2</translation>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/general/generalsettingsmodel.cpp" line="162"/>
         <location filename="../../src/notationscene/internal/notationactioncontroller.cpp" line="503"/>
         <source>Make element(s) visible</source>
-        <translation>Gör element synligt/-a</translation>
+        <translation>Gör element synliga</translation>
     </message>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/general/generalsettingsmodel.cpp" line="163"/>
         <location filename="../../src/notationscene/internal/notationactioncontroller.cpp" line="505"/>
         <source>Make element(s) invisible</source>
-        <translation>Gör element osynligt/-a</translation>
+        <translation>Gör element osynliga</translation>
     </message>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/notation/barlines/barlinesettingsmodel.cpp" line="234"/>
@@ -38749,7 +38749,7 @@ misslyckades: %2</translation>
     <message>
         <location filename="../../src/notation/internal/notationinteraction.cpp" line="4288"/>
         <source>Nudge</source>
-        <translation>FInjustera</translation>
+        <translation>Finjustera</translation>
     </message>
     <message>
         <location filename="../../src/notation/internal/notationinteraction.cpp" line="4402"/>
@@ -38852,7 +38852,7 @@ misslyckades: %2</translation>
     <message>
         <location filename="../../src/notation/internal/notationinteraction.cpp" line="5645"/>
         <source>Add braces</source>
-        <translation>Lägg till vågig klammer</translation>
+        <translation>Lägg till klammerparenteser</translation>
     </message>
     <message>
         <location filename="../../src/notation/internal/notationinteraction.cpp" line="5650"/>
@@ -39177,7 +39177,7 @@ misslyckades: %2</translation>
     <message>
         <location filename="../../src/notation/internal/notationinteraction.cpp" line="7995"/>
         <source>Enter guitar bend</source>
-        <translation>Mata in gitarr-bend</translation>
+        <translation>Mata in tonhöjdsböjning för gitarr</translation>
     </message>
     <message>
         <location filename="../../src/notation/internal/notationinteraction.cpp" line="8064"/>

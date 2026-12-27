@@ -4,57 +4,57 @@
     <message>
         <location filename="../../src/notationscene/widgets/align_select.ui" line="64"/>
         <source>Left-align text within its bounding box</source>
-        <translation>Подравняване текста вляво в рамките на ограничителната му кутия</translation>
+        <translation>Ляво подравняване на текста в ограничителната рамка</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/align_select.ui" line="89"/>
         <source>Horizontally center text within its bounding box</source>
-        <translation>Хоризонтално центриране текста в рамките на ограничителната му кутия</translation>
+        <translation>Хоризонтално центриране на текста в ограничителната рамка</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/align_select.ui" line="114"/>
         <source>Right-align text within its bounding box</source>
-        <translation>Подравняване текста вдясно в рамките на ограничителната му кутия</translation>
+        <translation>Дясно подравняване на текста в ограничителната рамка</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/align_select.ui" line="139"/>
         <source>Justify text to fill the available width</source>
-        <translation>Подравняване текста двустранно така, че да запълни наличната широчина</translation>
+        <translation>Двустранно подравняване на текста така, че да запълни наличната ширина</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/align_select.ui" line="164"/>
         <source>Left-align text box to reference point</source>
-        <translation>Подравняване текста вляво спрямо отправната точка</translation>
+        <translation>Ляво подравняване на текстовото поле спрямо отправната точка</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/align_select.ui" line="189"/>
         <source>Horizontally center text box to reference point</source>
-        <translation>Хоризонтално центриране текста спрямо отправната точка</translation>
+        <translation>Хоризонтално центриране на текстовото поле спрямо отправната точка</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/align_select.ui" line="214"/>
         <source>Right-align text box to reference point</source>
-        <translation>Подравняване текста вдясно спрямо отправната точка</translation>
+        <translation>Дясно подравняване на текстовото поле спрямо отправната точка</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/align_select.ui" line="262"/>
         <source>Align top edge of text to reference point</source>
-        <translation>Подравняване горната страна на текста спрямо референтната точка</translation>
+        <translation>Подравняване на горния край на текста спрямо отправната точка</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/align_select.ui" line="287"/>
         <source>Center text vertical to reference point</source>
-        <translation>Центриране на текста върху отправната точка</translation>
+        <translation>Вертикално центриране на текста спрямо отправната точка</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/align_select.ui" line="312"/>
         <source>Align bottom edge of text to reference point</source>
-        <translation>Подравняване долната страна на текста спрямо отправната точка</translation>
+        <translation>Подравняване на долния край на текста спрямо отправната точка</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/align_select.ui" line="337"/>
         <source>Align baseline of text to reference point</source>
-        <translation>Подравняване основната линия на текста спрямо отправната точка</translation>
+        <translation>Подравняване на базовата линия на текста спрямо отправната точка</translation>
     </message>
 </context>
 <context>
@@ -193,7 +193,7 @@
     <message>
         <location filename="../../src/palette/widgets/customizekitdialog.ui" line="317"/>
         <source>Stem direction:</source>
-        <translation>Посока на опашките:</translation>
+        <translation>Посока на отвесната черта:</translation>
     </message>
     <message>
         <location filename="../../src/palette/widgets/customizekitdialog.ui" line="337"/>
@@ -614,7 +614,7 @@
     <message>
         <location filename="../../src/notationscene/widgets/editstaff.ui" line="719"/>
         <source>7 - Diminished sixth</source>
-        <translation>7 - Намалена секста</translation>
+        <translation>7 - Умалена секста</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/editstaff.ui" line="724"/>
@@ -674,7 +674,7 @@
     <message>
         <location filename="../../src/notationscene/widgets/editstaff.ui" line="819"/>
         <source>Prefer sharps or flats for transposed key signatures:</source>
-        <translation>Предпочитание към диези или бемоли при транспонирана тоналност</translation>
+        <translation>Предпочитание към диези или бемоли за транспонираните арматурни знаци:</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/editstaff.ui" line="830"/>
@@ -767,7 +767,7 @@
         <location filename="../../src/notationscene/widgets/editstafftype.ui" line="244"/>
         <location filename="../../src/notationscene/widgets/editstafftype.ui" line="360"/>
         <source>Show key signature</source>
-        <translation>Покажи тоналността</translation>
+        <translation>Покажи арматурните знаци</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/editstafftype.ui" line="251"/>
@@ -915,7 +915,7 @@
     <message>
         <location filename="../../src/notationscene/widgets/editstafftype.ui" line="897"/>
         <source>Stems and beams</source>
-        <translation>Опашки и ребра</translation>
+        <translation>Отвесни черти и ребра</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/editstafftype.ui" line="947"/>
@@ -945,7 +945,7 @@
     <message>
         <location filename="../../src/notationscene/widgets/editstafftype.ui" line="1046"/>
         <source>Stem style:</source>
-        <translation>Стил на опашките:</translation>
+        <translation>Стил на отвесната черта:</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/editstafftype.ui" line="1062"/>
@@ -960,7 +960,7 @@
     <message>
         <location filename="../../src/notationscene/widgets/editstafftype.ui" line="1119"/>
         <source>Stem position:</source>
-        <translation>Позиция на опашките:</translation>
+        <translation>Позиция на отвесната черта:</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/editstafftype.ui" line="1135"/>
@@ -986,12 +986,12 @@
     <message>
         <location filename="../../src/notationscene/widgets/editstafftype.ui" line="1227"/>
         <source>As short stem</source>
-        <translation>Като по-къса опашка</translation>
+        <translation>Като по-къса отвесна черта</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/editstafftype.ui" line="1237"/>
         <source>As slashed stem</source>
-        <translation>Като пресечена опашка</translation>
+        <translation>Като отвесна черта с наклонен щрих</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/editstafftype.ui" line="1265"/>
@@ -1096,7 +1096,7 @@
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="82"/>
         <source>Clefs, key &amp; time signatures</source>
-        <translation>Ключове, ключови знаци и тактови размери</translation>
+        <translation>Ключове, арматурни знаци и размери</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="87"/>
@@ -1942,27 +1942,27 @@ space unit</extracomment>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="2074"/>
         <source>Key signature to time signature:</source>
-        <translation>От ключовите знаци до тактовия размер:</translation>
+        <translation>От арматурните знаци до размера:</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="2087"/>
         <source>Reset &apos;Key to barline distance&apos; value</source>
-        <translation>Възстановяване на разстоянието от ключовите знаци до тактовата черта по подразбиране</translation>
+        <translation>Възстановяване на разстоянието от арматурните знаци до тактовата черта по подразбиране</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="2113"/>
         <source>Reset &apos;Key to time signature distance&apos; value</source>
-        <translation>Възстановяване на разстоянието от ключовите знаци до тактовия размер по подразбиране</translation>
+        <translation>Възстановяване на разстоянието от арматурните знаци до размера по подразбиране</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="2136"/>
         <source>Barline to time signature:</source>
-        <translation>От тактовата черта до тактовия размер:</translation>
+        <translation>От тактовата черта до размера:</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="2149"/>
         <source>Reset &apos;Time signature to barline distance&apos; value</source>
-        <translation>Възстановяване на разстоянието от тактовия размер до тактовата черта по подразбиране</translation>
+        <translation>Възстановяване на разстоянието от размера до тактовата черта по подразбиране</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="2172"/>
@@ -1977,7 +1977,7 @@ space unit</extracomment>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="2254"/>
         <source>Barline to key signature:</source>
-        <translation>От тактовата черта до ключовите знаци:</translation>
+        <translation>От тактовата черта до арматурните знаци:</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="2267"/>
@@ -1992,7 +1992,7 @@ space unit</extracomment>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="2293"/>
         <source>Reset &apos;Key signature left margin&apos; value</source>
-        <translation>Възстановяване на левия отстъп на ключовите знаци по подразбиране</translation>
+        <translation>Възстановяване на левия отстъп на арматурните знаци по подразбиране</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="2319"/>
@@ -2007,7 +2007,7 @@ space unit</extracomment>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="2342"/>
         <source>Key signature to barline:</source>
-        <translation>От ключовите знаци до тактовата черта:</translation>
+        <translation>От арматурните знаци до тактовата черта:</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="2352"/>
@@ -2027,12 +2027,12 @@ space unit</extracomment>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="2392"/>
         <source>Time signature to barline:</source>
-        <translation>От тактовия размер до тактовата черта:</translation>
+        <translation>От размера до тактовата черта:</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="2444"/>
         <source>Reset &apos;Time signature left margin&apos; value</source>
-        <translation>Възстановяване на левия отстъп на тактовия размер по подразбиране</translation>
+        <translation>Възстановяване на левия отстъп на размера по подразбиране</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="2483"/>
@@ -2047,27 +2047,27 @@ space unit</extracomment>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="2519"/>
         <source>Reset &apos;Clef to time signature distance&apos; value</source>
-        <translation>Възстановяване на разстоянието от ключа до тактовия размер по подразбиране</translation>
+        <translation>Възстановяване на разстоянието от ключа до размера по подразбиране</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="2542"/>
         <source>Clef to key signature:</source>
-        <translation>От ключа до ключовите знаци:</translation>
+        <translation>От ключа до арматурните знаци:</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="2565"/>
         <source>Clef to time signature:</source>
-        <translation>От ключа до тактовия размер:</translation>
+        <translation>От ключа до размера:</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="2585"/>
         <source>Reset &apos;Clef/Key right margin&apos; value</source>
-        <translation>Възстановяване на десния отстъп на ключа/ключовите знаци по подразбиране</translation>
+        <translation>Възстановяване на десния отстъп на ключа/арматурните знаци по подразбиране</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="2598"/>
         <source>Reset &apos;Clef to key distance&apos; value</source>
-        <translation>Възстановяване на разстоянието от ключа до ключовите знаци по подразбиране</translation>
+        <translation>Възстановяване на разстоянието от ключа до арматурните знаци по подразбиране</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="2608"/>
@@ -2112,17 +2112,17 @@ space unit</extracomment>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="2751"/>
         <source>Time signature to first note:</source>
-        <translation>От тактовия размер до първата нота:</translation>
+        <translation>От размера до първата нота:</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="2790"/>
         <source>Reset &apos;System header with time signature distance&apos; value</source>
-        <translation>Възстановяване на разстоянието след началните знаци на системата с тактов размер по подразбиране</translation>
+        <translation>Възстановяване на разстоянието след началните знаци на системата с размер по подразбиране</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="2800"/>
         <source>Clef/key signature to first note:</source>
-        <translation>От ключа/ключовите знаци до първата нота:</translation>
+        <translation>От ключа/арматурните знаци до първата нота:</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="2836"/>
@@ -2498,7 +2498,7 @@ space unit</extracomment>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="4906"/>
         <source>Use double barlines before key signatures</source>
-        <translation>Използване на двойни тактови черти пред ключови знаци</translation>
+        <translation>Използване на двойни тактови черти пред арматурни знаци</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="4912"/>
@@ -2515,17 +2515,17 @@ space unit</extracomment>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="4926"/>
         <source>Only before courtesy key signatures</source>
-        <translation>Само пред предупредителни ключови знаци</translation>
+        <translation>Само пред предупредителни арматурни знаци</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="4936"/>
         <source>Use double barlines before time signatures</source>
-        <translation>Използване на двойни тактови черти пред тактови размери</translation>
+        <translation>Използване на двойни тактови черти пред размерите</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="4956"/>
         <source>Only before courtesy time signatures</source>
-        <translation>Само пред предупредителни тактови размери</translation>
+        <translation>Само пред предупредителни размери</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="4966"/>
@@ -2560,7 +2560,7 @@ space unit</extracomment>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="5198"/>
         <source>Stem thickness:</source>
-        <translation>Дебелина на нотното стъбло:</translation>
+        <translation>Дебелина на отвесната черта:</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="5208"/>
@@ -2575,12 +2575,12 @@ space unit</extracomment>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="5250"/>
         <source>Shorten stems</source>
-        <translation>Скъсяване на нотните стъбла</translation>
+        <translation>Скъсяване на отвесните черти</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="5259"/>
         <source>Shortest stem:</source>
-        <translation>Минимална дължина на нотното стъбло:</translation>
+        <translation>Минимална дължина на отвесната черта:</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="5285"/>
@@ -2595,7 +2595,7 @@ space unit</extracomment>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="5304"/>
         <source>Combine voices that share the same stem direction</source>
-        <translation>Обединяване на гласове с еднаква посока на нотните стъбла</translation>
+        <translation>Обединяване на гласове с еднаква посока на отвесната черта</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="5314"/>
@@ -2644,7 +2644,7 @@ space unit</extracomment>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="5447"/>
         <source>Proportional to time signature</source>
-        <translation>Пропорционално на тактовия размер</translation>
+        <translation>Пропорционално на размера</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="5476"/>
@@ -2664,7 +2664,7 @@ space unit</extracomment>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="5542"/>
         <source>Fixed, based on time signature of:</source>
-        <translation>Фиксирана ширина според тактовия размер на:</translation>
+        <translation>Фиксирана ширина според размера на:</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="5549"/>
@@ -2799,12 +2799,12 @@ space unit</extracomment>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="6136"/>
         <source>Vertical distance from stem:</source>
-        <translation>Вертикално разстояние от нотното стъбло:</translation>
+        <translation>Вертикално разстояние от отвесната черта:</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="6155"/>
         <source>Reset &apos;Vertical distance from stem&apos; value</source>
-        <translation>Възстановяване на вертикалното разстояние от нотното стъбло по подразбиране</translation>
+        <translation>Възстановяване на вертикалното разстояние от отвесната черта по подразбиране</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="6196"/>
@@ -2942,7 +2942,7 @@ space unit</extracomment>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="6603"/>
         <source>Distance after stem of last note:</source>
-        <translation>Разстояние след стъблото на последната нота:</translation>
+        <translation>Разстояние след отвесната черта на последната нота:</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="6657"/>
@@ -2962,12 +2962,12 @@ space unit</extracomment>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="6714"/>
         <source>Reset &apos;Distance before stem of first note&apos; value</source>
-        <translation>Възстановяване на разстоянието пред стъблото на първата нота по подразбиране</translation>
+        <translation>Възстановяване на разстоянието пред отвесната черта на първата нота по подразбиране</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="6724"/>
         <source>Distance before stem of first note:</source>
-        <translation>Разстояние пред стъблото на първата нота:</translation>
+        <translation>Разстояние пред отвесната черта на първата нота:</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="6753"/>
@@ -2977,7 +2977,7 @@ space unit</extracomment>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="6772"/>
         <source>Reset &apos;Distance after stem of last note&apos; value</source>
-        <translation>Възстановяване на разстоянието след стъблото на последната нота по подразбиране</translation>
+        <translation>Възстановяване на разстоянието след отвесната черта на последната нота по подразбиране</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="6831"/>
@@ -3344,7 +3344,7 @@ space unit</extracomment>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="9459"/>
         <source>Distance from stem:</source>
-        <translation>Разстояние от нотното стъбло:</translation>
+        <translation>Разстояние от отвесната черта:</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="9469"/>
@@ -3354,7 +3354,7 @@ space unit</extracomment>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="9524"/>
         <source>Reset &apos;Stem distance&apos; value</source>
-        <translation>Възстановяване на разстоянието от нотното стъбло по подразбиране</translation>
+        <translation>Възстановяване на разстоянието от отвесната черта по подразбиране</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="9531"/>
@@ -3384,12 +3384,12 @@ space unit</extracomment>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="9624"/>
         <source>Articulation alignment when positioned at the stem</source>
-        <translation>Подравняване на артикулационните знаци при позициониране откъм стъблото</translation>
+        <translation>Подравняване на артикулационните знаци при позициониране откъм отвесната черта</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="9630"/>
         <source>Align with stem</source>
-        <translation>Подравняване спрямо нотното стъбло</translation>
+        <translation>Подравняване спрямо отвесната черта</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="9637"/>
@@ -3399,7 +3399,7 @@ space unit</extracomment>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="9644"/>
         <source>Center between stem and notehead</source>
-        <translation>Центриране между стъблото и главата на нотата</translation>
+        <translation>Центриране между отвесната черта и главата на нотата</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/editstyle.ui" line="9670"/>
@@ -4114,7 +4114,7 @@ followed by dashes</source>
     <message>
         <location filename="../../src/palette/widgets/keyedit.ui" line="38"/>
         <source>Create key signature</source>
-        <translation>Създай нова тоналност</translation>
+        <translation>Създай арматурен знак</translation>
     </message>
     <message>
         <location filename="../../src/palette/widgets/keyedit.ui" line="111"/>
@@ -4124,7 +4124,7 @@ followed by dashes</source>
     <message>
         <location filename="../../src/palette/widgets/keyedit.ui" line="131"/>
         <source>Add time signature to master palette</source>
-        <translation>Добавяне на тактовия размер към основната палитра</translation>
+        <translation>Добавяне на размер към основната палитра</translation>
     </message>
     <message>
         <location filename="../../src/palette/widgets/keyedit.ui" line="134"/>
@@ -4835,7 +4835,7 @@ followed by dashes</source>
     <message>
         <location filename="../../src/palette/widgets/timedialog.ui" line="293"/>
         <source>Add time signature to master palette</source>
-        <translation>Добавяне на тактовия размер към основната палитра</translation>
+        <translation>Добавяне на размер към основната палитра</translation>
     </message>
     <message>
         <location filename="../../src/palette/widgets/timedialog.ui" line="296"/>
@@ -4851,7 +4851,7 @@ followed by dashes</source>
         <location filename="../../src/palette/widgets/timesignaturepropertiesdialog.ui" line="14"/>
         <location filename="../../src/palette/widgets/timesignaturepropertiesdialog.ui" line="34"/>
         <source>Time Signature Properties</source>
-        <translation>Свойства на тактовия размер</translation>
+        <translation>Свойства на размера</translation>
     </message>
     <message>
         <location filename="../../src/palette/view/widgets/timesignaturepropertiesdialog.ui" line="49"/>
@@ -4893,12 +4893,12 @@ followed by dashes</source>
     <message>
         <location filename="../../src/notationscene/widgets/transposedialog.ui" line="35"/>
         <source>Transpose to key (specified at concert pitch)</source>
-        <translation>Транспонирай към ключ (отбелязан в концертния строй)</translation>
+        <translation>Транспонирай към тоналност (посочена в концертен строй)</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/transposedialog.ui" line="38"/>
         <source>To Key</source>
-        <translation>Към ключ</translation>
+        <translation>Към тоналност</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/transposedialog.ui" line="53"/>
@@ -5149,7 +5149,7 @@ followed by dashes</source>
     <message>
         <location filename="../../src/notationscene/widgets/transposedialog.ui" line="385"/>
         <source>Transpose key signatures</source>
-        <translation>Транспониране на арматура</translation>
+        <translation>Транспониране на арматурните знаци</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/transposedialog.ui" line="398"/>
@@ -5598,7 +5598,7 @@ followed by dashes</source>
         <location filename="../../src/appshell/internal/applicationuiactions.cpp" line="206"/>
         <location filename="../../src/web/appshell/internal/applicationuiactions.cpp" line="141"/>
         <source>Percussion</source>
-        <translation>Ключ за ударни инструменти (Неутрален ключ)</translation>
+        <translation>Ударни инструменти</translation>
     </message>
     <message>
         <location filename="../../src/appshell/internal/applicationuiactions.cpp" line="207"/>
@@ -9013,12 +9013,12 @@ followed by dashes</source>
     <message>
         <location filename="../../src/notationscene/internal/notationuiactions.cpp" line="2446"/>
         <source>Slur</source>
-        <translation>Легато</translation>
+        <translation>Лига</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/internal/notationuiactions.cpp" line="2447"/>
         <source>Add slur</source>
-        <translation>Въведи легато</translation>
+        <translation>Добави лига</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/internal/notationuiactions.cpp" line="2453"/>
@@ -9378,12 +9378,12 @@ followed by dashes</source>
     <message>
         <location filename="../../src/palette/internal/paletteuiactions.cpp" line="54"/>
         <source>Time signature properties…</source>
-        <translation>Свойства на тактовия размер…</translation>
+        <translation>Свойства на размера…</translation>
     </message>
     <message>
         <location filename="../../src/palette/internal/paletteuiactions.cpp" line="55"/>
         <source>Time signature properties</source>
-        <translation>Свойства на тактовия размер</translation>
+        <translation>Свойства на размера</translation>
     </message>
     <message>
         <location filename="../../src/palette/internal/paletteuiactions.cpp" line="60"/>
@@ -9886,7 +9886,7 @@ followed by dashes</source>
     <message>
         <location filename="../../src/appshell/qml/MuseScore/AppShell/NotationPage/NotationPage.qml" line="542"/>
         <source>Percussion</source>
-        <translation>Ключ за ударни инструменти (Неутрален ключ)</translation>
+        <translation>Ударни инструменти</translation>
     </message>
     <message>
         <location filename="../../src/appshell/qml/MuseScore/AppShell/platform/AppMenuBar.qml" line="77"/>
@@ -11756,12 +11756,12 @@ Fret %1 on strings %2</source>
     <message numerus="yes">
         <location filename="../../src/engraving/types/typesconv.cpp" line="233"/>
         <source>stem slash(es)</source>
-        <translation><numerusform>наклонена черта върху нотната дръжка</numerusform><numerusform>наклонени черти върху нотните дръжки</numerusform></translation>
+        <translation><numerusform>диагонален щрих през отвесната черта</numerusform><numerusform>диагонални щрихи през отвесните черти</numerusform></translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/engraving/types/typesconv.cpp" line="234"/>
         <source>Stem slash(es)</source>
-        <translation><numerusform>Наклонена черта върху нотната дръжка</numerusform><numerusform>Наклонени черти върху нотните дръжки</numerusform></translation>
+        <translation><numerusform>Диагонален щрих през отвесната черта</numerusform><numerusform>Диагонални щрихи през отвесните черти</numerusform></translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/engraving/types/typesconv.cpp" line="236"/>
@@ -11806,12 +11806,12 @@ Fret %1 on strings %2</source>
     <message numerus="yes">
         <location filename="../../src/engraving/types/typesconv.cpp" line="248"/>
         <source>stem(s)</source>
-        <translation><numerusform>нотна дръжка</numerusform><numerusform>нотни дръжки</numerusform></translation>
+        <translation><numerusform>отвесна черта</numerusform><numerusform>отвесни черти</numerusform></translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/engraving/types/typesconv.cpp" line="249"/>
         <source>Stem(s)</source>
-        <translation><numerusform>Нотна дръжка</numerusform><numerusform>Нотни дръжки</numerusform></translation>
+        <translation><numerusform>Отвесна черта</numerusform><numerusform>Отвесни черти</numerusform></translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/engraving/types/typesconv.cpp" line="251"/>
@@ -11846,12 +11846,12 @@ Fret %1 on strings %2</source>
     <message numerus="yes">
         <location filename="../../src/engraving/types/typesconv.cpp" line="260"/>
         <source>key signature(s)</source>
-        <translation><numerusform>ключови знаци</numerusform><numerusform>ключови знаци</numerusform></translation>
+        <translation><numerusform>арматурен знак</numerusform><numerusform>арматурни знаци</numerusform></translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/engraving/types/typesconv.cpp" line="261"/>
         <source>Key signature(s)</source>
-        <translation><numerusform>Ключови знаци</numerusform><numerusform>Ключови знаци</numerusform></translation>
+        <translation><numerusform>арматурен знак</numerusform><numerusform>арматурни знаци</numerusform></translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/engraving/types/typesconv.cpp" line="263"/>
@@ -11866,12 +11866,12 @@ Fret %1 on strings %2</source>
     <message numerus="yes">
         <location filename="../../src/engraving/types/typesconv.cpp" line="266"/>
         <source>time signature(s)</source>
-        <translation><numerusform>тактов размер</numerusform><numerusform>тактови размери</numerusform></translation>
+        <translation><numerusform>размер</numerusform><numerusform>размери</numerusform></translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/engraving/types/typesconv.cpp" line="267"/>
         <source>Time signature(s)</source>
-        <translation><numerusform>Тактов размер</numerusform><numerusform>Тактови размери</numerusform></translation>
+        <translation><numerusform>размер</numerusform><numerusform>размери</numerusform></translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/engraving/types/typesconv.cpp" line="269"/>
@@ -14963,12 +14963,12 @@ Fret %1 on strings %2</source>
     <message>
         <location filename="../../src/engraving/types/typesconv.cpp" line="1306"/>
         <source>Percussion</source>
-        <translation>Ключ за ударни инструменти (Неутрален ключ)</translation>
+        <translation>Ударен ключ</translation>
     </message>
     <message>
         <location filename="../../src/engraving/types/typesconv.cpp" line="1307"/>
         <source>Percussion 2</source>
-        <translation>Ключ за ударни инструменти 2</translation>
+        <translation>Ударен ключ 2</translation>
     </message>
     <message>
         <location filename="../../src/engraving/types/typesconv.cpp" line="1309"/>
@@ -16103,19 +16103,19 @@ Fret %1 on strings %2</source>
     <message>
         <location filename="../../src/engraving/types/typesconv.cpp" line="2094"/>
         <source>Pizzicato</source>
-        <translation>Pizzicato</translation>
+        <translation>Пицикато</translation>
     </message>
     <message>
         <location filename="../../src/engraving/types/typesconv.cpp" line="2096"/>
         <source>Open</source>
         <extracomment>For brass and plucked string instruments: staff text that prescribes to play without mute, see https://en.wikipedia.org/wiki/Mute_(music)</extracomment>
-        <translation>Отвори…</translation>
+        <translation>Без сурдина</translation>
     </message>
     <message>
         <location filename="../../src/engraving/types/typesconv.cpp" line="2098"/>
         <source>Mute</source>
         <extracomment>For brass and plucked string instruments: staff text that prescribes to use mute while playing, see https://en.wikipedia.org/wiki/Mute_(music)</extracomment>
-        <translation>Без звук</translation>
+        <translation>Със сурдина</translation>
     </message>
     <message>
         <location filename="../../src/engraving/types/typesconv.cpp" line="2099"/>
@@ -16155,7 +16155,7 @@ Fret %1 on strings %2</source>
     <message>
         <location filename="../../src/engraving/types/typesconv.cpp" line="2106"/>
         <source>Legato</source>
-        <translation>Legato</translation>
+        <translation>Легато</translation>
     </message>
     <message>
         <location filename="../../src/engraving/types/typesconv.cpp" line="2107"/>
@@ -16275,7 +16275,7 @@ Fret %1 on strings %2</source>
     <message>
         <location filename="../../src/engraving/dom/property.cpp" line="71"/>
         <source>key signature mode</source>
-        <translation>режим на ключовите знаци</translation>
+        <translation>режим на арматурните знаци</translation>
     </message>
     <message>
         <location filename="../../src/engraving/dom/property.cpp" line="72"/>
@@ -16357,7 +16357,7 @@ Fret %1 on strings %2</source>
     <message>
         <location filename="../../src/engraving/dom/property.cpp" line="89"/>
         <source>stem direction</source>
-        <translation>посока на нотната дръжка</translation>
+        <translation>посока на отвесната черта</translation>
     </message>
     <message>
         <location filename="../../src/engraving/dom/property.cpp" line="90"/>
@@ -16473,12 +16473,12 @@ Fret %1 on strings %2</source>
     <message>
         <location filename="../../src/engraving/dom/property.cpp" line="114"/>
         <source>nominal time signature</source>
-        <translation>номинален тактов размер</translation>
+        <translation>номинален размер</translation>
     </message>
     <message>
         <location filename="../../src/engraving/dom/property.cpp" line="115"/>
         <source>actual time signature</source>
-        <translation>действителен тактов размер</translation>
+        <translation>действителен размер</translation>
     </message>
     <message>
         <location filename="../../src/engraving/dom/property.cpp" line="116"/>
@@ -16690,7 +16690,7 @@ Fret %1 on strings %2</source>
     <message>
         <location filename="../../src/engraving/dom/property.cpp" line="164"/>
         <source>show stem slash</source>
-        <translation>показване на зачеркването на нотната дръжка</translation>
+        <translation>показване на диагоналния щрих през отвесната черта</translation>
     </message>
     <message>
         <location filename="../../src/engraving/dom/property.cpp" line="166"/>
@@ -16995,17 +16995,17 @@ Fret %1 on strings %2</source>
     <message>
         <location filename="../../src/engraving/dom/property.cpp" line="240"/>
         <source>time signature</source>
-        <translation>тактов размер</translation>
+        <translation>размер</translation>
     </message>
     <message>
         <location filename="../../src/engraving/dom/property.cpp" line="241"/>
         <source>time signature stretch</source>
-        <translation>разтягане на тактовия размер</translation>
+        <translation>разтягане на размера</translation>
     </message>
     <message>
         <location filename="../../src/engraving/dom/property.cpp" line="242"/>
         <source>time signature type</source>
-        <translation>вид на тактовия размер</translation>
+        <translation>вид на размера</translation>
     </message>
     <message>
         <location filename="../../src/engraving/dom/property.cpp" line="243"/>
@@ -17313,12 +17313,12 @@ Fret %1 on strings %2</source>
     <message>
         <location filename="../../src/engraving/dom/property.cpp" line="317"/>
         <source>generating time signature</source>
-        <translation>автоматично създаване на тактов размер</translation>
+        <translation>автоматично създаване на размер</translation>
     </message>
     <message>
         <location filename="../../src/engraving/dom/property.cpp" line="318"/>
         <source>generating key signature</source>
-        <translation>автоматично създаване на ключови знаци</translation>
+        <translation>автоматично създаване на арматурни знаци</translation>
     </message>
     <message>
         <location filename="../../src/engraving/dom/property.cpp" line="319"/>
@@ -18170,7 +18170,7 @@ Fret %1 on strings %2</source>
     <message>
         <location filename="../../src/engraving/types/typesconv.cpp" line="3149"/>
         <source>Percussion</source>
-        <translation>Ключ за ударни инструменти (Неутрален ключ)</translation>
+        <translation>Ударни</translation>
     </message>
     <message>
         <location filename="../../src/engraving/types/typesconv.cpp" line="3150"/>
@@ -18573,27 +18573,27 @@ Fret %1 on strings %2</source>
     <message>
         <location filename="../../src/engraving/types/symnames.cpp" line="3481"/>
         <source>Combining ricochet for stem (2 tones)</source>
-        <translation>Комбиниращ знак за рикошет към нотната дръжка (2 тона)</translation>
+        <translation>Комбиниращ знак за рикошет към отвесната черта (2 тона)</translation>
     </message>
     <message>
         <location filename="../../src/engraving/types/symnames.cpp" line="3482"/>
         <source>Combining ricochet for stem (3 tones)</source>
-        <translation>Комбиниращ знак за рикошет към нотната дръжка (3 тона)</translation>
+        <translation>Комбиниращ знак за рикошет към отвесната черта (3 тона)</translation>
     </message>
     <message>
         <location filename="../../src/engraving/types/symnames.cpp" line="3483"/>
         <source>Combining ricochet for stem (4 tones)</source>
-        <translation>Комбиниращ знак за рикошет към нотната дръжка (4 тона)</translation>
+        <translation>Комбиниращ знак за рикошет към отвесната черта (4 тона)</translation>
     </message>
     <message>
         <location filename="../../src/engraving/types/symnames.cpp" line="3484"/>
         <source>Combining ricochet for stem (5 tones)</source>
-        <translation>Комбиниращ знак за рикошет към нотната дръжка (5 тона)</translation>
+        <translation>Комбиниращ знак за рикошет към отвесната черта (5 тона)</translation>
     </message>
     <message>
         <location filename="../../src/engraving/types/symnames.cpp" line="3485"/>
         <source>Combining ricochet for stem (6 tones)</source>
-        <translation>Комбиниращ знак за рикошет към нотната дръжка (6 тона)</translation>
+        <translation>Комбиниращ знак за рикошет към отвесната черта (6 тона)</translation>
     </message>
     <message>
         <location filename="../../src/engraving/types/symnames.cpp" line="3486"/>
@@ -19848,52 +19848,52 @@ Fret %1 on strings %2</source>
     <message>
         <location filename="../../src/engraving/types/symnames.cpp" line="4853"/>
         <source>1024th note (semihemidemisemihemidemisemiquaver) stem up</source>
-        <translation>1024-на нота с нотна дръжка нагоре</translation>
+        <translation>1024-на нота с отвесна черта нагоре</translation>
     </message>
     <message>
         <location filename="../../src/engraving/types/symnames.cpp" line="4855"/>
         <source>128th note (semihemidemisemiquaver) stem up</source>
-        <translation>128-на нота с нотна дръжка нагоре</translation>
+        <translation>128-на нота с отвесна черта нагоре</translation>
     </message>
     <message>
         <location filename="../../src/engraving/types/symnames.cpp" line="4857"/>
         <source>16th note (semiquaver) stem up</source>
-        <translation>Шестнадесетина нота с нотна дръжка нагоре</translation>
+        <translation>Шестнадесетина нота с отвесна черта нагоре</translation>
     </message>
     <message>
         <location filename="../../src/engraving/types/symnames.cpp" line="4859"/>
         <source>256th note (demisemihemidemisemiquaver) stem up</source>
-        <translation>256-на нота с нотна дръжка нагоре</translation>
+        <translation>256-на нота с отвесна черта нагоре</translation>
     </message>
     <message>
         <location filename="../../src/engraving/types/symnames.cpp" line="4861"/>
         <source>32nd note (demisemiquaver) stem up</source>
-        <translation>Тридесетивторина нота с нотна дръжка нагоре</translation>
+        <translation>Тридесетивторина нота с отвесна черта нагоре</translation>
     </message>
     <message>
         <location filename="../../src/engraving/types/symnames.cpp" line="4863"/>
         <source>512th note (hemidemisemihemidemisemiquaver) stem up</source>
-        <translation>512-на нота с нотна дръжка нагоре</translation>
+        <translation>512-на нота с отвесна черта нагоре</translation>
     </message>
     <message>
         <location filename="../../src/engraving/types/symnames.cpp" line="4865"/>
         <source>64th note (hemidemisemiquaver) stem up</source>
-        <translation>Шестдесетичетвъртина нота с нотна дръжка нагоре</translation>
+        <translation>Шестдесетичетвъртина нота с отвесна черта нагоре</translation>
     </message>
     <message>
         <location filename="../../src/engraving/types/symnames.cpp" line="4867"/>
         <source>Eighth note (quaver) stem up</source>
-        <translation>Осмина нота с нотна дръжка нагоре</translation>
+        <translation>Осмина нота с отвесна черта нагоре</translation>
     </message>
     <message>
         <location filename="../../src/engraving/types/symnames.cpp" line="4871"/>
         <source>Half note (minim) stem up</source>
-        <translation>Половина нота с нотна дръжка нагоре</translation>
+        <translation>Половина нота с отвесна черта нагоре</translation>
     </message>
     <message>
         <location filename="../../src/engraving/types/symnames.cpp" line="4873"/>
         <source>Quarter note (crotchet) stem up</source>
-        <translation>Четвъртина нота с нотна дръжка нагоре</translation>
+        <translation>Четвъртина нота с отвесна черта нагоре</translation>
     </message>
     <message>
         <location filename="../../src/engraving/types/symnames.cpp" line="4874"/>
@@ -20158,7 +20158,7 @@ Fret %1 on strings %2</source>
     <message>
         <location filename="../../src/engraving/types/symnames.cpp" line="5941"/>
         <source>Common time</source>
-        <translation>Тактов размер 4/4 (C)</translation>
+        <translation>Размер 4/4 (C)</translation>
     </message>
     <message>
         <location filename="../../src/engraving/types/symnames.cpp" line="5944"/>
@@ -20399,7 +20399,7 @@ Fret %1 on strings %2</source>
         <location filename="../../src/palette/internal/palettecreator.cpp" line="1655"/>
         <location filename="../../src/project/qml/MuseScore/Project/internal/NewScore/additionalinfomodel.cpp" line="200"/>
         <source>Common time</source>
-        <translation>Тактов размер 4/4 (C)</translation>
+        <translation>Размер 4/4 (C)</translation>
     </message>
     <message>
         <location filename="../../src/engraving/dom/timesig.cpp" line="351"/>
@@ -20424,7 +20424,7 @@ Fret %1 on strings %2</source>
     <message>
         <location filename="../../src/engraving/dom/timesig.cpp" line="357"/>
         <source>%1/%2 time</source>
-        <translation>Тактов размер %1/%2</translation>
+        <translation>Размер %1/%2</translation>
     </message>
 </context>
 <context>
@@ -20432,22 +20432,22 @@ Fret %1 on strings %2</source>
     <message>
         <location filename="../../src/engraving/types/typesconv.cpp" line="2472"/>
         <source>Eighth through stem</source>
-        <translation>Осмини — щрих през нотната дръжка</translation>
+        <translation>Осмини — щрих през отвесната черта</translation>
     </message>
     <message>
         <location filename="../../src/engraving/types/typesconv.cpp" line="2473"/>
         <source>16th through stem</source>
-        <translation>Шестнадесетини — щрихи през нотната дръжка</translation>
+        <translation>Шестнадесетини — щрихи през отвесната черта</translation>
     </message>
     <message>
         <location filename="../../src/engraving/types/typesconv.cpp" line="2474"/>
         <source>32nd through stem</source>
-        <translation>Тридесетивторини — щрихи през нотната дръжка</translation>
+        <translation>Тридесетивторини — щрихи през отвесната черта</translation>
     </message>
     <message>
         <location filename="../../src/engraving/types/typesconv.cpp" line="2475"/>
         <source>64th through stem</source>
-        <translation>Шестдесетичетвъртини — щрихи през нотната дръжка</translation>
+        <translation>Шестдесетичетвъртини — щрихи през отвесната черта</translation>
     </message>
     <message>
         <location filename="../../src/engraving/types/typesconv.cpp" line="2476"/>
@@ -21020,7 +21020,7 @@ Fret %1 on strings %2</source>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/notation/ambituses/AmbitusSettings.qml" line="46"/>
         <source>C♭♭</source>
-        <translation>До♭♭</translation>
+        <translation>До𝄫</translation>
     </message>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/notation/ambituses/AmbitusSettings.qml" line="47"/>
@@ -21040,12 +21040,12 @@ Fret %1 on strings %2</source>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/notation/ambituses/AmbitusSettings.qml" line="50"/>
         <source>C♯♯</source>
-        <translation>До♯♯</translation>
+        <translation>До𝄪</translation>
     </message>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/notation/ambituses/AmbitusSettings.qml" line="51"/>
         <source>D♭♭</source>
-        <translation>Ре♭♭</translation>
+        <translation>Ре𝄫</translation>
     </message>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/notation/ambituses/AmbitusSettings.qml" line="52"/>
@@ -21065,12 +21065,12 @@ Fret %1 on strings %2</source>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/notation/ambituses/AmbitusSettings.qml" line="55"/>
         <source>D♯♯</source>
-        <translation>Ре♯♯</translation>
+        <translation>Ре𝄪</translation>
     </message>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/notation/ambituses/AmbitusSettings.qml" line="56"/>
         <source>E♭♭</source>
-        <translation>Ми♭♭</translation>
+        <translation>Ми𝄫</translation>
     </message>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/notation/ambituses/AmbitusSettings.qml" line="57"/>
@@ -21090,12 +21090,12 @@ Fret %1 on strings %2</source>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/notation/ambituses/AmbitusSettings.qml" line="60"/>
         <source>E♯♯</source>
-        <translation>Ми♯♯</translation>
+        <translation>Ми𝄪</translation>
     </message>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/notation/ambituses/AmbitusSettings.qml" line="61"/>
         <source>F♭♭</source>
-        <translation>Фа♭♭</translation>
+        <translation>Фа𝄫</translation>
     </message>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/notation/ambituses/AmbitusSettings.qml" line="62"/>
@@ -21115,12 +21115,12 @@ Fret %1 on strings %2</source>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/notation/ambituses/AmbitusSettings.qml" line="65"/>
         <source>F♯♯</source>
-        <translation>Фа♯♯</translation>
+        <translation>Фа𝄪</translation>
     </message>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/notation/ambituses/AmbitusSettings.qml" line="66"/>
         <source>G♭♭</source>
-        <translation>Сол♭♭</translation>
+        <translation>Сол𝄫</translation>
     </message>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/notation/ambituses/AmbitusSettings.qml" line="67"/>
@@ -21140,12 +21140,12 @@ Fret %1 on strings %2</source>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/notation/ambituses/AmbitusSettings.qml" line="70"/>
         <source>G♯♯</source>
-        <translation>Сол♯♯</translation>
+        <translation>Сол𝄪</translation>
     </message>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/notation/ambituses/AmbitusSettings.qml" line="71"/>
         <source>A♭♭</source>
-        <translation>Ла♭♭</translation>
+        <translation>Ла𝄫</translation>
     </message>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/notation/ambituses/AmbitusSettings.qml" line="72"/>
@@ -21165,12 +21165,12 @@ Fret %1 on strings %2</source>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/notation/ambituses/AmbitusSettings.qml" line="75"/>
         <source>A♯♯</source>
-        <translation>Ла♯♯</translation>
+        <translation>Ла𝄪</translation>
     </message>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/notation/ambituses/AmbitusSettings.qml" line="76"/>
         <source>B♭♭</source>
-        <translation>Си♭♭</translation>
+        <translation>Си𝄫</translation>
     </message>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/notation/ambituses/AmbitusSettings.qml" line="77"/>
@@ -21190,7 +21190,7 @@ Fret %1 on strings %2</source>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/notation/ambituses/AmbitusSettings.qml" line="80"/>
         <source>B♯♯</source>
-        <translation>Си♯♯</translation>
+        <translation>Си𝄪</translation>
     </message>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/notation/frames/internal/HorizontalMarginsSection.qml" line="53"/>
@@ -22947,7 +22947,7 @@ Fret %1 on strings %2</source>
     <message>
         <location filename="../../src/importexport/midi/internal/midiimport/importmidi_model.cpp" line="556"/>
         <source>Time signature</source>
-        <translation>Тактов размер</translation>
+        <translation>Размер</translation>
     </message>
     <message>
         <location filename="../../src/importexport/midi/internal/midiimport/importmidi_model.cpp" line="616"/>
@@ -23015,7 +23015,7 @@ chord symbols</source>
         <source>Recognize
 pickup measure</source>
         <translation>Разпознаване
-на затакт</translation>
+на предтакт</translation>
     </message>
     <message>
         <location filename="../../src/importexport/midi/internal/midiimport/importmidi_model.cpp" line="882"/>
@@ -24193,7 +24193,7 @@ pickup measure</source>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/notation/frames/HorizontalFrameSettings.qml" line="86"/>
         <source>Display brackets, clefs and key signatures in the next measure</source>
-        <translation>Показване на скобите, ключовете и ключовите знаци в следващия такт</translation>
+        <translation>Показване на скобите, ключовете и арматурните знаци в следващия такт</translation>
     </message>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/notation/frames/internal/FretFrameAlignmentSection.qml" line="35"/>
@@ -24211,7 +24211,7 @@ pickup measure</source>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/notation/frames/internal/FretFrameAlignmentSection.qml" line="61"/>
         <source>Align left edge of legend to reference point</source>
-        <translation>Подравняване на левия край на легендата спрямо опорната точка</translation>
+        <translation>Подравняване на левия край на легендата спрямо отправната точка</translation>
     </message>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/notation/frames/internal/FretFrameAlignmentSection.qml" line="66"/>
@@ -24223,7 +24223,7 @@ pickup measure</source>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/notation/frames/internal/FretFrameAlignmentSection.qml" line="67"/>
         <source>Align horizontal center of legend to reference point</source>
-        <translation>Подравняване на хоризонталния център на легендата спрямо опорната точка</translation>
+        <translation>Подравняване на хоризонталния център на легендата спрямо отправната точка</translation>
     </message>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/notation/frames/internal/FretFrameAlignmentSection.qml" line="72"/>
@@ -24235,7 +24235,7 @@ pickup measure</source>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/notation/frames/internal/FretFrameAlignmentSection.qml" line="73"/>
         <source>Align right edge of legend to reference point</source>
-        <translation>Подравняване на десния край на легендата спрямо опорната точка</translation>
+        <translation>Подравняване на десния край на легендата спрямо отправната точка</translation>
     </message>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/notation/frames/internal/FretFrameChordsControlPanel.qml" line="60"/>
@@ -24490,7 +24490,7 @@ pickup measure</source>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/notation/keysignatures/KeySignatureSettings.qml" line="48"/>
         <source>Show courtesy key signature</source>
-        <translation>Показване на предупредителни ключови знаци</translation>
+        <translation>Показване на предупредителни арматурни знаци</translation>
     </message>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/notation/keysignatures/KeySignatureSettings.qml" line="58"/>
@@ -24965,7 +24965,7 @@ pickup measure</source>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/notation/notes/noteheads/HeadSettings.qml" line="189"/>
         <source>Combine with voices that share the same stem direction</source>
-        <translation>Обединяване с гласове с еднаква посока на нотните дръжки</translation>
+        <translation>Обединяване с гласове с еднаква посока на отвесната черта</translation>
     </message>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/notation/notes/stems/StemSettings.qml" line="53"/>
@@ -24976,13 +24976,13 @@ pickup measure</source>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/notation/notes/stems/StemSettings.qml" line="62"/>
         <source>Show stem slash</source>
-        <translation>Показване на зачеркването на нотната дръжка</translation>
+        <translation>Показване на диагоналния щрих през отвесната черта</translation>
     </message>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/notation/notes/stems/StemSettings.qml" line="75"/>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/notation/tremolos/TremoloSettings.qml" line="64"/>
         <source>Stem direction</source>
-        <translation>Посока на опашката</translation>
+        <translation>Посока на отвесната черта</translation>
     </message>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/notation/notes/stems/StemSettings.qml" line="89"/>
@@ -25009,7 +25009,7 @@ pickup measure</source>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/notation/notes/stems/StemSettings.qml" line="211"/>
         <source>Stem offset</source>
-        <translation>Отместване на нотната дръжка</translation>
+        <translation>Отместване на отвесната черта</translation>
     </message>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/notation/notes/stems/StemSettings.qml" line="222"/>
@@ -25288,12 +25288,12 @@ pickup measure</source>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/notation/stafftype/StaffTypeSettings.qml" line="247"/>
         <source>Generate time signatures</source>
-        <translation>Автоматично създаване на тактови размери</translation>
+        <translation>Автоматично създаване на размери</translation>
     </message>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/notation/stafftype/StaffTypeSettings.qml" line="256"/>
         <source>Generate key signatures</source>
-        <translation>Автоматично създаване на ключови знаци</translation>
+        <translation>Автоматично създаване на арматурни знаци</translation>
     </message>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/notation/stringtunings/StringTuningsSettings.qml" line="51"/>
@@ -25342,12 +25342,12 @@ pickup measure</source>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/notation/timesignatures/TimeSignatureSettings.qml" line="135"/>
         <source>Show courtesy time signature</source>
-        <translation>Показване на предупредителен тактов размер</translation>
+        <translation>Показване на предупредителен размер</translation>
     </message>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/notation/timesignatures/TimeSignatureSettings.qml" line="146"/>
         <source>Time signature properties</source>
-        <translation>Свойства на тактовия размер</translation>
+        <translation>Свойства на размера</translation>
     </message>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/notation/tremolobars/TremoloBarSettings.qml" line="58"/>
@@ -25522,17 +25522,17 @@ pickup measure</source>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/text/TextInspectorView.qml" line="227"/>
         <source>Left-align text within its bounding box</source>
-        <translation>Приравни текста спрямо лявата страна на ограничителната кутия</translation>
+        <translation>Ляво подравняване на текста в ограничителната рамка</translation>
     </message>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/text/TextInspectorView.qml" line="233"/>
         <source>Horizontally center text within its bounding box</source>
-        <translation>Хоризонтално центрирай текста в рамките на ограничителната му кутия</translation>
+        <translation>Хоризонтално центриране на текста в ограничителната рамка</translation>
     </message>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/text/TextInspectorView.qml" line="239"/>
         <source>Right-align text within its bounding box</source>
-        <translation>Приравни текста вдясно в рамките на ограничителната кутия</translation>
+        <translation>Дясно подравняване на текста в ограничителната рамка</translation>
     </message>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/text/TextInspectorView.qml" line="244"/>
@@ -25556,7 +25556,7 @@ pickup measure</source>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/text/TextInspectorView.qml" line="354"/>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/text/textstylepopup/TextStylePopup.qml" line="157"/>
         <source>Align top edge of text to reference point</source>
-        <translation>Подравни горната страна на текста спрямо отправната точка</translation>
+        <translation>Подравняване на горния край на текста спрямо отправната точка</translation>
     </message>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/text/TextInspectorView.qml" line="359"/>
@@ -25568,7 +25568,7 @@ pickup measure</source>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/text/TextInspectorView.qml" line="360"/>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/text/textstylepopup/TextStylePopup.qml" line="163"/>
         <source>Align vertical center of text to reference point</source>
-        <translation>Подравняване на вертикалния център на текста спрямо опорната точка</translation>
+        <translation>Вертикално центриране на текста спрямо отправната точка</translation>
     </message>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/text/TextInspectorView.qml" line="365"/>
@@ -25580,7 +25580,7 @@ pickup measure</source>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/text/TextInspectorView.qml" line="366"/>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/text/textstylepopup/TextStylePopup.qml" line="169"/>
         <source>Align bottom edge of text to reference point</source>
-        <translation>Подравни долната страна на текста спрямо отправната точка</translation>
+        <translation>Подравняване на долния край на текста спрямо отправната точка</translation>
     </message>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/text/TextInspectorView.qml" line="371"/>
@@ -25592,7 +25592,7 @@ pickup measure</source>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/text/TextInspectorView.qml" line="372"/>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/text/textstylepopup/TextStylePopup.qml" line="175"/>
         <source>Align baseline of text to reference point</source>
-        <translation>Подравни основата на текста спрямо отправната точка</translation>
+        <translation>Подравняване на базовата линия на текста спрямо отправната точка</translation>
     </message>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/text/TextInspectorView.qml" line="411"/>
@@ -25662,17 +25662,17 @@ pickup measure</source>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/text/textstylepopup/TextStylePopup.qml" line="278"/>
         <source>Align left edge of text to reference point</source>
-        <translation>Подравни лявата страна на текста спрямо отправната точка</translation>
+        <translation>Подравняване на левия край на текста спрямо отправната точка</translation>
     </message>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/text/textstylepopup/TextStylePopup.qml" line="284"/>
         <source>Align horizontal center of text to reference point</source>
-        <translation>Подравняване на хоризонталния център на текста спрямо опорната точка</translation>
+        <translation>Хоризонтално центриране на текста спрямо отправната точка</translation>
     </message>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/text/textstylepopup/TextStylePopup.qml" line="290"/>
         <source>Align right edge of text to reference point</source>
-        <translation>Подравни дясната страна на текста спрямо отправната точка</translation>
+        <translation>Подравняване на десния край на текста спрямо отправната точка</translation>
     </message>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/text/textstylepopup/TextStylePopup.qml" line="304"/>
@@ -25872,7 +25872,7 @@ pickup measure</source>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/notation/keysignatures/keysignaturesettingsmodel.cpp" line="36"/>
         <source>Key signature</source>
-        <translation>Ключови знаци</translation>
+        <translation>Арматурни знаци</translation>
     </message>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/notation/lines/chordbracketsettingsmodel.cpp" line="36"/>
@@ -26027,7 +26027,7 @@ pickup measure</source>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/notation/lines/slurandtiesettingsmodel.cpp" line="44"/>
         <source>Slur</source>
-        <translation>Легато</translation>
+        <translation>Лига</translation>
     </message>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/notation/lines/slurandtiesettingsmodel.cpp" line="49"/>
@@ -26242,7 +26242,7 @@ pickup measure</source>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/notation/notes/stems/stemsettingsmodel.cpp" line="36"/>
         <source>Stem</source>
-        <translation>Опашка</translation>
+        <translation>Отвесна черта</translation>
     </message>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/notation/ornaments/ornamentsettingsmodel.cpp" line="45"/>
@@ -26292,7 +26292,7 @@ pickup measure</source>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/notation/timesignatures/timesignaturesettingsmodel.cpp" line="37"/>
         <source>Time signature</source>
-        <translation>Тактов размер</translation>
+        <translation>Размер</translation>
     </message>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/notation/tremolobars/tremolobarsettingsmodel.cpp" line="36"/>
@@ -26363,7 +26363,7 @@ pickup measure</source>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/text/textsettingsmodel.cpp" line="769"/>
         <source>Left-align text box to note/rest</source>
-        <translation>Ляво подравняване на текстовото поле спрямо нота/пауза</translation>
+        <translation>Ляво подравняване на текстовото поле спрямо нотата или паузата</translation>
     </message>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/text/textsettingsmodel.cpp" line="771"/>
@@ -26378,7 +26378,7 @@ pickup measure</source>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/text/textsettingsmodel.cpp" line="787"/>
         <source>Horizontally center text box to note/rest</source>
-        <translation>Хоризонтално центриране на текстовото поле спрямо нота/пауза</translation>
+        <translation>Хоризонтално центриране на текстовото поле спрямо нотата или паузата</translation>
     </message>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/text/textsettingsmodel.cpp" line="789"/>
@@ -26393,7 +26393,7 @@ pickup measure</source>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/text/textsettingsmodel.cpp" line="805"/>
         <source>Right-align text box to note/rest</source>
-        <translation>Дясно подравняване на текстовото поле спрямо нота/пауза</translation>
+        <translation>Дясно подравняване на текстовото поле спрямо нотата или паузата</translation>
     </message>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/text/textsettingsmodel.cpp" line="807"/>
@@ -27603,12 +27603,12 @@ If the issue persists, follow the steps at the troubleshooting link below.</sour
     <message>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/styledialog/BeamsPage.qml" line="151"/>
         <source>Draw inner stems through beams</source>
-        <translation>Изчертаване на вътрешните нотни дръжки през ребрата</translation>
+        <translation>Изчертаване на вътрешните отвесни черти през ребрата</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/styledialog/BeamsPage.qml" line="152"/>
         <source>Draw inner stems to nearest beam (“French” style)</source>
-        <translation>Изчертаване на вътрешните нотни дръжки до най-близкото ребро (френски стил)</translation>
+        <translation>Изчертаване на вътрешните отвесни черти до най-близкото ребро (френски стил)</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/styledialog/BendsPage.qml" line="263"/>
@@ -27821,7 +27821,7 @@ If the issue persists, follow the steps at the troubleshooting link below.</sour
     <message>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/styledialog/FretboardsPage.qml" line="199"/>
         <source>Slur</source>
-        <translation>Легато</translation>
+        <translation>Лига</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/styledialog/FretboardsPage.qml" line="205"/>
@@ -28277,7 +28277,7 @@ If the issue persists, follow the steps at the troubleshooting link below.</sour
     <message>
         <location filename="../../src/notation/internal/mscoreerrorscontroller.cpp" line="138"/>
         <source>Cannot paste between different local time signatures</source>
-        <translation>Не може да се постави съдържание между различни локални тактови размери</translation>
+        <translation>Не може да се постави съдържание между различни локални размери</translation>
     </message>
     <message>
         <location filename="../../src/notation/internal/mscoreerrorscontroller.cpp" line="142"/>
@@ -28303,7 +28303,7 @@ If the issue persists, follow the steps at the troubleshooting link below.</sour
         <location filename="../../src/notation/internal/mscoreerrorscontroller.cpp" line="154"/>
         <location filename="../../src/notation/internal/mscoreerrorscontroller.cpp" line="158"/>
         <source>Cannot change local time signature</source>
-        <translation>Локалният тактов размер не може да бъде променен</translation>
+        <translation>Локалният размер не може да бъде променен</translation>
     </message>
     <message>
         <location filename="../../src/notation/internal/mscoreerrorscontroller.cpp" line="155"/>
@@ -28313,22 +28313,22 @@ If the issue persists, follow the steps at the troubleshooting link below.</sour
     <message>
         <location filename="../../src/notation/internal/mscoreerrorscontroller.cpp" line="159"/>
         <source>This score already has part scores. Changing local time signatures while part scores are present is not yet supported.</source>
-        <translation>Тази партитура вече съдържа инструментални партии. Промяната на локалните тактови размери при налични партии все още не се поддържа.</translation>
+        <translation>Тази партитура вече съдържа инструментални партии. Промяната на локалните размери при налични партии все още не се поддържа.</translation>
     </message>
     <message>
         <location filename="../../src/notation/internal/mscoreerrorscontroller.cpp" line="163"/>
         <source>Cannot change time signature in front of a corrupted measure</source>
-        <translation>Не може да се промени тактовият размер пред повреден такт</translation>
+        <translation>Не може да се промени размерът пред повреден такт</translation>
     </message>
     <message>
         <location filename="../../src/notation/internal/mscoreerrorscontroller.cpp" line="166"/>
         <source>This key signature cannot be deleted</source>
-        <translation>Тези ключови знаци не могат да бъдат изтрити</translation>
+        <translation>Тези арматурни знаци не могат да бъдат изтрити</translation>
     </message>
     <message>
         <location filename="../../src/notation/internal/mscoreerrorscontroller.cpp" line="167"/>
         <source>Please replace it with a key signature from the palettes instead.</source>
-        <translation>Заменете ги с ключови знаци от палитрите.</translation>
+        <translation>Заменете ги с арматурни знаци от палитрите.</translation>
     </message>
     <message>
         <location filename="../../src/notation/internal/mscoreerrorscontroller.cpp" line="170"/>
@@ -28368,7 +28368,7 @@ If the issue persists, follow the steps at the troubleshooting link below.</sour
     <message>
         <location filename="../../src/notation/internal/mscoreerrorscontroller.cpp" line="184"/>
         <source>Cannot explode or implode between different local time signatures</source>
-        <translation>Не може да се разпределят или обединят гласовете между различни локални тактови размери</translation>
+        <translation>Не може да се разпределят или обединят гласовете между различни локални размери</translation>
     </message>
     <message>
         <location filename="../../src/notation/internal/notationaccessibility.cpp" line="123"/>
@@ -29281,7 +29281,7 @@ If the issue persists, follow the steps at the troubleshooting link below.</sour
     <message>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/styledialog/ClefKeyTimeSigPage.qml" line="496"/>
         <source>When changing to a key signature containing fewer sharps or flats</source>
-        <translation>При смяна на ключовите знаци с по-малък брой диези или бемоли</translation>
+        <translation>При смяна на арматурните знаци с по-малък брой диези или бемоли</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/styledialog/ClefKeyTimeSigPage.qml" line="508"/>
@@ -29291,12 +29291,12 @@ If the issue persists, follow the steps at the troubleshooting link below.</sour
     <message>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/styledialog/ClefKeyTimeSigPage.qml" line="509"/>
         <source>Show naturals before the new key signature</source>
-        <translation>Показване на бекарите преди новите ключови знаци</translation>
+        <translation>Показване на бекарите преди новите арматурни знаци</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/styledialog/ClefKeyTimeSigPage.qml" line="510"/>
         <source>Show naturals after the new key signature</source>
-        <translation>Показване на бекарите след новите ключови знаци</translation>
+        <translation>Показване на бекарите след новите арматурни знаци</translation>
     </message>
 </context>
 <context>
@@ -29304,17 +29304,17 @@ If the issue persists, follow the steps at the troubleshooting link below.</sour
     <message>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/styledialog/RepeatBarlinesSection.qml" line="46"/>
         <source>Show barline before key and time signature changes</source>
-        <translation>Показване на тактова черта преди смяна на ключовите знаци и тактовия размер</translation>
+        <translation>Показване на тактова черта преди смяна на арматурните знаци и размера</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/styledialog/RepeatBarlinesSection.qml" line="55"/>
         <source>Use double barline before key signatures</source>
-        <translation>Използване на двойна тактова черта преди ключови знаци</translation>
+        <translation>Използване на двойна тактова черта преди арматурни знаци</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/styledialog/RepeatBarlinesSection.qml" line="63"/>
         <source>Use double barline before time signatures</source>
-        <translation>Използване на двойна тактова черта преди тактови размери</translation>
+        <translation>Използване на двойна тактова черта преди размери</translation>
     </message>
 </context>
 <context>
@@ -29931,7 +29931,7 @@ If the issue persists, follow the steps at the troubleshooting link below.</sour
     <message>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/styledialog/ClefKeyTimeSigPage.qml" line="146"/>
         <source>Time signatures</source>
-        <translation>Тактови размери</translation>
+        <translation>Размери</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/styledialog/ClefKeyTimeSigPage.qml" line="160"/>
@@ -29956,7 +29956,7 @@ If the issue persists, follow the steps at the troubleshooting link below.</sour
     <message>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/styledialog/ClefKeyTimeSigPage.qml" line="183"/>
         <source>Set where time signatures appear using the Layout panel.</source>
-        <translation>Задайте къде да се показват тактовите размери чрез панела „Оформление“.</translation>
+        <translation>Задайте къде да се показват размерите чрез панела „Оформление“.</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/styledialog/ClefKeyTimeSigPage.qml" line="201"/>
@@ -29996,7 +29996,7 @@ If the issue persists, follow the steps at the troubleshooting link below.</sour
     <message>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/styledialog/ClefKeyTimeSigPage.qml" line="405"/>
         <source>Show courtesy time signatures</source>
-        <translation>Показване на предупредителни тактови размери</translation>
+        <translation>Показване на предупредителни размери</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/styledialog/ClefKeyTimeSigPage.qml" line="424"/>
@@ -30011,7 +30011,7 @@ If the issue persists, follow the steps at the troubleshooting link below.</sour
     <message>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/styledialog/ClefKeyTimeSigPage.qml" line="433"/>
         <source>Inset time signature</source>
-        <translation>Изместване на тактовия размер навътре</translation>
+        <translation>Изместване на размера навътре</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/styledialog/ClefKeyTimeSigPage.qml" line="438"/>
@@ -30021,7 +30021,7 @@ If the issue persists, follow the steps at the troubleshooting link below.</sour
     <message>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/styledialog/ClefKeyTimeSigPage.qml" line="459"/>
         <source>Key signatures</source>
-        <translation>Ключови знаци</translation>
+        <translation>Арматурни знаци</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/styledialog/ClefKeyTimeSigPage.qml" line="474"/>
@@ -30036,7 +30036,7 @@ If the issue persists, follow the steps at the troubleshooting link below.</sour
     <message>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/styledialog/ClefKeyTimeSigPage.qml" line="489"/>
         <source>Show courtesy key signatures</source>
-        <translation>Показване на предупредителни ключови знаци</translation>
+        <translation>Показване на предупредителни арматурни знаци</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/styledialog/ClefKeyTimeSigPage.qml" line="526"/>
@@ -30046,7 +30046,7 @@ If the issue persists, follow the steps at the troubleshooting link below.</sour
     <message>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/styledialog/ClefKeyTimeSigPage.qml" line="537"/>
         <source>Clefs, key &amp; time signatures at repeats and jumps</source>
-        <translation>Ключове, ключови знаци и тактови размери при повторения и преходи</translation>
+        <translation>Ключове, арматурни знаци и размери при повторения и преходи</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/styledialog/ClefKeyTimeSigPage.qml" line="573"/>
@@ -30324,12 +30324,12 @@ If the issue persists, follow the steps at the troubleshooting link below.</sour
     <message>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/styledialog/VoltasPage.qml" line="162"/>
         <source>After key signature</source>
-        <translation>След ключовите знаци</translation>
+        <translation>След арматурните знаци</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/styledialog/VoltasPage.qml" line="168"/>
         <source>On key signature</source>
-        <translation>При ключовите знаци</translation>
+        <translation>При арматурните знаци</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/qml/MuseScore/NotationScene/styledialog/VoltasPage.qml" line="191"/>
@@ -30634,7 +30634,7 @@ If the issue persists, follow the steps at the troubleshooting link below.</sour
         <location filename="../../src/notationscene/widgets/timeline.cpp" line="1193"/>
         <location filename="../../src/notationscene/widgets/timeline.cpp" line="2546"/>
         <source>Time signature</source>
-        <translation>Тактов размер</translation>
+        <translation>Размер</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/timeline.cpp" line="767"/>
@@ -30650,7 +30650,7 @@ If the issue persists, follow the steps at the troubleshooting link below.</sour
         <location filename="../../src/notationscene/widgets/timeline.cpp" line="1263"/>
         <location filename="../../src/notationscene/widgets/timeline.cpp" line="2548"/>
         <source>Key signature</source>
-        <translation>Ключови знаци</translation>
+        <translation>Арматурен знак</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/timeline.cpp" line="769"/>
@@ -30686,7 +30686,7 @@ If the issue persists, follow the steps at the troubleshooting link below.</sour
     <message>
         <location filename="../../src/notationscene/widgets/timeline.cpp" line="1333"/>
         <source>Custom key signature</source>
-        <translation>Потребителски ключови знаци</translation>
+        <translation>Потребителски арматурни знаци</translation>
     </message>
     <message>
         <location filename="../../src/notationscene/widgets/timeline.cpp" line="3069"/>
@@ -31084,7 +31084,7 @@ failed.</source>
         <location filename="../../src/palette/widgets/keyedit.cpp" line="312"/>
         <location filename="../../src/palette/widgets/masterpalette.cpp" line="169"/>
         <source>Key signatures</source>
-        <translation>Ключови знаци</translation>
+        <translation>Арматурни знаци</translation>
     </message>
     <message>
         <location filename="../../src/palette/internal/palettecreator.cpp" line="323"/>
@@ -31178,7 +31178,7 @@ failed.</source>
         <location filename="../../src/palette/internal/palettecreator.cpp" line="697"/>
         <location filename="../../src/palette/internal/palettecreator.cpp" line="1139"/>
         <source>Slur</source>
-        <translation>Легато</translation>
+        <translation>Лига</translation>
     </message>
     <message>
         <location filename="../../src/palette/internal/palettecreator.cpp" line="776"/>
@@ -31804,7 +31804,7 @@ failed.</source>
     <message>
         <location filename="../../src/palette/internal/paletteprovider.cpp" line="69"/>
         <source>Create key signature</source>
-        <translation>Създаване на тоналност</translation>
+        <translation>Създаване на арматурен знак</translation>
     </message>
     <message>
         <location filename="../../src/palette/internal/paletteprovider.cpp" line="71"/>
@@ -34808,7 +34808,7 @@ failed: %2</source>
     <message>
         <location filename="../../src/preferences/qml/MuseScore/Preferences/preferencesmodel.cpp" line="186"/>
         <source>Percussion</source>
-        <translation>Ключ за ударни инструменти (Неутрален ключ)</translation>
+        <translation>Ударни инструменти</translation>
     </message>
     <message>
         <location filename="../../src/preferences/qml/MuseScore/Preferences/preferencesmodel.cpp" line="189"/>
@@ -36902,12 +36902,12 @@ failed: %2</source>
     <message>
         <location filename="../../src/project/qml/MuseScore/Project/internal/NewScore/AdditionalInfoView.qml" line="91"/>
         <source>Key signature</source>
-        <translation>Ключови знаци</translation>
+        <translation>Арматурни знаци</translation>
     </message>
     <message>
         <location filename="../../src/project/qml/MuseScore/Project/internal/NewScore/AdditionalInfoView.qml" line="129"/>
         <source>Time signature</source>
-        <translation>Тактов размер</translation>
+        <translation>Размер</translation>
     </message>
     <message>
         <location filename="../../src/project/qml/MuseScore/Project/internal/NewScore/AdditionalInfoView.qml" line="164"/>
@@ -36964,24 +36964,24 @@ failed: %2</source>
         <source>Major</source>
         <comment>key signature mode</comment>
         <extracomment>mode of a key signature, not an interval</extracomment>
-        <translation>Мажорен</translation>
+        <translation>Мажорни</translation>
     </message>
     <message>
         <location filename="../../src/project/qml/MuseScore/Project/internal/NewScore/KeySignatureSettings.qml" line="109"/>
         <source>Minor</source>
         <comment>key signature mode</comment>
         <extracomment>mode of a key signature, not an interval</extracomment>
-        <translation>Минорен</translation>
+        <translation>Минорни</translation>
     </message>
     <message>
         <location filename="../../src/project/qml/MuseScore/Project/internal/NewScore/MeasuresSettings.qml" line="52"/>
         <source>pickup:</source>
-        <translation>затакт:</translation>
+        <translation>предтакт:</translation>
     </message>
     <message>
         <location filename="../../src/project/qml/MuseScore/Project/internal/NewScore/MeasuresSettings.qml" line="56"/>
         <source>no pickup</source>
-        <translation>без затакт</translation>
+        <translation>без предтакт</translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/project/qml/MuseScore/Project/internal/NewScore/MeasuresSettings.qml" line="60"/>
@@ -36991,7 +36991,7 @@ failed: %2</source>
     <message>
         <location filename="../../src/project/qml/MuseScore/Project/internal/NewScore/MeasuresSettings.qml" line="103"/>
         <source>Create pickup measure</source>
-        <translation>Създаване на затакт</translation>
+        <translation>Създаване на предтакт</translation>
     </message>
     <message>
         <location filename="../../src/project/qml/MuseScore/Project/internal/NewScore/MeasuresSettings.qml" line="149"/>
@@ -38366,7 +38366,7 @@ failed: %2</source>
         <location filename="../../src/braille/internal/notationbraille.cpp" line="738"/>
         <location filename="../../src/notation/internal/notationinteraction.cpp" line="2880"/>
         <source>Add slur</source>
-        <translation>Добави легато</translation>
+        <translation>Добавяне на лига</translation>
     </message>
     <message>
         <location filename="../../src/braille/internal/notationbraille.cpp" line="783"/>
@@ -38548,7 +38548,7 @@ failed: %2</source>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/notation/notes/stems/stemsettingsmodel.cpp" line="115"/>
         <source>Change stem direction</source>
-        <translation>Промяна на посоката на нотната дръжка</translation>
+        <translation>Промяна на посоката на отвесната черта</translation>
     </message>
     <message>
         <location filename="../../src/inspector/qml/MuseScore/Inspector/notation/ornaments/ornamentsettingsmodel.cpp" line="257"/>
@@ -39011,7 +39011,7 @@ failed: %2</source>
     <message>
         <location filename="../../src/notation/internal/notationinteraction.cpp" line="6344"/>
         <source>Add time signature</source>
-        <translation>Добавяне на тактов размер</translation>
+        <translation>Добавяне на размер</translation>
     </message>
     <message>
         <location filename="../../src/notation/internal/notationinteraction.cpp" line="6355"/>
@@ -39461,7 +39461,7 @@ failed: %2</source>
     <message>
         <location filename="../../src/palette/widgets/timesignaturepropertiesdialog.cpp" line="217"/>
         <source>Edit time signature properties</source>
-        <translation>Редактиране на свойствата на тактовия размер</translation>
+        <translation>Редактиране на свойствата на размера</translation>
     </message>
     <message>
         <location filename="../../src/playback/qml/MuseScore/Playback/soundflagsettingsmodel.cpp" line="183"/>
