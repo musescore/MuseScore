@@ -10153,8 +10153,8 @@ Published under the &lt;a href=&quot;%1&quot;&gt;GNU General Public License vers
     </message>
     <message>
         <location filename="src/appshell/qml/MuseScore/AppShell/FirstLaunchSetup/firstlaunchsetupmodel.cpp" line="1"/>
-        <source>If you choose to cancel, then be sure to check out our free MuseSounds playback libraries on &lt;a href=&quot;%1&quot;&gt;MuseHub.com&lt;/a&gt;.</source>
-        <translation type="unfinished">If you choose to cancel, then be sure to check out our free MuseSounds playback libraries on &lt;a href=&quot;%1&quot;&gt;MuseHub.com&lt;/a&gt;.</translation>
+        <source>If you choose to cancel, then be sure to check out our free MuseSounds playback libraries on MuseHub.</source>
+        <translation type="unfinished">If you choose to cancel, then be sure to check out our free MuseSounds playback libraries on MuseHub.</translation>
     </message>
     <message>
         <location filename="src/appshell/qml/MuseScore/AppShell/FirstLaunchSetup/firstlaunchsetupmodel.cpp" line="1"/>
@@ -10270,11 +10270,6 @@ Published under the &lt;a href=&quot;%1&quot;&gt;GNU General Public License vers
         <location filename="src/appshell/qml/MuseScore/AppShell/appmenumodel.cpp" line="1"/>
         <source>&amp;Testflow</source>
         <translation type="unfinished">&amp;Testflow</translation>
-    </message>
-    <message>
-        <location filename="src/appshell/qml/MuseScore/AppShell/appmenumodel.cpp" line="1"/>
-        <source>&amp;VST</source>
-        <translation type="unfinished">&amp;VST</translation>
     </message>
     <message>
         <location filename="src/appshell/qml/MuseScore/AppShell/appmenumodel.cpp" line="1"/>
@@ -22481,7 +22476,7 @@ pickup measure</translation>
         <translation type="unfinished">Settings</translation>
     </message>
     <message>
-        <location filename="src/instrumentsscene/qml/MuseScore/InstrumentsScene/internal/LayoutPanelSharedGroupDelegate.qml" line="1"/>
+        <location filename="src/instrumentsscene/qml/MuseScore/InstrumentsScene/internal/layoutpaneltreemodel.cpp" line="1"/>
         <source>Ungroup instruments</source>
         <translation type="unfinished">Ungroup instruments</translation>
     </message>
@@ -24879,6 +24874,11 @@ If the issue persists, follow the steps at the troubleshooting link below.</tran
         <location filename="src/notationscene/qml/MuseScore/NotationScene/notationcontextmenumodel.cpp" line="1"/>
         <source>Automation type</source>
         <translation type="unfinished">Automation type</translation>
+    </message>
+    <message>
+        <location filename="src/notationscene/qml/MuseScore/NotationScene/notationcontextmenumodel.cpp" line="1"/>
+        <source>Delete node</source>
+        <translation type="unfinished">Delete node</translation>
     </message>
     <message>
         <location filename="src/notationscene/qml/MuseScore/NotationScene/automation/notationautomationutils.cpp" line="1"/>
@@ -30155,6 +30155,16 @@ failed.</translation>
         <location filename="src/playback/qml/MuseScore/Playback/mixerpanelcontextmenumodel.cpp" line="1"/>
         <source>View</source>
         <translation type="unfinished">View</translation>
+    </message>
+    <message>
+        <location filename="src/playback/qml/MuseScore/Playback/mixerpanelcontextmenumodel.cpp" line="1"/>
+        <source>Aux send %1</source>
+        <translation type="unfinished">Aux send %1</translation>
+    </message>
+    <message>
+        <location filename="src/playback/qml/MuseScore/Playback/mixerpanelcontextmenumodel.cpp" line="1"/>
+        <source>Aux channel %1</source>
+        <translation type="unfinished">Aux channel %1</translation>
     </message>
     <message>
         <location filename="src/playback/qml/MuseScore/Playback/mixerpanelmodel.cpp" line="1"/>
