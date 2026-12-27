@@ -418,6 +418,7 @@ void NotationSceneInputController::mousePressEvent(const PointerEvent& event)
     ctx.hitStaff = hitStaffIndex;
     ctx.isHitGrip = viewInteraction()->isHitGrip(logicPos);
     ctx.event = &event;
+    m_mouseDownInfo.isHitGrip = ctx.isHitGrip;
 
     // Grip
     bool consumed = mousePress_considerGrip(ctx);
@@ -836,9 +837,15 @@ void NotationSceneInputController::mouseMoveEvent(const PointerEvent& event)
     if (isDragObjectsAllowed) {
         const EngravingItem* hitElement = hitElementContext().element;
 
+        // Dragging inside a frame that cannot be moved, away from its resize handle,
+        // moves the canvas instead of resizing the frame through its default grip
+        const bool isFrameBodyDrag = hitElement && hitElement->isBox() && !hitElement->isMovable()
+                                     && !m_mouseDownInfo.isHitGrip;
+
         // drag element
-        if ((hitElement && (hitElement->isMovable() || viewInteraction()->isEditingElement()))
-            || viewInteraction()->isGripEditStarted()) {
+        if (!isFrameBodyDrag
+            && ((hitElement && (hitElement->isMovable() || viewInteraction()->isEditingElement()))
+                || viewInteraction()->isGripEditStarted())) {
             if (hitElement && !viewInteraction()->isDragStarted()) {
                 startDragElements(hitElement->type(), hitElement->offset(), keyState);
             }

@@ -170,6 +170,8 @@ private:
 
         muse::PointF physicalBeginPoint;
         muse::PointF logicalBeginPoint;
+        //! NOTE Whether the press was on a grip; kept because the grip moves while it is dragged
+        bool isHitGrip = false;
     } m_mouseDownInfo;
 
     bool doDrop(const DragDropEvent& event);
