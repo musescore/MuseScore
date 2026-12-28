@@ -37,6 +37,7 @@ include_directories(
 )
 
 set(MUSE_QT_SUPPORT OFF)
+set(MUSE_MODULE_GLOBAL_RETCODE_AS_INT ON)
 include(${MUSE_FRAMEWORK_SRC_PATH}/cmake/MuseSetupConfiguration.cmake)
 
 set(EXTDEPS_DIR "${MU_ROOT}/muse_deps")

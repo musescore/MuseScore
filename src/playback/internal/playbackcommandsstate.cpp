@@ -22,17 +22,11 @@
 
 #include "playbackcommandsstate.h"
 
-#include "notation/inotation.h"
-#include "notation/inotationinteraction.h"
-
 #include "../playbackcommands.h"
 
 using namespace muse;
 using namespace muse::rcommand;
 using namespace mu::playback;
-using namespace mu::notation;
-
-static const muse::Uri PROJECT_PAGE_URI("musescore://notation");
 
 std::string PlaybackCommandsState::moduleName() const
 {
@@ -41,77 +35,55 @@ std::string PlaybackCommandsState::moduleName() const
 
 void PlaybackCommandsState::init()
 {
-    projectSession()->projectChanged().onNotify(this, [this]() {
+    commandsController()->isPlaySelectionAllowedChanged().onNotify(this, [this]() {
+        updateCommandStates({ PlaySelectionCommand::id });
+    });
+
+    commandsController()->isPlayAllowedChanged().onNotify(this, [this]() {
         updateCommandStates();
     });
 
-    projectSession()->currentNotationChanged().onNotify(this, [this]() {
-        const INotationPtr currNotation = projectSession()->currentNotation();
-        if (!currNotation) {
-            return;
-        }
-
-        const INotationInteractionPtr interaction = currNotation->interaction();
-        interaction->selectionChanged().onNotify(this, [this]() {
-            updateCommandStates({ PlaySelectionCommand::id });
-        }, Asyncable::Mode::SetReplace);
-
-        interaction->isEditingElementChanged().onNotify(this, [this]() {
-            updateCommandStates({ PlaySelectionCommand::id });
-        }, Asyncable::Mode::SetReplace);
-    });
-
-    if (interactive()) {
-        interactive()->opened().onReceive(this, [this](const muse::Uri&) {
-            updateCommandStates();
-        });
-    }
-
-    playbackController()->isPlayAllowedChanged().onReceive(this, [this](bool) {
+    commandsController()->isPlayingChanged().onNotify(this, [this]() {
         updateCommandStates();
     });
 
-    playbackController()->isPlayingChanged().onReceive(this, [this](bool) {
-        updateCommandStates();
-    });
-
-    playbackController()->loopEnabledChanged().onReceive(this, [this](bool) {
+    commandsController()->loopEnabledChanged().onNotify(this, [this]() {
         updateCommandStates({ ToggleLoopCommand::id });
     });
 
-    playbackController()->onlineSoundsChanged().onNotify(this, [this]() {
+    commandsController()->onlineSoundsChanged().onNotify(this, [this]() {
         updateCommandStates({ ClearOnlineSoundsCacheCommand::id });
     });
 
-    notationConfiguration()->isMetronomeEnabledChanged().onNotify(this, [this]() {
+    commandsController()->isMetronomeEnabledChanged().onNotify(this, [this]() {
         updateCommandStates({ ToggleMetronomeCommand::id });
     });
 
-    notationConfiguration()->isMidiInputEnabledChanged().onNotify(this, [this]() {
+    commandsController()->isMidiInputEnabledChanged().onNotify(this, [this]() {
         updateCommandStates({ ToggleMidiCommand::id });
     });
 
-    notationConfiguration()->midiUseWrittenPitch().ch.onReceive(this, [this](bool) {
+    commandsController()->midiUseWrittenPitchChanged().onNotify(this, [this]() {
         updateCommandStates({ MidiInputWrittenPitchCommand::id, MidiInputSoundingPitchCommand::id });
     });
 
-    notationConfiguration()->isPlayRepeatsChanged().onNotify(this, [this]() {
+    commandsController()->isPlayRepeatsChanged().onNotify(this, [this]() {
         updateCommandStates({ ToggleRepeatsCommand::id });
     });
 
-    notationConfiguration()->isPlayChordSymbolsChanged().onNotify(this, [this]() {
+    commandsController()->isPlayChordSymbolsChanged().onNotify(this, [this]() {
         updateCommandStates({ ToggleChordSymbolsCommand::id });
     });
 
-    notationConfiguration()->isAutomaticallyPanEnabledChanged().onNotify(this, [this]() {
+    commandsController()->isAutomaticallyPanEnabledChanged().onNotify(this, [this]() {
         updateCommandStates({ TogglePanCommand::id });
     });
 
-    notationConfiguration()->isCountInEnabledChanged().onNotify(this, [this]() {
+    commandsController()->isCountInEnabledChanged().onNotify(this, [this]() {
         updateCommandStates({ ToggleCountInCommand::id });
     });
 
-    playbackConfiguration()->playNotesWhenEditingChanged().onNotify(this, [this]() {
+    commandsController()->playNotesWhenEditingChanged().onNotify(this, [this]() {
         updateCommandStates({ ToggleHearPlaybackWhenEditingCommand::id });
     });
 
@@ -125,23 +97,19 @@ void PlaybackCommandsState::init()
 
 void PlaybackCommandsState::deinit()
 {
-    projectSession()->projectChanged().disconnect(this);
-    projectSession()->currentNotationChanged().disconnect(this);
-    if (interactive()) {
-        interactive()->opened().disconnect(this);
-    }
-    playbackController()->isPlayAllowedChanged().disconnect(this);
-    playbackController()->isPlayingChanged().disconnect(this);
-    playbackController()->loopEnabledChanged().disconnect(this);
-    playbackController()->onlineSoundsChanged().disconnect(this);
-    playbackConfiguration()->playNotesWhenEditingChanged().disconnect(this);
-    notationConfiguration()->isMetronomeEnabledChanged().disconnect(this);
-    notationConfiguration()->isMidiInputEnabledChanged().disconnect(this);
-    notationConfiguration()->midiUseWrittenPitch().ch.disconnect(this);
-    notationConfiguration()->isPlayRepeatsChanged().disconnect(this);
-    notationConfiguration()->isPlayChordSymbolsChanged().disconnect(this);
-    notationConfiguration()->isAutomaticallyPanEnabledChanged().disconnect(this);
-    notationConfiguration()->isCountInEnabledChanged().disconnect(this);
+    commandsController()->isPlaySelectionAllowedChanged().disconnect(this);
+    commandsController()->isPlayAllowedChanged().disconnect(this);
+    commandsController()->isPlayingChanged().disconnect(this);
+    commandsController()->loopEnabledChanged().disconnect(this);
+    commandsController()->onlineSoundsChanged().disconnect(this);
+    commandsController()->playNotesWhenEditingChanged().disconnect(this);
+    commandsController()->isMetronomeEnabledChanged().disconnect(this);
+    commandsController()->isMidiInputEnabledChanged().disconnect(this);
+    commandsController()->midiUseWrittenPitchChanged().disconnect(this);
+    commandsController()->isPlayRepeatsChanged().disconnect(this);
+    commandsController()->isPlayChordSymbolsChanged().disconnect(this);
+    commandsController()->isAutomaticallyPanEnabledChanged().disconnect(this);
+    commandsController()->isCountInEnabledChanged().disconnect(this);
 }
 
 void PlaybackCommandsState::updateCommandStates(const std::vector<Command>& commands)
@@ -163,43 +131,37 @@ void PlaybackCommandsState::updateCommandStates(const std::vector<Command>& comm
 
 CommandState PlaybackCommandsState::commandState(const Command& command) const
 {
-    if (!isProjectOpened()) {
-        return CommandState(false, false);
-    }
-
-    if (!playbackController()->isPlayAllowed()) {
-        return CommandState(false, false);
+    const muse::Ret isPlayAllowed = commandsController()->isPlayAllowed();
+    if (!isPlayAllowed) {
+        return CommandState(isPlayAllowed, false);
     }
 
     if (command == PlayCommand::id) {
-        return CommandState(true, playbackController()->isPlaying());
+        return CommandState(true, commandsController()->isPlaying());
     } else if (command == PlaySelectionCommand::id) {
-        const INotationPtr currNotation = projectSession()->currentNotation();
-        const INotationInteractionPtr interaction = currNotation ? currNotation->interaction() : nullptr;
-        bool enabled = interaction && !interaction->isEditingElement();
-        return CommandState(enabled, false);
+        return CommandState(commandsController()->isPlaySelectionAllowed(), false);
     } else if (command == ToggleLoopCommand::id) {
-        return CommandState(true, playbackController()->isLoopEnabled());
+        return CommandState(true, commandsController()->isLoopEnabled());
     } else if (command == ToggleMetronomeCommand::id) {
-        return CommandState(true, notationConfiguration()->isMetronomeEnabled());
+        return CommandState(true, commandsController()->isMetronomeEnabled());
     } else if (command == ToggleMidiCommand::id) {
-        return CommandState(true, notationConfiguration()->isMidiInputEnabled());
+        return CommandState(true, commandsController()->isMidiInputEnabled());
     } else if (command == MidiInputWrittenPitchCommand::id) {
-        return CommandState(true, notationConfiguration()->midiUseWrittenPitch().val);
+        return CommandState(true, commandsController()->midiUseWrittenPitch());
     } else if (command == MidiInputSoundingPitchCommand::id) {
-        return CommandState(true, !notationConfiguration()->midiUseWrittenPitch().val);
+        return CommandState(true, !commandsController()->midiUseWrittenPitch());
     } else if (command == ToggleRepeatsCommand::id) {
-        return CommandState(true, notationConfiguration()->isPlayRepeatsEnabled());
+        return CommandState(true, commandsController()->isPlayRepeatsEnabled());
     } else if (command == ToggleChordSymbolsCommand::id) {
-        return CommandState(true, notationConfiguration()->isPlayChordSymbolsEnabled());
+        return CommandState(true, commandsController()->isPlayChordSymbolsEnabled());
     } else if (command == ToggleHearPlaybackWhenEditingCommand::id) {
-        return CommandState(true, playbackConfiguration()->playNotesWhenEditing());
+        return CommandState(true, commandsController()->playNotesWhenEditing());
     } else if (command == TogglePanCommand::id) {
-        return CommandState(true, notationConfiguration()->isAutomaticallyPanEnabled());
+        return CommandState(true, commandsController()->isAutomaticallyPanEnabled());
     } else if (command == ToggleCountInCommand::id) {
-        return CommandState(true, notationConfiguration()->isCountInEnabled());
+        return CommandState(true, commandsController()->isCountInEnabled());
     } else if (command == ClearOnlineSoundsCacheCommand::id) {
-        return CommandState(true, !playbackController()->onlineSounds().empty());
+        return CommandState(true, commandsController()->hasOnlineSounds());
     }
 
     return CommandState(true, false);
@@ -208,13 +170,4 @@ CommandState PlaybackCommandsState::commandState(const Command& command) const
 async::Channel<Command, CommandState> PlaybackCommandsState::commandStateChanged() const
 {
     return m_commandStateChanged;
-}
-
-bool PlaybackCommandsState::isProjectOpened() const
-{
-    if (!projectSession()->project()) {
-        return false;
-    }
-
-    return true;
 }

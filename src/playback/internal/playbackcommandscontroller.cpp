@@ -23,12 +23,17 @@
 #include "playbackcommandscontroller.h"
 
 #include "audio/common/audiotypes.h"
+#include "notation/inotation.h"
+#include "notation/inotationinteraction.h"
+#include "notation/inotationselection.h"
 
 #include "../playbackcommands.h"
+#include "../playbackret.h"
 
 using namespace muse;
 using namespace muse::rcommand;
 using namespace muse::audio;
+using namespace mu::notation;
 using namespace mu::playback;
 
 void PlaybackCommandsController::init()
@@ -54,6 +59,191 @@ void PlaybackCommandsController::init()
     registerCommand<ToggleMixerSectionCommand>(&PlaybackCommandsController::toggleMixerSection);
     registerCommand<ToggleAuxSendCommand>(&PlaybackCommandsController::toggleAuxSend);
     registerCommand<ToggleAuxChannelCommand>(&PlaybackCommandsController::toggleAuxChannel);
+
+    projectSession()->projectChanged().onNotify(this, [this]() {
+        m_isPlayAllowedChanged.notify();
+    });
+
+    playbackController()->isPlayAllowedChanged().onReceive(this, [this](const muse::Ret&) {
+        m_isPlayAllowedChanged.notify();
+    });
+
+    playbackController()->isPlayingChanged().onReceive(this, [this](bool) {
+        m_isPlayingChanged.notify();
+    });
+
+    playbackController()->loopEnabledChanged().onReceive(this, [this](bool) {
+        m_loopEnabledChanged.notify();
+    });
+
+    notationConfiguration()->midiUseWrittenPitch().ch.onReceive(this, [this](bool) {
+        m_midiUseWrittenPitchChanged.notify();
+    });
+
+    projectSession()->currentNotationChanged().onNotify(this, [this]() {
+        const INotationPtr currNotation = projectSession()->currentNotation();
+        if (!currNotation) {
+            return;
+        }
+
+        const INotationInteractionPtr interaction = currNotation->interaction();
+        interaction->selectionChanged().onNotify(this, [this]() {
+            m_isPlaySelectionAllowedChanged.notify();
+        }, Asyncable::Mode::SetReplace);
+
+        interaction->isEditingElementChanged().onNotify(this, [this]() {
+            m_isPlaySelectionAllowedChanged.notify();
+        }, Asyncable::Mode::SetReplace);
+    });
+}
+
+muse::Ret PlaybackCommandsController::isPlayAllowed() const
+{
+    if (!projectSession()->project()) {
+        return NotProjectOpenedRet;
+    }
+
+    return playbackController()->isPlayAllowed();
+}
+
+muse::async::Notification PlaybackCommandsController::isPlayAllowedChanged() const
+{
+    return m_isPlayAllowedChanged;
+}
+
+muse::Ret PlaybackCommandsController::isPlaySelectionAllowed() const
+{
+    const INotationPtr currNotation = projectSession()->currentNotation();
+    const INotationInteractionPtr interaction = currNotation ? currNotation->interaction() : nullptr;
+    if (!interaction) {
+        return NotProjectOpenedRet;
+    }
+
+    if (interaction->isEditingElement()) {
+        return EditingElementRet;
+    }
+
+    const INotationSelectionPtr selection = interaction->selection();
+    if (!selection || selection->isNone()) {
+        return NoSelectionRet;
+    }
+
+    return muse::SuccessRet;
+}
+
+muse::async::Notification PlaybackCommandsController::isPlaySelectionAllowedChanged() const
+{
+    return m_isPlaySelectionAllowedChanged;
+}
+
+bool PlaybackCommandsController::isPlaying() const
+{
+    return playbackController()->isPlaying();
+}
+
+muse::async::Notification PlaybackCommandsController::isPlayingChanged() const
+{
+    return m_isPlayingChanged;
+}
+
+bool PlaybackCommandsController::isLoopEnabled() const
+{
+    return playbackController()->isLoopEnabled();
+}
+
+muse::async::Notification PlaybackCommandsController::loopEnabledChanged() const
+{
+    return m_loopEnabledChanged;
+}
+
+bool PlaybackCommandsController::isMetronomeEnabled() const
+{
+    return notationConfiguration()->isMetronomeEnabled();
+}
+
+muse::async::Notification PlaybackCommandsController::isMetronomeEnabledChanged() const
+{
+    return notationConfiguration()->isMetronomeEnabledChanged();
+}
+
+bool PlaybackCommandsController::isMidiInputEnabled() const
+{
+    return notationConfiguration()->isMidiInputEnabled();
+}
+
+muse::async::Notification PlaybackCommandsController::isMidiInputEnabledChanged() const
+{
+    return notationConfiguration()->isMidiInputEnabledChanged();
+}
+
+bool PlaybackCommandsController::midiUseWrittenPitch() const
+{
+    return notationConfiguration()->midiUseWrittenPitch().val;
+}
+
+muse::async::Notification PlaybackCommandsController::midiUseWrittenPitchChanged() const
+{
+    return m_midiUseWrittenPitchChanged;
+}
+
+bool PlaybackCommandsController::isPlayRepeatsEnabled() const
+{
+    return notationConfiguration()->isPlayRepeatsEnabled();
+}
+
+muse::async::Notification PlaybackCommandsController::isPlayRepeatsChanged() const
+{
+    return notationConfiguration()->isPlayRepeatsChanged();
+}
+
+bool PlaybackCommandsController::isPlayChordSymbolsEnabled() const
+{
+    return notationConfiguration()->isPlayChordSymbolsEnabled();
+}
+
+muse::async::Notification PlaybackCommandsController::isPlayChordSymbolsChanged() const
+{
+    return notationConfiguration()->isPlayChordSymbolsChanged();
+}
+
+bool PlaybackCommandsController::playNotesWhenEditing() const
+{
+    return configuration()->playNotesWhenEditing();
+}
+
+muse::async::Notification PlaybackCommandsController::playNotesWhenEditingChanged() const
+{
+    return configuration()->playNotesWhenEditingChanged();
+}
+
+bool PlaybackCommandsController::isAutomaticallyPanEnabled() const
+{
+    return notationConfiguration()->isAutomaticallyPanEnabled();
+}
+
+muse::async::Notification PlaybackCommandsController::isAutomaticallyPanEnabledChanged() const
+{
+    return notationConfiguration()->isAutomaticallyPanEnabledChanged();
+}
+
+bool PlaybackCommandsController::isCountInEnabled() const
+{
+    return notationConfiguration()->isCountInEnabled();
+}
+
+muse::async::Notification PlaybackCommandsController::isCountInEnabledChanged() const
+{
+    return notationConfiguration()->isCountInEnabledChanged();
+}
+
+bool PlaybackCommandsController::hasOnlineSounds() const
+{
+    return !playbackController()->onlineSounds().empty();
+}
+
+muse::async::Notification PlaybackCommandsController::onlineSoundsChanged() const
+{
+    return playbackController()->onlineSoundsChanged();
 }
 
 muse::Ret PlaybackCommandsController::play(const PlayCommand& command)
