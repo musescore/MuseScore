@@ -24,7 +24,7 @@
 
 #include "global/modularity/ioc.h"
 #include "rcommand/icommandsregister.h"
-#include "shortcuts_v2/icommandshortcutsregister.h"
+#include "shortcuts/icommandshortcutsregister.h"
 #include "interactive/iinteractive.h"
 #include "engraving/ipalettescoreprovider.h"
 

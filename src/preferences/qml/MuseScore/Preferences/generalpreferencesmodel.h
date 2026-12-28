@@ -36,7 +36,7 @@
 #include "languages/ilanguagesservice.h"
 #include "update/iupdateconfiguration.h"
 
-#include "shortcuts_v2/ishortcutsconfiguration.h"
+#include "shortcuts/ishortcutsconfiguration.h"
 
 namespace mu::preferences {
 class GeneralPreferencesModel : public QObject, public muse::Contextable, public muse::async::Asyncable

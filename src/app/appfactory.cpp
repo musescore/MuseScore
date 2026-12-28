@@ -94,9 +94,9 @@
 #endif
 
 #ifdef MUSE_MODULE_SHORTCUTS
-#include "framework/shortcuts_v2/shortcutsmodule.h"
+#include "framework/shortcuts/shortcutsmodule.h"
 #else
-#include "framework/stubs/shortcuts_v2/shortcutsstubmodule.h"
+#include "framework/stubs/shortcuts/shortcutsstubmodule.h"
 #endif
 
 #ifdef MUSE_MODULE_TOAST

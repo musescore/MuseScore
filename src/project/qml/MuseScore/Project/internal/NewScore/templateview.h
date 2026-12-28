@@ -28,7 +28,7 @@
 #include "notationscene/qml/MuseScore/NotationScene/notationview.h"
 #include "project/iprojectcreator.h"
 
-#include "shortcuts_v2/icommandshortcutsregister.h"
+#include "shortcuts/icommandshortcutsregister.h"
 
 namespace mu::project {
 class TemplateView : public notation::NotationView

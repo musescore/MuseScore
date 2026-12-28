@@ -58,7 +58,7 @@
 #include "notation/tests/mocks/notationundostackmock.h"
 #include "project/tests/mocks/projectsessionmock.h"
 #include "rcommand/tests/mocks/commanddispatchermock.h"
-#include "shortcuts_v2/tests/mocks/commandshortcutsregistermock.h"
+#include "shortcuts/tests/mocks/commandshortcutsregistermock.h"
 #include "ui/tests/mocks/navigationmocks.h"
 
 #include "layoutpaneltestutils.h"
