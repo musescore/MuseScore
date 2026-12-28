@@ -451,7 +451,6 @@ public:
                                                StaffAccepted staffAccepted = StaffAccepted()) const;
 
     void appendPart(const InstrumentTemplate*);
-    void sortSystemObjects(std::vector<staff_idx_t>& dst);
     void sortStaves(std::vector<staff_idx_t>& dst);
 
     bool isShowInvisible() const { return m_showInvisible; }
@@ -886,6 +885,14 @@ private:
     void assignIdIfNeed(Part& part) const;
 
     void updateStavesNumberForSystems();
+
+    struct SystemObjectClones {
+        staff_idx_t staffIdx = muse::nidx;
+        std::vector<EngravingItem*> items;
+    };
+    std::vector<EngravingItem*> linkedSystemObjects(staff_idx_t staffIdx) const;
+    std::vector<SystemObjectClones> saveSystemObjectPositions(const std::vector<staff_idx_t>& dst) const;
+    void restoreSystemObjectPositions(const std::vector<SystemObjectClones>& clones);
 
     FBox* findFretBox() const;
 
