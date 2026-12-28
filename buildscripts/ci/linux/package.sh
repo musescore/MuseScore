@@ -77,9 +77,11 @@ fi
 
 if [ "$PACKTYPE" == "7z" ]; then
     mv $INSTALL_DIR $ARTIFACT_NAME
+    # Remove the build-time "usr -> ." symlink, 7z would follow it recursively
+    rm -f $ARTIFACT_NAME/usr
     7z a $ARTIFACTS_DIR/$ARTIFACT_NAME.7z $ARTIFACT_NAME
     bash ./buildscripts/ci/tools/make_artifact_name_env.sh $ARTIFACT_NAME.7z
-    chmod a+rw $ARTIFACT_NAME.7z
+    chmod a+rw $ARTIFACTS_DIR/$ARTIFACT_NAME.7z
 fi
 
 if [ "$PACKTYPE" == "appimage" ]; then
