@@ -2007,6 +2007,12 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, DragEnter_ExpandedGroup_Moves
     // [THEN] It doesn't move back
     EXPECT_EQ(topLevelRows(), (Rows { "Markings (Flute)", "Flute", "Brass", "Winds" }));
     EXPECT_EQ(groups(), (SharedGroups { { "Brass", { "Trumpet", "Horn" } }, { "Winds", { "Oboe" } } }));
+
+    // [WHEN] It's in the gap below Brass, from below
+    dragMove(childRow(2, 1), ROW_HEIGHT); // gap below the row
+
+    // [THEN] It stays below Brass
+    EXPECT_EQ(topLevelRows(), (Rows { "Markings (Flute)", "Flute", "Brass", "Winds" }));
 }
 
 TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, DragEnter_OffGroup_NoGroupJoined)
@@ -2081,6 +2087,28 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, DragEnter_MemberOutOfGroup)
 
     // [WHEN] Oboe is dropped
     m_model->endActiveDrag();
+}
+
+TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, DragEnter_MemberBelowOwnGroup)
+{
+    // [GIVEN] Flute, then Oboe and Clarinet in a shared-staves group at the bottom
+    addPart(u"Flute");
+    const Part* winds = addSharedPart(u"Winds");
+    const Part* oboe = addPart(u"Oboe");
+    const Part* clarinet = addPart(u"Clarinet");
+
+    addToSharedPart(winds, oboe);
+    addToSharedPart(winds, clarinet);
+
+    createModel(); // Markings (Flute), Flute, Winds [Oboe, Clarinet]
+
+    // [WHEN] Oboe is dragged into the gap below the group
+    m_model->startActiveDrag(childRow(2, 0));
+    dragMove(childRow(2, 1), ROW_HEIGHT); // gap below the row
+
+    // [THEN] Oboe moves after the group, out of it
+    EXPECT_EQ(topLevelRows(), (Rows { "Markings (Flute)", "Flute", "Winds", "Oboe" }));
+    EXPECT_EQ(groups(), (SharedGroups { { "Winds", { "Clarinet" } } }));
 }
 
 TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, MoveSelectedRowsUp_MarkingsOutOfGroup)
