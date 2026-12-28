@@ -72,7 +72,7 @@ fi
 
 buildscripts/packaging/macOS/package.sh --app-name "$APP_NAME" --vol-name "$VOL_NAME" --user "$APPLE_USERNAME" --password "$APPLE_PASSWORD" --team-id "$APPLE_TEAM_ID" $SIGN_ARGS
 
-DMGFILE="$(ls applebuild/*.dmg)"
+DMGFILE="$(ls build.install/*.dmg)"
 echo "DMGFILE: $DMGFILE"
 
 if [ "$BUILD_MODE" == "nightly" ]; then

@@ -23,7 +23,6 @@ win32install
 win64build
 win64install
 build.xcode
-applebuild
 build.artifacts
 build.symbols
 vtest.artifacts

@@ -85,6 +85,7 @@ linuxdeploy --list-plugins
 ##########################################################################
 
 cd "$(dirname "${INSTALL_DIR}")"
+APPDIR_PARENT=${PWD}
 appdir="$(basename "${INSTALL_DIR}")" # directory that will become the AppImage
 
 # Prevent linuxdeploy setting RUNPATH in binaries that shouldn't have it
@@ -107,7 +108,7 @@ export EXTRA_PLATFORM_PLUGINS="libqoffscreen.so;libqwayland.so"
 # Colon-separated list of root directories containing QML files.
 # Needed for linuxdeploy-plugin-qt to scan for QML imports.
 # Qml files can be in different directories, the qmlimportscanner will go through everything recursively.
-export QML_SOURCES_PATHS=./
+export QML_SOURCES_PATHS="${ORIGIN_DIR}"
 
 export LD_LIBRARY_PATH="${appdir}/lib:${appdir}/usr/lib:${LD_LIBRARY_PATH:-}"
 linuxdeploy --appdir "${appdir}" # adds all shared library dependencies
@@ -245,7 +246,7 @@ if [[ "${UPDATE_INFORMATION}" ]]; then
     mkdir $BUILD_TOOLS/appimageupdatetool
     cd $BUILD_TOOLS/appimageupdatetool
     download_appimage_release AppImageCommunity/AppImageUpdate appimageupdatetool continuous
-    cd $ORIGIN_DIR
+    cd "${APPDIR_PARENT}"
   fi
 
   export PATH="$BUILD_TOOLS/appimageupdatetool:$PATH"
