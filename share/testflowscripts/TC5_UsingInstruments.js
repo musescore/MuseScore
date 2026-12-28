@@ -26,6 +26,8 @@ var Instruments = require("steps/Instruments.js")
 var Home = require("steps/Home.js")
 var Project = require("steps/Project.js")
 var Commands = require("steps/Commands.js")
+var ScoreContent = require("steps/ScoreContent.js")
+var engraving = require("MuseApi.Engraving")
 
 var testCase = {
     name: "TC5: Using instruments",
@@ -83,8 +85,14 @@ var testCase = {
             seeChangesLong()
         }},
         {name: "Remove Piano", func: function() {
+            var before = instrumentNames()
+            if (before.length !== 3 || before.indexOf("Piano") === -1) {
+                api.testflow.fatal("expected Piano and two flutes before removing, got: " + before.join(", "))
+            }
             Instruments.removeInstrument("Piano")
             seeChangesLong()
+            var others = before.filter(function(name) { return name !== "Piano" })
+            ScoreContent.expectSameLines(others, instrumentNames(), "only the Piano is removed")
         }},
         {name: "Save", func: function() {
             api.testflow.saveProject("TC5_UsingInstruments.mscz")
@@ -108,6 +116,16 @@ function main()
 {
     api.testflow.setInterval(1000)
     api.testflow.runTestCase(testCase)
+}
+
+function instrumentNames()
+{
+    var names = []
+    var parts = engraving.curScore.parts
+    for (var i = 0; i < parts.length; ++i) {
+        names.push(parts[i].partName)
+    }
+    return names
 }
 
 function seeChanges()
