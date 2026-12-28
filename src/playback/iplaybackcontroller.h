@@ -70,8 +70,8 @@ public:
     virtual bool isPlaybackInited() const = 0;
     virtual muse::async::Channel<bool> playbackInitedChanged() const = 0;
 
-    virtual bool isPlayAllowed() const = 0;
-    virtual muse::async::Channel<bool> isPlayAllowedChanged() const = 0;
+    virtual muse::Ret isPlayAllowed() const = 0;
+    virtual muse::async::Channel<muse::Ret> isPlayAllowedChanged() const = 0;
 
     virtual muse::Ret togglePlay() = 0;
     virtual muse::Ret play(bool showErrors = true) = 0;

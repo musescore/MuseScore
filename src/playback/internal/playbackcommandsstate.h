@@ -28,22 +28,14 @@
 #include "global/async/asyncable.h"
 
 #include "global/modularity/ioc.h"
-#include "interactive/iinteractive.h"
-#include "project/iprojectsession.h"
-#include "../iplaybackcontroller.h"
 #include "rcommand/icommandsregister.h"
-#include "notation/inotationconfiguration.h"
-#include "../iplaybackconfiguration.h"
+#include "iplaybackcommandscontroller.h"
 
 namespace mu::playback {
 class PlaybackCommandsState : public muse::rcommand::IModuleCommandsState, public muse::Contextable, public muse::async::Asyncable
 {
     muse::GlobalInject<muse::rcommand::ICommandsRegister> commandsRegister;
-    muse::GlobalInject<notation::INotationConfiguration> notationConfiguration;
-    muse::GlobalInject<IPlaybackConfiguration> playbackConfiguration;
-    muse::ContextInject<muse::IInteractive> interactive = { this };
-    muse::ContextInject<project::IProjectSession> projectSession = { this };
-    muse::ContextInject<IPlaybackController> playbackController = { this };
+    muse::ContextInject<IPlaybackCommandsController> commandsController = { this };
 
 public:
     PlaybackCommandsState(const muse::modularity::ContextPtr& ctx)
@@ -59,7 +51,6 @@ public:
 
 private:
 
-    bool isProjectOpened() const;
     void updateCommandStates(const std::vector<muse::rcommand::Command>& commands = {});
 
     muse::rcommand::IModuleCommandsRegisterPtr m_moduleRegister;

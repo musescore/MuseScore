@@ -21,12 +21,14 @@
 set(MODULE_TEST playback_test)
 
 set(MODULE_TEST_SRC
+    ${CMAKE_CURRENT_LIST_DIR}/mocks/playbackcommandscontrollermock.h
     ${CMAKE_CURRENT_LIST_DIR}/mocks/playbackconfigurationmock.h
     ${CMAKE_CURRENT_LIST_DIR}/mocks/playbackcontrollermock.h
     ${CMAKE_CURRENT_LIST_DIR}/mocks/playbackstatemock.h
     ${CMAKE_CURRENT_LIST_DIR}/mocks/playbackmock.h
     ${CMAKE_CURRENT_LIST_DIR}/mocks/playermock.h
-    ${CMAKE_CURRENT_LIST_DIR}/playbackcontrollertests.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/playbackcommandsstate_tests.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/playbackcontroller_tests.cpp
 
     # NOTE The playback module uses this utility, but it lives in notationscene,
     # and linking the whole notationscene would drag the UI stack into the tests

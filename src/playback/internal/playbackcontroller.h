@@ -76,8 +76,8 @@ public:
     bool isPlaybackInited() const override;
     muse::async::Channel<bool> playbackInitedChanged() const override;
 
-    bool isPlayAllowed() const override;
-    muse::async::Channel<bool> isPlayAllowedChanged() const override;
+    muse::Ret isPlayAllowed() const override;
+    muse::async::Channel<muse::Ret> isPlayAllowedChanged() const override;
 
     muse::Ret togglePlay() override;
     muse::Ret play(bool showErrors = true) override;
@@ -269,7 +269,7 @@ private:
     bool m_isPlaybackInited = false;
     muse::async::Channel<bool> m_playbackInited;
 
-    muse::async::Channel<bool> m_isPlayAllowedChanged;
+    muse::async::Channel<muse::Ret> m_isPlayAllowedChanged;
     muse::async::Channel<bool> m_isPlayingChanged;
     muse::async::Channel<muse::audio::secs_t> m_playbackPositionChanged;
     muse::async::Channel<bool> m_loopEnabledChanged;

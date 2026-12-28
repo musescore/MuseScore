@@ -102,8 +102,8 @@ void PlaybackContext::resolveImports()
 
 void PlaybackContext::onInit(const IApplication::RunMode& mode)
 {
-    m_playbackController->init();
     m_commandsController->init();
+    m_playbackController->init();
 
     if (mode != IApplication::RunMode::GuiApp) {
         return;

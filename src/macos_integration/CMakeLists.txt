@@ -49,6 +49,7 @@ target_link_libraries(MuseScoreQuickLookPreviewExtension PRIVATE
 )
 
 target_include_directories(MuseScoreQuickLookPreviewExtension PRIVATE
+    ${PROJECT_BINARY_DIR}
     ${PROJECT_SOURCE_DIR}/src
 
     ${MUSE_FRAMEWORK_PATH}
