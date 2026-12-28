@@ -164,7 +164,7 @@
             "displayName": "CI macOS",
             "description": "Universal macOS app",
             "inherits": "ci-base",
-            "installDir": "${sourceDir}/applebuild",
+            "installDir": "${sourceDir}/build.install",
             "cacheVariables": {
                 "CMAKE_OSX_ARCHITECTURES": "arm64;x86_64",
                 "MUSE_MODULE_NETWORK_WEBSOCKET": "ON",
@@ -189,7 +189,7 @@
             "description": "Common settings for builds that are packed into an AppImage",
             "hidden": true,
             "inherits": "ci-base",
-            "installDir": "${sourceDir}/MuseScore",
+            "installDir": "${sourceDir}/build.install/MuseScore",
             "cacheVariables": {
                 "CMAKE_SKIP_RPATH": "ON",
                 "MUSE_APP_INSTALL_SUFFIX": "4portable"

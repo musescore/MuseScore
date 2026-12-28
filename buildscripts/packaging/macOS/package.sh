@@ -99,7 +99,7 @@ notarize_file() {
 # Deploy
 ################################################################
 
-APP_PATH=applebuild/mscore.app
+APP_PATH=build.install/mscore.app
 
 echo "otool -L pre-macdeployqt"
 otool -L ${APP_PATH}/Contents/MacOS/mscore
@@ -166,7 +166,7 @@ if $DO_SIGN; then
     # accepted by Gatekeeper even when it is dragged out of the DMG by hand.
     if $DO_NOTARIZE; then
         echo "Notarize the app"
-        APP_ZIP="applebuild/app-notarization.zip"
+        APP_ZIP="build.install/app-notarization.zip"
         rm -f "$APP_ZIP"
         ditto -c -k --keepParent "${APP_PATH}" "$APP_ZIP"
         notarize_file "$APP_ZIP"
@@ -217,14 +217,14 @@ fi
 DMG_NAME="${VOL_NAME}-uncompressed.dmg"
 COMPRESSED_DMG_NAME="${VOL_NAME}.dmg"
 
-rm -f "applebuild/${COMPRESSED_DMG_NAME}"
+rm -f "build.install/${COMPRESSED_DMG_NAME}"
 
 # Tip: increase the size if error on copy
-diskutil image create blank --size 800m --fs APFS --volumeName "${VOL_NAME}" "applebuild/${DMG_NAME}"
+diskutil image create blank --size 800m --fs APFS --volumeName "${VOL_NAME}" "build.install/${DMG_NAME}"
 
 # Mount the disk image
 VOLUME="/Volumes/${VOL_NAME}"
-ATTACH_OUTPUT=$(diskutil image attach "applebuild/${DMG_NAME}" --mountPoint "${VOLUME}")
+ATTACH_OUTPUT=$(diskutil image attach "build.install/${DMG_NAME}" --mountPoint "${VOLUME}")
 echo "${ATTACH_OUTPUT}"
 DEV=$(echo "${ATTACH_OUTPUT}" | head -n1 | awk '{print $1}')
 
@@ -294,33 +294,33 @@ for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
 done
 
 # Convert the disk image to read-only
-diskutil image create from --format ULFO "applebuild/${DMG_NAME}" "applebuild/${COMPRESSED_DMG_NAME}"
+diskutil image create from --format ULFO "build.install/${DMG_NAME}" "build.install/${COMPRESSED_DMG_NAME}"
 
 if $DO_SIGN; then
     echo "Codesign DMG"
     codesign --timestamp \
         -s "$SIGN_IDENTITY" \
-        "applebuild/${COMPRESSED_DMG_NAME}"
+        "build.install/${COMPRESSED_DMG_NAME}"
 
-    codesign --verify --verbose=2 "applebuild/${COMPRESSED_DMG_NAME}"
+    codesign --verify --verbose=2 "build.install/${COMPRESSED_DMG_NAME}"
 
     # A second submission, on top of the one for the .app: the ticket stapled to
     # the app covers the app alone, and it is the DMG that Gatekeeper checks
     # when someone opens the download.
     if $DO_NOTARIZE; then
         echo "Notarize the DMG"
-        notarize_file "applebuild/${COMPRESSED_DMG_NAME}"
+        notarize_file "build.install/${COMPRESSED_DMG_NAME}"
 
         echo "Staple the DMG"
-        xcrun stapler staple "applebuild/${COMPRESSED_DMG_NAME}"
-        xcrun stapler validate "applebuild/${COMPRESSED_DMG_NAME}"
+        xcrun stapler staple "build.install/${COMPRESSED_DMG_NAME}"
+        xcrun stapler validate "build.install/${COMPRESSED_DMG_NAME}"
 
         # The last word on whether what we are about to ship would open on
         # someone else's Mac, asked of the .app as it is actually distributed:
         # inside the sealed DMG.
         echo "Check the Gatekeeper policy"
         MOUNT_POINT="$(mktemp -d)"
-        diskutil image attach "applebuild/${COMPRESSED_DMG_NAME}" \
+        diskutil image attach "build.install/${COMPRESSED_DMG_NAME}" \
             --mountPoint "$MOUNT_POINT" --nobrowse --readOnly
         MOUNTED_APP="$(ls -d "$MOUNT_POINT"/*.app)"
         syspolicy_status=0
@@ -337,6 +337,6 @@ if $DO_SIGN; then
     fi
 fi
 
-shasum -a 256 "applebuild/${COMPRESSED_DMG_NAME}"
+shasum -a 256 "build.install/${COMPRESSED_DMG_NAME}"
 
-rm "applebuild/${DMG_NAME}"
+rm "build.install/${DMG_NAME}"

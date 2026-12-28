@@ -244,8 +244,8 @@ jobs:
     - name: Generate dSYM
       if: env.DO_UPLOAD_SYMBOLS == 'true'
       run: |
-        cmake -DBIN=applebuild/mscore.app/Contents/MacOS/mscore \
-              -DDSYM=applebuild/mscore.dSYM \
+        cmake -DBIN=build.install/mscore.app/Contents/MacOS/mscore \
+              -DDSYM=build.install/mscore.dSYM \
               -DREQUIRED_SOURCE=src/app/main.cpp \
               -P ./muse/buildscripts/ci/macos/generate_dsym.cmake
 
@@ -256,7 +256,7 @@ jobs:
         SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_MUSE_AUTH_TOKEN }}
         SENTRY_ORG: sentry
       run: |
-        cmake -DFILES="applebuild/mscore.dSYM/Contents/Resources/DWARF/mscore;applebuild/mscore.app/Contents/MacOS/mscore" \
+        cmake -DFILES="build.install/mscore.dSYM/Contents/Resources/DWARF/mscore;build.install/mscore.app/Contents/MacOS/mscore" \
               -P ./muse/buildscripts/ci/tools/sentry/upload_debug_files.cmake
 
     # The signing keychain exists only while packaging, so that no other step
