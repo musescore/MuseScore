@@ -344,7 +344,7 @@ int InstrumentsOnScoreListModel::addInstruments(const QVariantList& instruments)
         instrument.instrumentId = templ.id;
         instrument.name = formatInstrumentTitle(templ.trackName, templ.trait).toQString();
         instrument.description = templ.description.toQString();
-        instrument.hasTablatureVersion = mu::engraving::searchTablatureTemplate(templ.id) != nullptr;
+        instrument.hasTablatureVersion = templ.tablatureLink == TablatureLink::HasTablature;
 
         if (instrument.hasTablatureVersion) {
             instrument.tablatureOption = static_cast<TablatureOption>(map.value("tablatureOption").toInt());

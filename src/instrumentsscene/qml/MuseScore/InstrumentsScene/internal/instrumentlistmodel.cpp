@@ -29,7 +29,6 @@
 #include "translation.h"
 
 #include "engraving/dom/instrtemplate.h"
-#include "engraving/dom/stafftype.h"
 
 #include "log.h"
 
@@ -527,13 +526,8 @@ bool InstrumentListModel::isInstrumentAccepted(const InstrumentTemplate& instrum
         return false;
     }
 
-    // Only the tablature version that can be chosen instead (see searchTablatureTemplate()) is hidden
-    if (m_hidesTablatureVersions && instrument.staffTypePreset && instrument.staffTypePreset->isTabStaff()) {
-        const InstrumentTemplate* tablatureVersion = mu::engraving::searchTablatureTemplate(instrument.initId);
-        return !tablatureVersion || tablatureVersion->id != instrument.id;
-    }
-
-    return true;
+    // the tablature version is chosen in the instrument's dropdown instead
+    return !m_hidesTablatureVersions || instrument.tablatureLink != TablatureLink::IsTablature;
 }
 
 bool InstrumentListModel::isInstrumentIndexValid(int index) const
@@ -547,8 +541,7 @@ bool InstrumentListModel::hasTablatureChoice(const CombinedInstrument& instrumen
         return false;
     }
 
-    const InstrumentTemplate* templ = instrument.templates.at(instrument.currentTemplateIndex);
-    return mu::engraving::searchTablatureTemplate(templ->id) != nullptr;
+    return instrument.templates.at(instrument.currentTemplateIndex)->tablatureLink == TablatureLink::HasTablature;
 }
 
 void InstrumentListModel::setCurrentGenre(const QString& genreId)

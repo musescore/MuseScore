@@ -145,13 +145,16 @@ protected:
         m_guitar.trackName = u"Guitar";
         m_guitar.family = &m_strings;
         m_guitar.sequenceOrder = 2;
+        m_guitar.tablatureLink = TablatureLink::HasTablature;
 
         m_guitarTablature.id = u"guitar-tablature";
         m_guitarTablature.trackName = u"Guitar (tablature)";
         m_guitarTablature.initId = m_guitar.id;
         m_guitarTablature.staffTypePreset = StaffType::preset(StaffTypes::TAB_6COMMON);
+        m_guitarTablature.tablatureLink = TablatureLink::IsTablature;
 
         m_group.instrumentTemplates = { &m_flute, &m_violin, &m_guitar, &m_guitarTablature };
+        m_group.tablatureTemplates = { &m_guitarTablature };
         instrumentGroups.push_back(&m_group);
     }
 

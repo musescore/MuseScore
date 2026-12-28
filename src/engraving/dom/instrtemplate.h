@@ -76,6 +76,12 @@ enum class TablatureOption : signed char {
     TablatureAndNotation  // its own staves, and a tablature staff linked to the first of them
 };
 
+enum class TablatureLink : unsigned char {
+    None = 0,
+    HasTablature, // e.g. a guitar: a tablature version is based on it
+    IsTablature   // the tablature version of its initId template (see searchTablatureTemplate())
+};
+
 //---------------------------------------------------------
 //   InstrumentTemplate
 //---------------------------------------------------------
@@ -95,6 +101,7 @@ public:
     String musicXmlId;          ///< used in MusicXML 3.0
     String description;         ///< a longer description of the instrument
     String initId;              ///< the template this one is based on (<init>), e.g. a guitar's, for its tablature version
+    TablatureLink tablatureLink = TablatureLink::None;
 
     size_t staffCount = 0;
     int sequenceOrder = 0;
@@ -158,6 +165,7 @@ struct InstrumentGroup {
     String name;
     bool extended; // belongs to extended instruments set if true
     std::vector<const InstrumentTemplate*> instrumentTemplates;
+    std::vector<const InstrumentTemplate*> tablatureTemplates; // tab templates based on another (<init>)
     void read(XmlReader&);
     void clear();
 

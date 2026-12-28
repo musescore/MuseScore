@@ -21,6 +21,8 @@
  */
 
 #include <limits>
+#include <unordered_map>
+#include <unordered_set>
 #include "instrtemplate.h"
 
 #include "io/file.h"
@@ -125,6 +127,11 @@ static TraitType traitTypeFromString(const String& str)
     return muse::value(types, str.toLower(), TraitType::Unknown);
 }
 
+static bool isTablatureBasedTemplate(const InstrumentTemplate& templ)
+{
+    return !templ.initId.empty() && templ.staffTypePreset && templ.staffTypePreset->isTabStaff();
+}
+
 //---------------------------------------------------------
 //   read InstrumentGroup
 //---------------------------------------------------------
@@ -140,7 +147,8 @@ void InstrumentGroup::read(XmlReader& e)
         if (tag == "instrument" || tag == "Instrument") {
             String sid = e.attribute("id");
             InstrumentTemplate* t = const_cast<InstrumentTemplate*>(searchTemplate(sid));
-            if (t == 0) {
+            const bool isNew = !t;
+            if (isNew) {
                 t = new InstrumentTemplate;
                 // init with global articulation
                 t->midiArticulations.insert(t->midiArticulations.end(), midiArticulations.begin(), midiArticulations.end());
@@ -181,6 +189,7 @@ void InstrumentGroup::clear()
 {
     muse::DeleteAll(instrumentTemplates);
     instrumentTemplates.clear();
+    tablatureTemplates.clear();
 }
 
 //---------------------------------------------------------
@@ -231,6 +240,7 @@ void InstrumentTemplate::init(const InstrumentTemplate& t)
     instrumentName = t.instrumentName;
     description = t.description;
     initId = t.initId;
+    tablatureLink = t.tablatureLink;
     musicXmlId = t.musicXmlId;
     staffCount = t.staffCount;
     extended = t.extended;
@@ -566,6 +576,7 @@ void InstrumentTemplate::read(XmlReader& e)
                 init(*ttt);
                 id = id_;
                 initId = val; // init() copied the base template's own
+                tablatureLink = TablatureLink::None; // set after loading
             } else {
                 LOGD("InstrumentTemplate:: init instrument <%s> not found", muPrintable(val));
             }
@@ -646,6 +657,37 @@ void clearInstrumentTemplates()
     instrumentOrders.clear();
 }
 
+static void linkTablatureTemplates()
+{
+    std::unordered_map<String, String> firstTabIdByBaseId;
+    std::unordered_set<String> templateIds;
+
+    for (const InstrumentGroup* g : instrumentGroups) {
+        InstrumentGroup* group = const_cast<InstrumentGroup*>(g);
+        group->tablatureTemplates.clear();
+        for (const InstrumentTemplate* it : group->instrumentTemplates) {
+            templateIds.insert(it->id);
+            if (isTablatureBasedTemplate(*it)) {
+                group->tablatureTemplates.push_back(it);
+                firstTabIdByBaseId.emplace(it->initId, it->id);
+            }
+        }
+    }
+
+    for (const InstrumentGroup* g : instrumentGroups) {
+        for (const InstrumentTemplate* it : g->instrumentTemplates) {
+            TablatureLink link = TablatureLink::None;
+            if (muse::contains(firstTabIdByBaseId, it->id)) {
+                link = TablatureLink::HasTablature;
+            } else if (isTablatureBasedTemplate(*it) && muse::contains(templateIds, it->initId)
+                       && firstTabIdByBaseId.at(it->initId) == it->id) {
+                link = TablatureLink::IsTablature;
+            }
+            const_cast<InstrumentTemplate*>(it)->tablatureLink = link;
+        }
+    }
+}
+
 //---------------------------------------------------------
 //   loadInstrumentTemplates
 //---------------------------------------------------------
@@ -704,6 +746,8 @@ bool loadInstrumentTemplates(const muse::io::path_t& instrTemplatesPath)
         }
     }
 
+    linkTablatureTemplates();
+
     return true;
 }
 
@@ -725,10 +769,9 @@ const InstrumentTemplate* searchTablatureTemplate(const String& templateId)
         return nullptr;
     }
 
-    // Some templates are based on others without being their tablature version
     for (const InstrumentGroup* g : instrumentGroups) {
-        for (const InstrumentTemplate* it : g->instrumentTemplates) {
-            if (it->initId == templateId && it->staffTypePreset && it->staffTypePreset->isTabStaff()) {
+        for (const InstrumentTemplate* it : g->tablatureTemplates) {
+            if (it->initId == templateId) {
                 return it;
             }
         }

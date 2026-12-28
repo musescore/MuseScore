@@ -107,11 +107,13 @@ protected:
         // A guitar; its tablature version; a guitar based on it without tablature; and a second tablature version
         InstrumentGroup& plucked = addGroup(u"plucked", u"Plucked strings");
 
-        addTemplate(u"guitar", u"Guitar", plucked, m_common);
+        InstrumentTemplate& guitar = addTemplate(u"guitar", u"Guitar", plucked, m_common);
+        guitar.tablatureLink = TablatureLink::HasTablature;
 
         InstrumentTemplate& tablature = addTemplate(u"guitar-tablature", u"Guitar (tablature)", plucked, m_common);
         tablature.initId = u"guitar";
         tablature.staffTypePreset = StaffType::preset(StaffTypes::TAB_6COMMON);
+        tablature.tablatureLink = TablatureLink::IsTablature;
 
         InstrumentTemplate& steel = addTemplate(u"guitar-steel", u"Steel guitar", plucked, m_common);
         steel.initId = u"guitar";
@@ -119,6 +121,8 @@ protected:
         InstrumentTemplate& simpleTablature = addTemplate(u"guitar-tablature-simple", u"Guitar (simple tablature)", plucked, m_common);
         simpleTablature.initId = u"guitar";
         simpleTablature.staffTypePreset = StaffType::preset(StaffTypes::TAB_6SIMPLE);
+
+        plucked.tablatureTemplates = { &tablature, &simpleTablature };
     }
 
     InstrumentGroup& addGroup(const String& id, const String& name)
