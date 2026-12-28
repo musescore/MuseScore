@@ -190,12 +190,12 @@ muse::Ret PlaybackController::isPlayAllowed() const
         return NotProjectOpenedRet;
     }
 
-    IF_ASSERT_FAILED(m_masterNotation) {
+    if (!m_masterNotation) {
         return NotProjectOpenedRet;
     }
 
     const MasterScore* masterScore = m_masterNotation->masterScore();
-    IF_ASSERT_FAILED(masterScore) {
+    if (!masterScore) {
         return NotProjectOpenedRet;
     }
 

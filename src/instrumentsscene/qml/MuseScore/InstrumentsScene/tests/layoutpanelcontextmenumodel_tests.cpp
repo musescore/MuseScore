@@ -30,7 +30,7 @@
 #include "notation/tests/mocks/notationmock.h"
 #include "notation/tests/mocks/notationpartsmock.h"
 #include "project/tests/mocks/projectsessionmock.h"
-#include "shortcuts_v2/tests/mocks/commandshortcutsregistermock.h"
+#include "shortcuts/tests/mocks/commandshortcutsregistermock.h"
 
 using namespace ::testing;
 using namespace mu::instrumentsscene;

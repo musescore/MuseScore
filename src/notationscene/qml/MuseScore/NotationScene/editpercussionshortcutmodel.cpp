@@ -24,7 +24,7 @@
 
 #include "translation.h"
 
-#include "shortcuts_v2/shortcutstypes.h"
+#include "shortcuts/shortcutstypes.h"
 
 using namespace muse;
 using namespace mu::notation;

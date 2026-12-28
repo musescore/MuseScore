@@ -41,7 +41,7 @@
 #include "ui/view/iconcodes.h"
 #include "types/commontypes.h"
 #include "rcommand/icommanddispatcher.h"
-#include "shortcuts_v2/icommandshortcutsregister.h"
+#include "shortcuts/icommandshortcutsregister.h"
 
 namespace mu::propertiespanel {
 using MeasurementUnits = CommonTypes::MeasurementUnits;

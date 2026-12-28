@@ -31,7 +31,7 @@
 #include "modularity/ioc.h"
 #include "appshell/iappshellconfiguration.h"
 #include "interactive/iinteractive.h"
-#include "shortcuts_v2/icommandshortcutsregister.h"
+#include "shortcuts/icommandshortcutsregister.h"
 #include "midiremote/imidiremote.h"
 
 #include "preferencepageitem.h"

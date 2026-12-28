@@ -25,7 +25,7 @@
 #include <memory>
 
 #include "modularity/ioc.h"
-#include "shortcuts_v2/ishortcutsresolver.h"
+#include "shortcuts/ishortcutsresolver.h"
 #include "ui/inavigationcontroller.h"
 #include "notation/inotationcommandscontroller.h"
 

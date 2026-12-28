@@ -41,7 +41,7 @@
 #include "project/iprojectsession.h"
 #include "rcommand/icommanddispatcher.h"
 #include "interactive/iinteractive.h"
-#include "shortcuts_v2/icommandshortcutsregister.h"
+#include "shortcuts/icommandshortcutsregister.h"
 #include "ui/inavigationcontroller.h"
 
 #include "layoutpanelutils.h"
