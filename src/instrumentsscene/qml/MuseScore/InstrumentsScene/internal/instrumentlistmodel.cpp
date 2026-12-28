@@ -23,6 +23,7 @@
 #include "instrumentlistmodel.h"
 
 #include <algorithm>
+#include <set>
 #include <utility>
 
 #include "translation.h"
@@ -39,7 +40,6 @@ using namespace muse::uicomponents;
 static const QString ALL_INSTRUMENTS_GENRE_ID("ALL_INSTRUMENTS");
 static const QString NONE_GROUP_ID("");
 static const QString FIRST_GROUP_ID("FIRST_GROUP_ID");
-static const QString INSTRUMENT_TEMPLATE_KEY("instrumentTemplate");
 
 InstrumentListModel::InstrumentListModel(QObject* parent)
     : QAbstractListModel(parent), m_selection(new ItemMultiSelectionModel(this))
@@ -83,6 +83,8 @@ QVariant InstrumentListModel::data(const QModelIndex& index, int role) const
     }
     case RoleCurrentTraitIndex:
         return static_cast<int>(instrument.currentTemplateIndex);
+    case RoleTablatureOption:
+        return hasTablatureChoice(instrument) ? static_cast<int>(instrument.tablatureOption) : -1;
     case RoleIsSelected:
         return m_selection->isSelected(index);
     }
@@ -104,11 +106,24 @@ bool InstrumentListModel::setData(const QModelIndex& index, const QVariant& valu
     case RoleTraits:
     case RoleIsSelected:
         break;
+    case RoleTablatureOption: {
+        CombinedInstrument& instrument = m_instruments[row];
+        const int option = value.toInt();
+        if (!hasTablatureChoice(instrument) || option < static_cast<int>(TablatureOption::Notation)
+            || option > static_cast<int>(TablatureOption::TablatureAndNotation)) {
+            return false;
+        }
+
+        instrument.tablatureOption = static_cast<TablatureOption>(option);
+        emit dataChanged(index, index, { RoleTablatureOption });
+        selectInstrument(row);
+        return true;
+    }
     case RoleCurrentTraitIndex:
         CombinedInstrument& instrument = m_instruments[row];
         instrument.currentTemplateIndex = value.toInt();
         selectInstrument(index.row());
-        emit dataChanged(index, index, { RoleCurrentTraitIndex });
+        emit dataChanged(index, index, { RoleCurrentTraitIndex, RoleTablatureOption });
         emit selectionChanged();
         return true;
     }
@@ -128,7 +143,8 @@ QHash<int, QByteArray> InstrumentListModel::roleNames() const
         { RoleDescription, "description" },
         { RoleIsSelected, "isSelected" },
         { RoleTraits, "traits" },
-        { RoleCurrentTraitIndex, "currentTraitIndex" }
+        { RoleCurrentTraitIndex, "currentTraitIndex" },
+        { RoleTablatureOption, "tablatureOption" }
     };
 
     return roles;
@@ -252,29 +268,28 @@ void InstrumentListModel::selectInstrument(int instrumentIndex)
     }
 }
 
-QStringList InstrumentListModel::selectedInstrumentIdList() const
+QVariantList InstrumentListModel::selectedInstruments() const
 {
-    const QList<int> rows = m_selection->selectedRows();
+    QVariantList result;
+    std::set<QString> ids;
 
-    QSet<QString> result;
-    result.reserve(rows.size());
-
-    for (int row : rows) {
+    for (int row : m_selection->selectedRows()) {
         const CombinedInstrument& instrument = m_instruments.at(row);
-
         if (instrument.currentTemplateIndex >= instrument.templates.size()) {
             continue;
         }
 
         const InstrumentTemplate* templ = instrument.templates.at(instrument.currentTemplateIndex);
-        if (templ->id.empty()) {
+        const QString id = templ->id.toQString();
+        if (id.isEmpty() || !ids.insert(id).second) {
             continue;
         }
 
-        result << templ->id.toQString();
+        const TablatureOption option = hasTablatureChoice(instrument) ? instrument.tablatureOption : TablatureOption::Notation;
+        result << QVariantMap { { "instrumentId", id }, { "tablatureOption", static_cast<int>(option) } };
     }
 
-    return QStringList(result.begin(), result.end());
+    return result;
 }
 
 void InstrumentListModel::setCurrentGenreIndex(int index)
@@ -524,6 +539,16 @@ bool InstrumentListModel::isInstrumentAccepted(const InstrumentTemplate& instrum
 bool InstrumentListModel::isInstrumentIndexValid(int index) const
 {
     return index >= 0 && index < m_instruments.size();
+}
+
+bool InstrumentListModel::hasTablatureChoice(const CombinedInstrument& instrument) const
+{
+    if (!m_hidesTablatureVersions || instrument.currentTemplateIndex >= instrument.templates.size()) {
+        return false;
+    }
+
+    const InstrumentTemplate* templ = instrument.templates.at(instrument.currentTemplateIndex);
+    return mu::engraving::searchTablatureTemplate(templ->id) != nullptr;
 }
 
 void InstrumentListModel::setCurrentGenre(const QString& genreId)

@@ -39,8 +39,8 @@ Item {
     // italics until accepted (off when all instruments are new)
     property bool highlightsNewInstruments: false
 
-    function addInstruments(instrumentIdList) {
-        prv.keepScrollPosition(() => root.instrumentsOnScoreModel.addInstruments(instrumentIdList))
+    function addInstruments(instruments) {
+        prv.keepScrollPosition(() => root.instrumentsOnScoreModel.addInstruments(instruments))
     }
 
     QtObject {

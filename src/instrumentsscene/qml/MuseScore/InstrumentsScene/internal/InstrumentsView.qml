@@ -97,6 +97,7 @@ Item {
             required isSelected
             required property var traits
             required property int currentTraitIndex
+            required property int tablatureOption
             required property int index
 
             navigation.name: name
@@ -115,7 +116,13 @@ Item {
                 id: itemTitleLabel
                 anchors.left: parent.left
                 anchors.leftMargin: 12
-                anchors.right: traitsBox.visible ? traitsBox.left : parent.right
+                anchors.right: {
+                    if (traitsBox.visible) {
+                        return traitsBox.left
+                    }
+
+                    return tablatureLoader.active ? tablatureLoader.left : parent.right
+                }
                 anchors.rightMargin: 4
                 anchors.verticalCenter: parent.verticalCenter
 
@@ -142,41 +149,14 @@ Item {
                 navigation.accessible.name: itemTitleLabel.text + " " + qsTrc("instruments", "traits")
                 navigation.accessible.row: item.index
 
-                anchors.right: parent.right
+                anchors.right: tablatureLoader.active ? tablatureLoader.left : parent.right
                 anchors.rightMargin: 4
                 anchors.verticalCenter: parent.verticalCenter
 
                 width: 86
                 height: 24
 
-                contentItem: Item {
-                    property string text: ""
-                    property alias labelItem: labelItem
-
-                    StyledTextLabel {
-                        id: labelItem
-
-                        anchors.top: parent.top
-                        anchors.bottom: parent.bottom
-                        anchors.left: parent.left
-                        anchors.right: dropIconItem.left
-                        anchors.leftMargin: 8
-                        anchors.rightMargin: 6
-
-                        horizontalAlignment: Text.AlignLeft
-                        text: parent.text
-                    }
-
-                    StyledIconLabel {
-                        id: dropIconItem
-
-                        anchors.verticalCenter: parent.verticalCenter
-                        anchors.right: parent.right
-                        anchors.rightMargin: 4
-
-                        iconCode: IconCode.SMALL_ARROW_DOWN
-                    }
-                }
+                contentItem: dropdownContentComp
 
                 visible: traitsBox.count > 1
 
@@ -186,6 +166,70 @@ Item {
                 onActivated: function(index, value) {
                     item.model.currentTraitIndex = index
                 }
+            }
+
+            Loader {
+                id: tablatureLoader
+
+                anchors.right: parent.right
+                anchors.rightMargin: 4
+                anchors.verticalCenter: parent.verticalCenter
+
+                width: 86
+                height: 24
+
+                active: item.tablatureOption >= 0
+                sourceComponent: TablatureOptionDropdown {
+                    tablatureOption: item.tablatureOption
+                    instrumentName: itemTitleLabel.text
+
+                    navigation.name: "TablatureOptionBox"
+                    navigation.panel: instrumentsView.navigation
+                    navigation.row: item.navigation.row
+                    navigation.column: 2
+                    navigation.accessible.row: item.index
+
+                    contentItem: dropdownContentComp
+
+                    onActivated: function(index, value) {
+                        item.model.tablatureOption = index
+                    }
+                }
+            }
+        }
+    }
+
+    Component {
+        id: dropdownContentComp
+
+        Item {
+            id: compactContent
+
+            property string text: ""
+            property alias labelItem: labelItem
+
+            StyledTextLabel {
+                id: labelItem
+
+                anchors.top: compactContent.top
+                anchors.bottom: compactContent.bottom
+                anchors.left: compactContent.left
+                anchors.right: dropIconItem.left
+                anchors.leftMargin: 8
+                anchors.rightMargin: 6
+
+                horizontalAlignment: Text.AlignLeft
+                text: compactContent.text
+            }
+
+            StyledIconLabel {
+                id: dropIconItem
+
+                anchors.verticalCenter: compactContent.verticalCenter
+                anchors.right: compactContent.right
+                anchors.rightMargin: 4
+
+                iconCode: IconCode.SMALL_ARROW_DOWN
             }
         }
     }

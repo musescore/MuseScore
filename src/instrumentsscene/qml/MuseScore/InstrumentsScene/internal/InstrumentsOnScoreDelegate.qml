@@ -201,7 +201,7 @@ ListItemBlank {
             anchors.right: contentArea.right
             anchors.rightMargin: 4
             anchors.verticalCenter: contentArea.verticalCenter
-            width: 112
+            width: 116
             height: 24
 
             active: root.tablatureOption >= 0
@@ -243,19 +243,14 @@ ListItemBlank {
     Component {
         id: tablatureDropdownComp
 
-        StyledDropdown {
+        TablatureOptionDropdown {
+            tablatureOption: root.tablatureOption
+            instrumentName: itemTitleLabel.text
+
             navigation.name: root.name + "TablatureOption"
             navigation.panel: root.navigationPanel
             navigation.row: 1 + root.index
             navigation.column: 1 // shares the expand button's column (headers are never new)
-            navigation.accessible.name: itemTitleLabel.text + " " + qsTrc("instruments", "notation type")
-
-            model: [
-                qsTrc("instruments", "Notation"),
-                qsTrc("instruments", "Tablature"),
-                qsTrc("instruments", "Tab & notation")
-            ]
-            currentIndex: Math.max(root.tablatureOption, 0)
 
             onActivated: function(index, value) {
                 root.model.tablatureOption = index

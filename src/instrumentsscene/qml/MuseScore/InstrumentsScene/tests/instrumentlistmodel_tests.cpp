@@ -148,6 +148,11 @@ protected:
         return templ;
     }
 
+    static QVariantMap newInstrument(const QString& id, TablatureOption option = TablatureOption::Notation)
+    {
+        return { { "instrumentId", id }, { "tablatureOption", static_cast<int>(option) } };
+    }
+
     int role(const QByteArray& name) const
     {
         return m_model->roleNames().key(name);
@@ -275,7 +280,7 @@ TEST_F(InstrumentsScene_InstrumentListModelTests, SetData_CurrentTraitIndex_Sele
     // [THEN] The C trumpet is shown and selected
     EXPECT_EQ(rowData(0, "currentTraitIndex").toInt(), 1);
     EXPECT_EQ(rowData(0, "description").toString(), "A C trumpet");
-    EXPECT_EQ(m_model->selectedInstrumentIdList(), QStringList({ "trumpet-c" }));
+    EXPECT_EQ(m_model->selectedInstruments(), QVariantList({ newInstrument("trumpet-c") }));
 }
 
 // ---- Selection
@@ -291,7 +296,7 @@ TEST_F(InstrumentsScene_InstrumentListModelTests, SelectInstrument_SelectsRow)
     // [THEN] It's selected, and described
     EXPECT_TRUE(m_model->hasSelection());
     EXPECT_TRUE(rowData(0, "isSelected").toBool());
-    EXPECT_EQ(m_model->selectedInstrumentIdList(), QStringList({ "flute" }));
+    EXPECT_EQ(m_model->selectedInstruments(), QVariantList({ newInstrument("flute") }));
 
     const QVariantMap selected = m_model->selectedInstrument().toMap();
     EXPECT_EQ(selected.value("instrumentId").toString(), "flute");

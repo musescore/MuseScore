@@ -81,6 +81,7 @@ qt_add_qml_module(instrumentsscene_qml
         internal/StaffSettingsPopup.qml
         internal/SystemObjectsLayerHelpPopup.qml
         internal/SystemObjectsLayerSettingsPopup.qml
+        internal/TablatureOptionDropdown.qml
         LayoutPanel.qml
     IMPORTS
         TARGET muse_ui_qml

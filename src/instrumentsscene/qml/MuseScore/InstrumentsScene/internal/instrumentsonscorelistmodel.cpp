@@ -325,15 +325,16 @@ void InstrumentsOnScoreListModel::loadOrders()
     }
 }
 
-int InstrumentsOnScoreListModel::addInstruments(const QStringList& instrumentIdList)
+int InstrumentsOnScoreListModel::addInstruments(const QVariantList& instruments)
 {
     TRACEFUNC;
 
-    InstrumentList instruments = m_instruments;
+    InstrumentList newInstruments = m_instruments;
     int firstRow = -1;
 
-    for (const QString& id : instrumentIdList) {
-        const InstrumentTemplate& templ = repository()->instrumentTemplate(id);
+    for (const QVariant& item : instruments) {
+        const QVariantMap map = item.toMap();
+        const InstrumentTemplate& templ = repository()->instrumentTemplate(map.value("instrumentId").toString());
         if (!templ.isValid()) {
             continue;
         }
@@ -345,12 +346,16 @@ int InstrumentsOnScoreListModel::addInstruments(const QStringList& instrumentIdL
         instrument.description = templ.description.toQString();
         instrument.hasTablatureVersion = mu::engraving::searchTablatureTemplate(templ.id) != nullptr;
 
+        if (instrument.hasTablatureVersion) {
+            instrument.tablatureOption = static_cast<TablatureOption>(map.value("tablatureOption").toInt());
+        }
+
         // Inserting above an earlier instrument shifts it down
-        const int row = insertInstrument(instruments, instrument);
+        const int row = insertInstrument(newInstruments, instrument);
         firstRow = firstRow < 0 ? row : std::min(firstRow, row);
     }
 
-    setInstruments(instruments);
+    setInstruments(newInstruments);
     verifyScoreOrder();
 
     return firstRow;
