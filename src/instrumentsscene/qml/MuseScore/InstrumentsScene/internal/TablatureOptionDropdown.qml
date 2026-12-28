@@ -38,4 +38,7 @@ StyledDropdown {
         qsTrc("instruments", "Tab & notation")
     ]
     currentIndex: Math.max(root.tablatureOption, 0)
+    popupFitsContents: true
+    leftPadding: 8
+    rightPadding: 4
 }

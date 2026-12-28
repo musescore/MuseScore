@@ -156,12 +156,14 @@ Item {
                 width: 86
                 height: 24
 
-                contentItem: dropdownContentComp
+                leftPadding: 8
+                rightPadding: 4
 
                 visible: traitsBox.count > 1
 
                 model: item.traits
                 currentIndex: item.currentTraitIndex
+                popupFitsContents: true
 
                 onActivated: function(index, value) {
                     item.model.currentTraitIndex = index
@@ -189,47 +191,10 @@ Item {
                     navigation.column: 2
                     navigation.accessible.row: item.index
 
-                    contentItem: dropdownContentComp
-
                     onActivated: function(index, value) {
                         item.model.tablatureOption = index
                     }
                 }
-            }
-        }
-    }
-
-    Component {
-        id: dropdownContentComp
-
-        Item {
-            id: compactContent
-
-            property string text: ""
-            property alias labelItem: labelItem
-
-            StyledTextLabel {
-                id: labelItem
-
-                anchors.top: compactContent.top
-                anchors.bottom: compactContent.bottom
-                anchors.left: compactContent.left
-                anchors.right: dropIconItem.left
-                anchors.leftMargin: 8
-                anchors.rightMargin: 6
-
-                horizontalAlignment: Text.AlignLeft
-                text: compactContent.text
-            }
-
-            StyledIconLabel {
-                id: dropIconItem
-
-                anchors.verticalCenter: compactContent.verticalCenter
-                anchors.right: compactContent.right
-                anchors.rightMargin: 4
-
-                iconCode: IconCode.SMALL_ARROW_DOWN
             }
         }
     }
