@@ -120,7 +120,8 @@ private:
 
     muse::Ret loadTemplate(const ProjectCreateOptions& projectOptions);
 
-    muse::Ret doLoad(const muse::io::path_t& path, const OpenParams& params, const std::string& format);
+    muse::Ret doLoad(const muse::io::path_t& path, const OpenParams& params, const std::string& format,
+                     const ProjectCreateOptions* templateOptions = nullptr);
     muse::Ret doImport(const muse::io::path_t& path, const OpenParams& params);
 
     muse::Ret saveScore(const muse::io::path_t& path, const std::string& fileSuffix, bool generateBackup = true,

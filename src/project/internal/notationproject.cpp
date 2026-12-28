@@ -153,7 +153,8 @@ Ret NotationProject::load(const muse::io::path_t& path, const OpenParams& openPa
     return ret;
 }
 
-Ret NotationProject::doLoad(const muse::io::path_t& path, const OpenParams& openParams, const std::string& format)
+Ret NotationProject::doLoad(const muse::io::path_t& path, const OpenParams& openParams, const std::string& format,
+                            const ProjectCreateOptions* templateOptions)
 {
     TRACEFUNC;
 
@@ -229,6 +230,11 @@ Ret NotationProject::doLoad(const muse::io::path_t& path, const OpenParams& open
     }
 
     mu::engraving::compat::EngravingCompat::doPostLayoutCompatIfNeeded(m_engravingProject->masterScore());
+
+    if (templateOptions) {
+        setupScoreMetaTags(masterScore, *templateOptions);
+        m_masterNotation->applyOptions(masterScore, templateOptions->scoreOptions, true /*createdFromTemplate*/);
+    }
 
     // Load audio settings
     bool tryCompatAudio = false;
@@ -404,20 +410,17 @@ Ret NotationProject::loadTemplate(const ProjectCreateOptions& projectOptions)
 {
     TRACEFUNC;
 
-    Ret ret = load(projectOptions.templatePath);
+    const muse::io::path_t& templatePath = projectOptions.templatePath;
+    setPath(templatePath);
+
+    Ret ret = doLoad(templatePath, OpenParams(), io::suffix(templatePath), &projectOptions);
 
     if (ret) {
         setPath(projectOptions.title.isEmpty() ? scoreDefaultTitle() : projectOptions.title);
-
-        mu::engraving::MasterScore* masterScore = m_masterNotation->masterScore();
-        setupScoreMetaTags(masterScore, projectOptions);
-
-        m_masterNotation->notation()->undoStack()->lock();
-        m_masterNotation->applyOptions(masterScore, projectOptions.scoreOptions, true /*createdFromTemplate*/);
-        m_masterNotation->notation()->undoStack()->unlock();
-
+        listenIfNeedSaveChanges();
         setNeedSave(false);
         m_isNewlyCreated = true;
+        m_isImported = m_masterNotation->mscVersion() < 400;
     }
 
     return ret;
