@@ -454,6 +454,29 @@ TEST_F(InstrumentsScene_PartTreeItemTests, CanAcceptDrop_BelowOtherGroupFromBelo
     EXPECT_FALSE(header->canAcceptDrop(cItem, LayoutPanelItemType::BELOW_ITEM));
 }
 
+TEST_F(InstrumentsScene_PartTreeItemTests, DropTarget_OnOtherGroupFromBelow)
+{
+    // [GIVEN] B in a shared-staves group at the top, then C; C can share staves
+    Part* b = addPart();
+    Part* c = addPart();
+
+    const SharedPart* s = addSharedPart({ b });
+
+    PartTreeItem* header = appendGroupItem(s);
+    appendPartItem(b, header);
+
+    PartTreeItem* cItem = appendPartItem(c);
+
+    ON_CALL(*m_parts, canShareStaves(c)).WillByDefault(Return(true));
+
+    // [THEN] C dragged onto the group's top half moves above the group, without a drop target
+    EXPECT_EQ(header->dropTarget(cItem, LayoutPanelItemType::ON_ITEM_TOP_HALF), nullptr);
+    EXPECT_TRUE(header->canAcceptDrop(cItem, LayoutPanelItemType::ON_ITEM_TOP_HALF));
+
+    // [THEN] C dragged onto the group's bottom half joins it on release
+    EXPECT_EQ(header->dropTarget(cItem, LayoutPanelItemType::ON_ITEM_BOTTOM_HALF), header);
+}
+
 TEST_F(InstrumentsScene_PartTreeItemTests, CanAcceptDrop_FromOtherGroup_OnlyFromAbove)
 {
     // [GIVEN] X, then A, B, C in a shared-staves group, then D in another one; C and D can share staves

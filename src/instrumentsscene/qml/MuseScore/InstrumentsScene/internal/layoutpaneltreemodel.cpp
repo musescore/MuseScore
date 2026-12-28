@@ -1092,7 +1092,11 @@ void LayoutPanelTreeModel::dragOver(const QModelIndex& targetIndex, LayoutPanelI
         return;
     }
 
-    AbstractLayoutPanelTreeItem* dropTarget = target->dropTarget(source, position);
+    // The deepest row with a target wins, so a member's group isn't asked about the member's halves
+    AbstractLayoutPanelTreeItem* dropTarget = nullptr;
+    for (const AbstractLayoutPanelTreeItem* item = hovered; !dropTarget && item != target->parentItem(); item = item->parentItem()) {
+        dropTarget = item->dropTarget(source, position);
+    }
     setDropTarget(dropTarget);
 
     if (dropTarget || !target->canAcceptDrop(source, position)) {
