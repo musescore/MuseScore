@@ -56,6 +56,16 @@ function doGoToInstrument(name)
     Navigation.goToControl("NavigationLeftPanel", "LayoutPanelTree", name)
 }
 
+//! NOTE trigger() only queues the command, but going to another control is immediate.
+//! Let the row be selected first, otherwise the header button acts on the previously selected instrument.
+//! The wait is fixed because Testflow can't see which row is selected
+function doSelectInstrument(name)
+{
+    doGoToInstrument(name)
+    Navigation.trigger()
+    api.testflow.sleep(200)
+}
+
 module.exports = {
     openInstrumentsPanel: doOpenInstrumentsPanel,
 
@@ -114,24 +124,21 @@ module.exports = {
 
     moveDownInstrument: function(instrument)
     {
-        doGoToInstrument(instrument)
-        Navigation.trigger() // select instrument
+        doSelectInstrument(instrument)
         Navigation.triggerControl("NavigationLeftPanel", "InstrumentsHeader", "Down")
 
     },
 
     moveUpInstrument: function(instrument)
     {
-        doGoToInstrument(instrument)
-        Navigation.trigger() // select instrument
+        doSelectInstrument(instrument)
         Navigation.triggerControl("NavigationLeftPanel", "InstrumentsHeader", "Up")
 
     },
 
     removeInstrument: function(instrument)
     {
-        doGoToInstrument(instrument)
-        Navigation.trigger() // select instrument
+        doSelectInstrument(instrument)
         Navigation.triggerControl("NavigationLeftPanel", "InstrumentsHeader", "Remove")
     }
 }

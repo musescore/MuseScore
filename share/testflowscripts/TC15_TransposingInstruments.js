@@ -22,7 +22,7 @@
 
 //! NOTE Covers C064 (concert pitch on/off), C065 (note entry in both pitch modes),
 //! C066 (key changes with transposing instruments), C067 (respelling), C068 (transposing a selection),
-//! C069 (copy and paste between instruments), C072 (concert pitch in parts) and adding an instrument (C012)
+//! C069 (copy and paste between instruments), C072 (concert pitch in parts), adding an instrument (C012) and removing it
 //! from the Testflow Coverage sheet.
 //! Each note is described as pitch/tpc1/tpc2: sounding pitch, concert spelling, written spelling.
 //! tpc: 14 = C, +1 = a fifth up (15 = G, 16 = D ... 20 = F♯, 21 = C♯), -1 = a fifth down (13 = F, 12 = B♭ ...)
@@ -51,6 +51,8 @@ const TOGGLE_MMREST = "command://notation/toggle-mmrest"
 const COPY = "command://notation/copy"
 const PASTE = "command://notation/paste"
 const TRANSPOSE_UP = "command://notation/transpose-semitone/up"
+const UNDO = "command://notation/undo"
+const REDO = "command://notation/redo"
 
 //! NOTE Copy and paste: Piano's measure 2 (concert G A B♭ C) is pasted into measure 3 (concert E♭ major) of another staff
 const COPY_START = 1920
@@ -274,7 +276,19 @@ function stateLines()
     return lines
 }
 
+function instrumentNames()
+{
+    var names = []
+    var parts = engraving.curScore.parts
+    for (var i = 0; i < parts.length; ++i) {
+        names.push(parts[i].partName)
+    }
+    return names.join(", ")
+}
+
 var startLines = []
+var beforeAddLines = []
+var beforeAddNames = ""
 var finalLines = []
 var piccoloNotes = ""
 
@@ -303,7 +317,7 @@ function pasteAt(p)
 var testCase = {
     name: "TC15: Transposing instruments",
     description: "Concert pitch, note entry in both pitch modes, key changes, respelling, copy and paste, transposing a selection, "
-                 + "adding an instrument, concert pitch in parts",
+                 + "adding and removing an instrument, concert pitch in parts",
     steps: [
         {name: "Close score (if opened) and go to home to start", func: function() {
             Project.closeIfOpened()
@@ -455,6 +469,8 @@ var testCase = {
             ScoreContent.expectSameLines(others, after, "other instruments not changed")
         }},
         {name: "Add a Tenor Saxophone: it gets the score's keys, written a tone higher", func: function() {
+            beforeAddLines = stateLines()
+            beforeAddNames = instrumentNames()
             Instruments.openAddInstrumentsDialog()
             Instruments.chooseInstrument("Woodwinds", "Tenor Saxophone")
             Instruments.doneAddInstruments()
@@ -464,6 +480,28 @@ var testCase = {
             toggleConcertPitch()
             expectEqual("0 -3 5", keysOf(part("Tenor")), "Tenor Saxophone keys in concert pitch")
             toggleConcertPitch()
+            Score.focusIn()
+        }},
+        {name: "Remove the Tenor Saxophone: the other instruments are not changed, undo and redo work", func: function() {
+            var withTenorLines = stateLines()
+            var withTenorNames = instrumentNames()
+            Instruments.openInstrumentsPanel()
+            Instruments.removeInstrument("Tenor Saxophone")
+            api.testflow.seeChanges()
+            expectEqual(beforeAddNames, instrumentNames(), "instruments after removing")
+            expectEqual(5, engraving.curScore.parts.length, "instruments")
+            ScoreContent.expectSameLines(beforeAddLines, stateLines(), "after removing the Tenor Saxophone")
+
+            api.dispatcher.dispatch(UNDO)
+            api.testflow.seeChanges()
+            expectEqual(withTenorNames, instrumentNames(), "instruments after undo")
+            expectEqual("2 -1 -5", keysOf(part("Tenor")), "Tenor Saxophone written keys after undo")
+            ScoreContent.expectSameLines(withTenorLines, stateLines(), "after undoing the removal")
+
+            api.dispatcher.dispatch(REDO)
+            api.testflow.seeChanges()
+            expectEqual(beforeAddNames, instrumentNames(), "instruments after redo")
+            ScoreContent.expectSameLines(beforeAddLines, stateLines(), "after redoing the removal")
             Score.focusIn()
         }},
         {name: "Concert pitch in a part is separate from the score", func: function() {
