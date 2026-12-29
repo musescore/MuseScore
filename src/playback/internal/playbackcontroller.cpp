@@ -689,11 +689,6 @@ muse::Ret PlaybackController::togglePlay()
         return pause();
     }
 
-    if (isPaused()) {
-        doResume();
-        return make_ok();
-    }
-
     return play();
 }
 
