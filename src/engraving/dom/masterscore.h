@@ -44,14 +44,6 @@ class ScoreAccess;
 class ReadStyleHook;
 }
 
-namespace mu::engraving::read114 {
-class Read114;
-}
-
-namespace mu::engraving::read400 {
-class Read400;
-}
-
 namespace mu::engraving {
 class Excerpt;
 class MasterScore;
@@ -222,8 +214,6 @@ private:
 
     friend class EngravingProject;
     friend class compat::ScoreAccess;
-    friend class read114::Read114;
-    friend class read400::Read400;
     friend class TransactionManager;
 
     MasterScore(const muse::modularity::ContextPtr& iocCtx, std::weak_ptr<EngravingProject> project = std::weak_ptr<EngravingProject>());
