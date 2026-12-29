@@ -34,6 +34,7 @@
 #include "cloud/clouderrors.h"
 #include "cloud/qml/Muse/Cloud/enums.h"
 #include "engraving/infrastructure/mscio.h"
+#include "engraving/types/constants.h"
 
 #include "notation/imasternotation.h"
 #include "notation/inotation.h"
@@ -60,6 +61,9 @@ static Promise<T> resolvedPromise(const T& value)
 
 static constexpr int RETRY_SAVE_BTN_ID = int(IInteractive::Button::CustomButton);
 static constexpr int SAVE_AS_BTN_ID    = RETRY_SAVE_BTN_ID + 1;
+
+static constexpr int SAVE_ANYWAY_BTN_ID = int(IInteractive::Button::CustomButton);
+static constexpr int SAVE_COPY_BTN_ID   = SAVE_ANYWAY_BTN_ID + 1;
 
 INotationProjectPtr SaveProjectScenario::currentNotationProject() const
 {
@@ -171,28 +175,93 @@ Promise<Ret> SaveProjectScenario::saveProject(SaveMode saveMode, SaveLocationTyp
         const bool wantNewCloudSave = saveLocationType == SaveLocationType::Cloud && !project->isCloudProject();
         if (isExistingSave && !wantNewCloudSave) {
             // Under these conditions, we can save without asking...
-            SaveLocation location;
-            if (project->isCloudProject()) {
-                location = SaveLocation(SaveLocationType::Cloud, project->cloudInfo());
-            } else {
-                location = SaveLocation(SaveLocationType::Local);
-            }
-            return saveProjectAt(location, saveMode, force);
+            const SaveLocation location = project->isCloudProject()
+                                          ? SaveLocation(SaveLocationType::Cloud, project->cloudInfo())
+                                          : SaveLocation(SaveLocationType::Local);
+            return saveExistingProject(project, location, saveMode, force);
         }
 
-        return askSaveLocation(project, saveMode, saveLocationType)
-               .then<Ret>(this, [this, saveMode, force](const RetVal<SaveLocation>& response, auto resolve) {
-            if (!response.ret) {
-                LOGE() << response.ret.toString();
-                return resolve(response.ret);
-            }
+        return askLocationAndSaveProject(project, saveMode, saveMode, saveLocationType, force);
+    });
+}
 
-            saveProjectAt(response.val, saveMode, force).onResolve(this, [resolve](const Ret& ret) {
-                (void)resolve(ret);
-            });
+Promise<Ret> SaveProjectScenario::askLocationAndSaveProject(INotationProjectPtr project, SaveMode askMode, SaveMode saveMode,
+                                                            SaveLocationType saveLocationType, bool force)
+{
+    return askSaveLocation(project, askMode, saveLocationType)
+           .then<Ret>(this, [this, saveMode, force](const RetVal<SaveLocation>& response, auto resolve) {
+        if (!response.ret) {
+            LOGE() << response.ret.toString();
+            return resolve(response.ret);
+        }
 
-            return Promise<Ret>::dummy_result();
+        saveProjectAt(response.val, saveMode, force).onResolve(this, [resolve](const Ret& ret) {
+            (void)resolve(ret);
         });
+
+        return Promise<Ret>::dummy_result();
+    });
+}
+
+Promise<Ret> SaveProjectScenario::saveExistingProject(INotationProjectPtr project, const SaveLocation& location,
+                                                      SaveMode saveMode, bool force)
+{
+    if (!application()->unstable()) {
+        return saveProjectAt(location, saveMode, force);
+    }
+
+    //! NOTE: read from disk: metaInfo() is overwritten by every write, e.g. autosave
+    const ProjectMeta meta = mscMetaReader()->readMeta(project->path()).val;
+
+    if (meta.mscVersion == 0 || meta.mscVersion >= mu::engraving::Constants::MSC_VERSION) {
+        return saveProjectAt(location, saveMode, force);
+    }
+
+    const Version savedInVersion(String::fromQString(meta.musescoreVersion));
+    return askIfUserAgreesToSaveInUnreleasedVersion(savedInVersion)
+           .then<Ret>(this, [this, project, location, saveMode, force](int btn, auto resolve) {
+        auto onSaved = [resolve](const Ret& ret) {
+            (void)resolve(ret);
+        };
+
+        if (btn == SAVE_ANYWAY_BTN_ID) {
+            saveProjectAt(location, saveMode, force).onResolve(this, onSaved);
+            return Promise<Ret>::dummy_result();
+        }
+
+        if (btn == SAVE_COPY_BTN_ID) {
+            askLocationAndSaveProject(project, SaveMode::SaveCopy, SaveMode::SaveAs, location.type, force).onResolve(this, onSaved);
+            return Promise<Ret>::dummy_result();
+        }
+
+        return resolve(make_ret(Ret::Code::Cancel));
+    });
+}
+
+Promise<int> SaveProjectScenario::askIfUserAgreesToSaveInUnreleasedVersion(const Version& savedInVersion)
+{
+    const Version currentVersion = application()->version();
+    const QString currentMajorMinor = QString("%1.%2").arg(currentVersion.major()).arg(currentVersion.minor());
+
+    const std::string title = muse::trc("project/save", "Are you sure you want to save in an unreleased version?");
+    const std::string body = muse::qtrc("project/save",
+                                        "This file was last saved in MuseScore Studio %1. "
+                                        "If you save it in this unstable prerelease for %2, it won’t open in %1 or earlier. "
+                                        "Save a copy to keep the original file compatible.")
+                             .arg(savedInVersion.toString().toQString(), currentMajorMinor)
+                             .toStdString();
+
+    IInteractive::ButtonData cancelBtn = interactive()->buttonData(IInteractive::Button::Cancel);
+
+    IInteractive::ButtonData saveAnywayBtn(SAVE_ANYWAY_BTN_ID, muse::trc("project/save", "Save anyway"));
+    saveAnywayBtn.role = IInteractive::ButtonRole::ContinueRole;
+
+    IInteractive::ButtonData saveCopyBtn(SAVE_COPY_BTN_ID, muse::trc("project/save", "Save a copy"), true /*accent*/);
+    saveCopyBtn.role = IInteractive::ButtonRole::ContinueRole;
+
+    return interactive()->warning(title, body, { cancelBtn, saveAnywayBtn, saveCopyBtn }, saveCopyBtn.btn)
+           .then<int>(this, [](const IInteractive::Result& res, auto resolve) {
+        return resolve(res.button());
     });
 }
 

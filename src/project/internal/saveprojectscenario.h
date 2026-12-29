@@ -31,6 +31,7 @@
 #include "modularity/ioc.h"
 #include "async/asyncable.h"
 #include "async/promise.h"
+#include "iapplication.h"
 #include "interactive/iinteractive.h"
 #include "interactive/iplatforminteractive.h"
 #include "project/iprojectsession.h"
@@ -41,6 +42,7 @@
 #include "progress.h"
 
 #include "iexportprojectscenario.h"
+#include "imscmetareader.h"
 #include "iprojectconfiguration.h"
 #include "irecentfilescontroller.h"
 #include "iopenprojectscenario.h"
@@ -57,6 +59,8 @@ public:
     muse::GlobalInject<muse::cloud::IMuseScoreComService> museScoreComService;
     muse::GlobalInject<muse::cloud::IAudioComService> audioComService;
     muse::GlobalInject<muse::IPlatformInteractive> platformInteractive;
+    muse::GlobalInject<muse::IApplication> application;
+    muse::GlobalInject<IMscMetaReader> mscMetaReader;
     muse::ContextInject<IRecentFilesController> recentFilesController = { this };
     muse::ContextInject<IExportProjectScenario> exportProjectScenario = { this };
     muse::ContextInject<muse::IInteractive> interactive = { this };
@@ -136,6 +140,12 @@ private:
     muse::async::Promise<muse::Ret> showCloudSaveError(const muse::Ret& ret, const CloudProjectInfo& info, bool isPublishShare,
                                                        bool alreadyAttempted) const;
     muse::async::Promise<muse::Ret> showAudioCloudShareError(const muse::Ret& ret) const;
+
+    muse::async::Promise<muse::Ret> askLocationAndSaveProject(INotationProjectPtr project, SaveMode askMode, SaveMode saveMode,
+                                                              SaveLocationType saveLocationType, bool force);
+    muse::async::Promise<muse::Ret> saveExistingProject(INotationProjectPtr project, const SaveLocation& location, SaveMode saveMode,
+                                                        bool force);
+    muse::async::Promise<int> askIfUserAgreesToSaveInUnreleasedVersion(const muse::Version& savedInVersion);
 
     muse::Ret canSaveProject() const;
     muse::async::Promise<muse::Ret> saveProjectAt(const SaveLocation& saveLocation, SaveMode saveMode = SaveMode::Save, bool force = false);
