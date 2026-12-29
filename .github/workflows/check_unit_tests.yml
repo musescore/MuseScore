@@ -112,6 +112,7 @@ jobs:
         bash ./buildscripts/ci/linux/runutests.sh
       env:
         ASAN_OPTIONS: "detect_leaks=0"
+        UBSAN_OPTIONS: "print_stacktrace=1"
 
     - name: Code coverage
       if: github.event_name == 'schedule' || inputs.code_coverage
