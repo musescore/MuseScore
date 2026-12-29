@@ -282,6 +282,14 @@ Tuplet* EditTuplet::addTupletAtInputPosition(Transaction& tx, Score* score, cons
     if (asSubdivision) {
         tuplet = addTuplet(tx, score, chordRest, ratio, is.duration(), numberType, bracketType);
     } else {
+        // changeCRlen() would continue in the next measure, and the tuplet would divide only the first part
+        const Fraction endTick = chordRest->tick() + actualTicks(is.ticks(), chordRest->tuplet(),
+                                                                 chordRest->staff()->timeStretch(chordRest->tick()));
+        if (endTick > tupletLimit(chordRest->tuplet(), chordRest->measure())) {
+            tx.fail(EditError::NO_SPACE_FOR_TUPLET);
+            return nullptr;
+        }
+
         score->changeCRlen(chordRest, is.duration());
         tuplet = addTuplet(tx, score, chordRest, dividingRatio(ratio, is.ticks(), autoBaseLen), numberType, bracketType);
     }

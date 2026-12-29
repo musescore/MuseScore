@@ -2411,9 +2411,10 @@ static ChordRest* shortenToLast1024th(ChordRest* cr)
 }
 
 // Re-pitch input at cr, with a quarter chosen: adding a triplet fails and changes nothing
-static void checkInputTupletTooShort(MasterScore* score, ChordRest* cr)
+static void checkNoSpaceForInputTuplet(MasterScore* score, ChordRest* cr)
 {
-    score->select(cr);
+    EngravingItem* selected = cr->isChord() ? static_cast<EngravingItem*>(toChord(cr)->upNote()) : cr;
+    score->select(selected);
     InputState& is = score->inputState();
     is.setNoteEntryMode(true);
     is.setNoteEntryMethod(NoteEntryMethod::REPITCH);
@@ -2433,32 +2434,39 @@ static void checkInputTupletTooShort(MasterScore* score, ChordRest* cr)
     });
 
     EXPECT_FALSE(tuplet);
-    EXPECT_EQ(editErrorFromRet(ret), EditError::TUPLET_NOTE_VALUE_TOO_SHORT);
+    EXPECT_EQ(editErrorFromRet(ret), EditError::NO_SPACE_FOR_TUPLET);
     EXPECT_EQ(rhythm(measure), rhythmBefore);
     EXPECT_EQ(rhythm(measure->nextMeasure()), nextRhythmBefore);
+    EXPECT_EQ(score->selection().element(), selected);
     EXPECT_TRUE(score->sanityCheck());
 }
 
-TEST_F(Engraving_TupletTests, addTupletAtInputPosition_TooShortAtBarline_ReportsTheError)
+TEST_F(Engraving_TupletTests, addTupletAtInputPosition_NoSpaceBeforeBarline_ReportsTheError)
 {
-    //! [GIVEN] A 1024th right before a barline: a quarter there continues in the next measure
+    //! [GIVEN] An eighth right before a barline: a quarter there would continue in the next measure
     MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + "addTuplet.mscx");
     ASSERT_TRUE(score);
-    Measure* m1 = score->firstMeasure();
+    ChordRest* lastEighth = chordRestAt(score->firstMeasure(), 7);
 
-    checkInputTupletTooShort(score, shortenToLast1024th(chordRestAt(m1, 7)));
+    checkNoSpaceForInputTuplet(score, lastEighth);
+    //! [GIVEN] The same with a 1024th
+    checkNoSpaceForInputTuplet(score, shortenToLast1024th(lastEighth));
 
     delete score;
 }
 
-TEST_F(Engraving_TupletTests, addTupletAtInputPosition_TooShortInTuplet_ReportsTheError)
+TEST_F(Engraving_TupletTests, addTupletAtInputPosition_NoSpaceInTuplet_ReportsTheError)
 {
-    //! [GIVEN] A 1024th at the end of a tuplet: a quarter doesn't fit there
+    //! [GIVEN] The last note of a tuplet: a quarter doesn't fit there
     MasterScore* score = ScoreRW::readScore(TUPLET_DATA_DIR + "addTuplet.mscx");
     ASSERT_TRUE(score);
-    Measure* m3 = score->firstMeasure()->nextMeasure()->nextMeasure();
+    ChordRest* lastInTuplet = chordRestAt(score->firstMeasure()->nextMeasure()->nextMeasure(), 8);
+    ASSERT_TRUE(lastInTuplet->tuplet());
+    ASSERT_LT(lastInTuplet->ticks(), Fraction(1, 4));
 
-    checkInputTupletTooShort(score, shortenToLast1024th(chordRestAt(m3, 8)));
+    checkNoSpaceForInputTuplet(score, lastInTuplet);
+    //! [GIVEN] The same with a 1024th
+    checkNoSpaceForInputTuplet(score, shortenToLast1024th(lastInTuplet));
 
     delete score;
 }
