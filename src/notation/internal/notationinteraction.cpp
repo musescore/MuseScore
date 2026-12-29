@@ -129,6 +129,7 @@
 #include "engraving/editing/transaction/transaction.h"
 #include "engraving/editing/transaction/undostack.h"
 #include "engraving/editing/transpose.h"
+#include "engraving/iscoretexttranslator.h"
 #include "engraving/rendering/iscorerenderer.h"
 #include "engraving/rw/rwregister.h"
 #include "engraving/rw/xmlreader.h"
@@ -2130,7 +2131,15 @@ bool NotationInteraction::dropRange(const ByteArray& data, const PointF& pos, bo
 
 void NotationInteraction::setupInstrumentChange(mu::engraving::InstrumentChange* instrumentChange, const InstrumentTemplate& instrument)
 {
-    Instrument newInstrument = Instrument::fromTemplate(&instrument);
+    // If the score has its own language, the names of the new instrument are written in it too
+    InstrumentTemplate instrumentTemplate = instrument;
+    static muse::GlobalInject<IScoreTextTranslator> scoreTextTranslator;
+    const String language = score()->masterScore()->metaTag(SCORE_TEXT_LANGUAGE_META_TAG);
+    if (!language.empty() && scoreTextTranslator()) {
+        scoreTextTranslator()->translateInstrumentNames(language, instrumentTemplate);
+    }
+
+    Instrument newInstrument = Instrument::fromTemplate(&instrumentTemplate);
 
     // If switching back to the part's original instrument, restore its player number
     if (Part* part = instrumentChange->part()) {
@@ -4372,9 +4381,19 @@ bool NotationInteraction::doTextEdit(const EditKeyInput& input, TextBase* tb)
     //: Double close quotation mark
     const String doubleCloseQuote = muse::mtrc("notation", u"”");
 
-    const String replacement = isSingleQuoteInput
-                               ? (useCloseQuote ? singleCloseQuote : singleOpenQuote)
-                               : (useCloseQuote ? doubleCloseQuote : doubleOpenQuote);
+    String replacement = isSingleQuoteInput
+                         ? (useCloseQuote ? singleCloseQuote : singleOpenQuote)
+                         : (useCloseQuote ? doubleCloseQuote : doubleOpenQuote);
+
+    // Use the quotation marks of the language of the score, if one was chosen
+    static muse::GlobalInject<IScoreTextTranslator> scoreTextTranslator;
+    const String language = score()->masterScore()->metaTag(SCORE_TEXT_LANGUAGE_META_TAG);
+    if (!language.empty() && scoreTextTranslator()) {
+        const String source = isSingleQuoteInput
+                              ? (useCloseQuote ? u"’" : u"‘")
+                              : (useCloseQuote ? u"”" : u"“");
+        replacement = scoreTextTranslator()->translate(language, "notation", source);
+    }
 
     tb->insertText(replacement);
     apply();
