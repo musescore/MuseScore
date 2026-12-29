@@ -68,7 +68,7 @@ void MuseScoreGuiApp::showSplash()
 #endif
 }
 
-void MuseScoreGuiApp::showContextSplash(const muse::modularity::ContextPtr& ctxId)
+void MuseScoreGuiApp::showContextSplash([[maybe_unused]] const muse::modularity::ContextPtr& ctxId)
 {
  #ifdef MUE_ENABLE_SPLASHSCREEN
     SplashConfig cfg = splashConfig(contextData(ctxId).options);

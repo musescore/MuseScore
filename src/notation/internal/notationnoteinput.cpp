@@ -76,16 +76,16 @@ static String pendingTupletAnnouncement(const PendingTuplet& pending, bool fits)
 {
     if (!pending.duration) {
         //: %1 is a tuplet type, e.g. "Triplet"
-        return muse::mtrc("notation", "%1 waiting for a duration").arg(Tuplet::typeUserName(pending.ratio.numerator()));
+        return muse::mtrc("notation", "%1 waiting for a duration").arg(Tuplet::nameFromNumerator(pending.ratio.numerator()));
     }
 
     // the innermost tuplet, and the one it is nested in
     const PendingTuplet& inner = pending.nested.empty() ? pending : pending.nested.back();
-    String type = Tuplet::typeUserName(inner.ratio.numerator());
+    String type = Tuplet::nameFromNumerator(inner.ratio.numerator());
     if (!pending.nested.empty()) {
         const PendingTuplet& outer = pending.nested.size() > 1 ? pending.nested[pending.nested.size() - 2] : pending;
         //: %1 is a tuplet type, e.g. "Triplet"; %2 is the tuplet it is nested in, in lower case, e.g. "triplet"
-        type = muse::mtrc("notation", "%1 in a %2").arg(type, Tuplet::typeUserName(outer.ratio.numerator()).toLower());
+        type = muse::mtrc("notation", "%1 in a %2").arg(type, Tuplet::nameFromNumerator(outer.ratio.numerator()).toLower());
     }
     if (!fits) {
         //: %1 is a tuplet type, e.g. "Triplet"
@@ -98,7 +98,7 @@ static String pendingTupletAnnouncement(const PendingTuplet& pending, bool fits)
 static String cancelledTupletAnnouncement(const PendingTuplet& pending)
 {
     //: %1 is a tuplet type, e.g. "Triplet"
-    return muse::mtrc("notation", "%1 cancelled").arg(Tuplet::typeUserName(pending.ratio.numerator()));
+    return muse::mtrc("notation", "%1 cancelled").arg(Tuplet::nameFromNumerator(pending.ratio.numerator()));
 }
 
 // the tuplet that `options` describe, not placed yet
@@ -947,7 +947,7 @@ void NotationNoteInput::cancelPendingTuplet()
     // the innermost level
     const PendingTuplet& pending = *is.pendingTuplet();
     const bool nested = !pending.nested.empty();
-    const String type = Tuplet::typeUserName((nested ? pending.nested.back() : pending).ratio.numerator());
+    const String type = Tuplet::nameFromNumerator((nested ? pending.nested.back() : pending).ratio.numerator());
     NoteInput::cancelPendingTuplet(score());
 
     m_tupletWasPending = is.pendingTuplet().has_value();

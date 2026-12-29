@@ -516,7 +516,7 @@ String ChordRest::durationUserName() const
 {
     String tupletType;
     if (tuplet()) {
-        tupletType = Tuplet::typeUserName(tuplet()->ratio().numerator());
+        tupletType = Tuplet::nameFromNumerator(tuplet()->ratio().numerator());
     }
     String dotString;
     if (!tupletType.isEmpty()) {

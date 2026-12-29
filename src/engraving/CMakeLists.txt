@@ -517,6 +517,21 @@ set_property(TARGET engraving APPEND PROPERTY AUTOMOC_MACRO_NAMES "BEGIN_QT_REGI
 
 #target_compile_options(engraving PUBLIC -Wconversion)
 
+if (CC_IS_GCC)
+    # False positives of GCC 14 inside the standard library (std::string, std::regex, std::vector).
+    # Check whether they are still needed when the compiler is updated
+    set_source_files_properties(
+        dom/dynamic.cpp
+        internal/engravingconfiguration.cpp
+        PROPERTIES COMPILE_OPTIONS -Wno-array-bounds
+    )
+    set_source_files_properties(
+        infrastructure/skyline.cpp
+        rendering/score/systemlayout.cpp
+        PROPERTIES COMPILE_OPTIONS -Wno-free-nonheap-object
+    )
+endif()
+
 if (MUE_BUILD_ENGRAVING_TESTS)
     add_subdirectory(tests)
     add_subdirectory(api/tests)

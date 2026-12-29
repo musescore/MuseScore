@@ -91,6 +91,11 @@ target_include_directories(iex_mei PRIVATE
 
 target_link_libraries(iex_mei PRIVATE engraving)
 
+if (CC_IS_MSVC)
+    # C4244: conversion, possible loss of data. Reported in thirdparty/libmei, also in its headers
+    target_compile_options(iex_mei PRIVATE /wd4244)
+endif()
+
 if (MUE_BUILD_IMPORTEXPORT_TESTS)
     add_subdirectory(tests)
 endif()

@@ -45,9 +45,9 @@ struct MuseHubUrls {
 struct SoundLibraryInfo {
     muse::String id;
     muse::String code;
-    muse::String title;
-    muse::String subtitle;
-    muse::UriQuery thumbnail;
+    muse::String title = {};
+    muse::String subtitle = {};
+    muse::UriQuery thumbnail = {};
 
     bool operator==(const SoundLibraryInfo& o) const
     {

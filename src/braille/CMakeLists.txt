@@ -33,6 +33,11 @@ target_link_libraries(braille PRIVATE
     liblouis
 )
 
+# Third-party code: its warnings only hide the ones from our own code
+if (NOT MSVC)
+    target_compile_options(liblouis PRIVATE -w)
+endif()
+
 # Workaround for an MSVC 14.52 (VS 2026 18.12) ARM64 bug: the loop vectorizer crashes
 # with an internal compiler error (C1001) at /O2 on _lou_isValidMode() in liblouis utils.c.
 # Reported to Microsoft: https://developercommunity.visualstudio.com/t/MSVC-ARM64-O2-crashes-with-C1001-vector/11183091

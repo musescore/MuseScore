@@ -55,8 +55,8 @@ static int getDots(int base, int rest, int* dots)
         *dots = *dots + 1;
         rest -= base / 16;
     }
-    if (*dots > MAX_DOTS) {
-        *dots = MAX_DOTS;
+    if (*dots > static_cast<int>(MAX_DOTS)) {
+        *dots = static_cast<int>(MAX_DOTS);
     }
     return rest;
 }
@@ -67,8 +67,8 @@ static int getDots(int base, int rest, int* dots)
 
 void TDuration::setDots(int v)
 {
-    if (v > MAX_DOTS) {
-        v = MAX_DOTS;
+    if (v > static_cast<int>(MAX_DOTS)) {
+        v = static_cast<int>(MAX_DOTS);
     }
     if (v < 0) {
         v = 0;

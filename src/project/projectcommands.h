@@ -74,7 +74,7 @@ struct SaveCommand {
     cprop_decl availabilities = Availability::All;
 
     SaveKind kind = SaveKind::Save;
-    std::string path;
+    std::string path = {};
 
     cprop_decl input = FieldsScheme {
         Field{ "kind", &SaveCommand::kind, "Save kind", Presence::Optional },

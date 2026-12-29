@@ -1092,7 +1092,7 @@ void SlurTieLayout::avoidCollisions(SlurSegment* slurSeg, PointF& pp1, PointF& p
             if (collision.left) {
                 double shapeLeftStep = (1 - leftBalance) * step / SHAPE_PREFER_CENTER_FACTOR;
                 // Move left Bezier point up(/down) and outwards
-                p3 += PointF(-abs(shapeLeftStep), shapeLeftStep);
+                p3 += PointF(-std::abs(shapeLeftStep), shapeLeftStep);
                 // and a bit also the right point to compensate asymmetry
                 p4 += PointF(std::abs(shapeLeftStep), shapeLeftStep) / 2.0;
             }
@@ -1107,7 +1107,7 @@ void SlurTieLayout::avoidCollisions(SlurSegment* slurSeg, PointF& pp1, PointF& p
                 // Move right Bezier point up(/down) and outwards
                 p4 += PointF(std::abs(shapeRightStep), shapeRightStep);
                 // and a bit also the left point to compensate asymmetry
-                p3 += PointF(-abs(shapeRightStep), shapeRightStep) / 2.0;
+                p3 += PointF(-std::abs(shapeRightStep), shapeRightStep) / 2.0;
             }
         } else if (!slurSeg->isEndPointsEdited()) {
             // In the odd iterations, adjust the end points

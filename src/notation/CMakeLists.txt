@@ -211,6 +211,15 @@ target_link_libraries(notation PRIVATE
     engraving
 )
 
+if (CC_IS_GCC)
+    # False positive of GCC 14 inside std::vector.
+    # Check whether it is still needed when the compiler is updated
+    set_source_files_properties(
+        internal/notationinteraction.cpp
+        PROPERTIES COMPILE_OPTIONS -Wno-stringop-overflow
+    )
+endif()
+
 if(MUE_BUILD_NOTATION_TESTS)
     add_subdirectory(tests)
 endif()

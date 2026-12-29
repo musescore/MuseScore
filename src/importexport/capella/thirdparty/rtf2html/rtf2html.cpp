@@ -214,7 +214,7 @@ QString rtf2html(const QString& iString)
                case rtf_keyword::rkw_fonttbl: 
                {
                     font fnt;
-                  int font_num;
+                  int font_num = 0;
                   bool full_name=false;
                   bool in_font=false;
                   while (! (*buf_in=='}' && !in_font))

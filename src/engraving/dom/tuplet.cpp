@@ -217,11 +217,11 @@ static bool hasPrintedNestedTupletOnSide(const Tuplet* tuplet, bool up)
 }
 
 //---------------------------------------------------------
-//   typeUserName
+//   nameFromNumerator
 //    "Triplet" etc., from the number of notes in the tuplet
 //---------------------------------------------------------
 
-String Tuplet::typeUserName(int numerator)
+String Tuplet::nameFromNumerator(int numerator)
 {
     switch (numerator) {
     case 2:
