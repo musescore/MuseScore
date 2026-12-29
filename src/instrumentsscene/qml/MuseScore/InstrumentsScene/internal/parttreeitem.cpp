@@ -40,6 +40,12 @@ using namespace mu::notation;
 using namespace mu::engraving;
 using namespace muse;
 
+static int draggedRootRow(const AbstractLayoutPanelTreeItem* dragged)
+{
+    const PartTreeItem* draggedGroup = static_cast<const PartTreeItem*>(dragged)->sharedGroupHeader();
+    return draggedGroup ? draggedGroup->row() : dragged->row();
+}
+
 PartTreeItem::PartTreeItem(IMasterNotationPtr masterNotation, INotationPtr notation, QObject* parent, LayoutPanelItemType::ItemType type)
     : AbstractLayoutPanelTreeItem(type, masterNotation, notation, parent), Contextable(iocCtxForQmlObject(this))
 {
@@ -221,24 +227,29 @@ void PartTreeItem::collectRemoval(INotationParts::ItemsRemoval& removal) const
     removal.partIds.push_back(id());
 }
 
-bool PartTreeItem::canAcceptDrop(const AbstractLayoutPanelTreeItem* dragged, LayoutPanelItemType::DropPosition) const
+bool PartTreeItem::canAcceptDrop(const AbstractLayoutPanelTreeItem* dragged, LayoutPanelItemType::DropPosition position) const
 {
+    if (isAboveGroupDrop(dragged, position)) {
+        return true;
+    }
+
     const PartTreeItem* group = groupToJoin(dragged);
     if (!group) {
         return true;
     }
 
     // Only from above: resolveMove() puts it after the group
-    const PartTreeItem* draggedGroup = static_cast<const PartTreeItem*>(dragged)->sharedGroupHeader();
-    const AbstractLayoutPanelTreeItem* draggedRootRow = draggedGroup ? draggedGroup : dragged;
-
-    return draggedRootRow->row() < group->row();
+    return draggedRootRow(dragged) < group->row();
 }
 
 AbstractLayoutPanelTreeItem* PartTreeItem::dropTarget(const AbstractLayoutPanelTreeItem* dragged,
                                                       LayoutPanelItemType::DropPosition position) const
 {
-    return position != LayoutPanelItemType::BELOW_ITEM ? groupToJoin(dragged) : nullptr;
+    if (position == LayoutPanelItemType::BELOW_ITEM || isAboveGroupDrop(dragged, position)) {
+        return nullptr;
+    }
+
+    return groupToJoin(dragged);
 }
 
 PartTreeItem* PartTreeItem::groupToJoin(const AbstractLayoutPanelTreeItem* dragged) const
@@ -258,6 +269,15 @@ PartTreeItem* PartTreeItem::groupToJoin(const AbstractLayoutPanelTreeItem* dragg
     }
 
     return group;
+}
+
+bool PartTreeItem::isAboveGroupDrop(const AbstractLayoutPanelTreeItem* dragged, LayoutPanelItemType::DropPosition position) const
+{
+    if (type() != LayoutPanelItemType::SHARED_PART || position != LayoutPanelItemType::ON_ITEM_TOP_HALF || !groupToJoin(dragged)) {
+        return false;
+    }
+
+    return draggedRootRow(dragged) > row();
 }
 
 std::optional<AbstractLayoutPanelTreeItem::RowMove> PartTreeItem::resolveMove(int firstRow, int lastRow, int targetRow) const

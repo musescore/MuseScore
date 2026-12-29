@@ -87,7 +87,7 @@ public:
     //! The dragged item moves onto this row while hovering at position, without a dropTarget()
     virtual bool canAcceptDrop(const AbstractLayoutPanelTreeItem* dragged, LayoutPanelItemType::DropPosition position) const;
 
-    //! Takes the dragged item on release at position on this row, highlighted while hovering
+    //! Takes the dragged item on release at position on this row or one of its rows, highlighted while hovering
     virtual AbstractLayoutPanelTreeItem* dropTarget(const AbstractLayoutPanelTreeItem* dragged,
                                                     LayoutPanelItemType::DropPosition position) const;
 

@@ -1079,7 +1079,13 @@ void LayoutPanelTreeModel::dragOver(const QModelIndex& targetIndex, LayoutPanelI
 
     // A deeper row stands for its ancestor at the dragged row's level, or at its parent's level to leave the parent
     const AbstractLayoutPanelTreeItem* sourceParent = source->parentItem();
-    const auto isOnDragLevel = [sourceParent](const AbstractLayoutPanelTreeItem* item) {
+    const bool isBelow = position == LayoutPanelItemType::BELOW_ITEM;
+    const auto isOnDragLevel = [sourceParent, isBelow](const AbstractLayoutPanelTreeItem* item) {
+        // The gap below its group stands for the group, to leave it downwards
+        if (isBelow && item->parentItem() == sourceParent && sourceParent->parentItem()) {
+            return false;
+        }
+
         return item->parentItem() == sourceParent || item->parentItem() == sourceParent->parentItem();
     };
 
@@ -1092,7 +1098,11 @@ void LayoutPanelTreeModel::dragOver(const QModelIndex& targetIndex, LayoutPanelI
         return;
     }
 
-    AbstractLayoutPanelTreeItem* dropTarget = target->dropTarget(source, position);
+    // The deepest row with a target wins, so a member's group isn't asked about the member's halves
+    AbstractLayoutPanelTreeItem* dropTarget = nullptr;
+    for (const AbstractLayoutPanelTreeItem* item = hovered; !dropTarget && item != target->parentItem(); item = item->parentItem()) {
+        dropTarget = item->dropTarget(source, position);
+    }
     setDropTarget(dropTarget);
 
     if (dropTarget || !target->canAcceptDrop(source, position)) {
@@ -1101,11 +1111,11 @@ void LayoutPanelTreeModel::dragOver(const QModelIndex& targetIndex, LayoutPanelI
 
     // Past a row with its children shown only from its far half: the move shifts it, and it would move straight back
     const bool showsChildren = isExpanded(target);
-    if (showsChildren && isDraggedRowAbove(target) != isInTargetBottomHalf(target, hovered, position)) {
+    if (!isBelow && showsChildren && isDraggedRowAbove(target) != isInTargetBottomHalf(target, hovered, position)) {
         return;
     }
 
-    if (moveDraggedRowOnto(target)) {
+    if (moveDraggedRowOnto(target, position)) {
         emit draggedIndexChanged();
     }
 }
@@ -1139,14 +1149,15 @@ bool LayoutPanelTreeModel::isInTargetBottomHalf(const AbstractLayoutPanelTreeIte
     return halfRow >= shownRowCount(target);
 }
 
-bool LayoutPanelTreeModel::moveDraggedRowOnto(const AbstractLayoutPanelTreeItem* target)
+bool LayoutPanelTreeModel::moveDraggedRowOnto(const AbstractLayoutPanelTreeItem* target, LayoutPanelItemType::DropPosition position)
 {
     AbstractLayoutPanelTreeItem* source = draggedItem();
     AbstractLayoutPanelTreeItem* sourceParent = source->parentItem();
     const int row = m_draggedIndex.row();
 
     if (target->parentItem() == sourceParent) {
-        return moveRowRange(m_draggedIndex.parent(), row, row, target->row());
+        const bool insertAfter = position == LayoutPanelItemType::BELOW_ITEM && !isDraggedRowAbove(target);
+        return moveRowRange(m_draggedIndex.parent(), row, row, insertAfter ? target->row() + 1 : target->row());
     }
 
     // On the parent's level: out of the parent, past the target
@@ -1155,7 +1166,7 @@ bool LayoutPanelTreeModel::moveDraggedRowOnto(const AbstractLayoutPanelTreeItem*
     }
 
     AbstractLayoutPanelTreeItem* destinationParent = sourceParent->parentItem();
-    const bool up = !isDraggedRowAbove(target);
+    const bool up = position != LayoutPanelItemType::BELOW_ITEM && !isDraggedRowAbove(target);
     if (!moveItemRows(sourceParent, row, 1, destinationParent, up ? target->row() : target->row() + 1)) {
         return false;
     }
