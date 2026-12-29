@@ -88,7 +88,7 @@ void PlaybackToolBarModel::load()
 
 void PlaybackToolBarModel::setupConnections()
 {
-    playbackController()->isPlayAllowedChanged().onReceive(this, [this](bool) {
+    playbackController()->isPlayAllowedChanged().onReceive(this, [this](const muse::RetCode&) {
         emit isPlayAllowedChanged();
     });
 
@@ -176,7 +176,7 @@ bool PlaybackToolBarModel::isAdditionalCommand(const muse::rcommand::Command& co
 
 bool PlaybackToolBarModel::isPlayAllowed() const
 {
-    return playbackController()->isPlayAllowed();
+    return playbackController()->isPlayAllowed().isSuccess();
 }
 
 bool PlaybackToolBarModel::isToolbarFloating() const

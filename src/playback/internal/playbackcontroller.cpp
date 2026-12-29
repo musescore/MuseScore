@@ -180,41 +180,41 @@ void PlaybackController::updateCurrentTempo()
     m_currentTempoChanged.notify();
 }
 
-muse::Ret PlaybackController::isPlayAllowed() const
+muse::RetCode PlaybackController::isPlayAllowed() const
 {
     if (!m_isPlaybackInited) {
-        return NotInitedRet;
+        return NotInitedCode;
     }
 
     if (!m_notation) {
-        return NotProjectOpenedRet;
+        return NotProjectOpenedCode;
     }
 
     if (!m_masterNotation) {
-        return NotProjectOpenedRet;
+        return NotProjectOpenedCode;
     }
 
     const MasterScore* masterScore = m_masterNotation->masterScore();
     if (!masterScore) {
-        return NotProjectOpenedRet;
+        return NotProjectOpenedCode;
     }
 
     if (!masterScore->firstMeasure()) {
-        return ProjectIsEmptyRet;
+        return ProjectIsEmptyCode;
     }
 
     if (!m_notation->hasVisibleParts()) {
-        return ProjectIsEmptyRet;
+        return ProjectIsEmptyCode;
     }
 
     if (!isLoaded()) {
-        return ProjectIsNotLoadedRet;
+        return ProjectIsNotLoadedCode;
     }
 
-    return muse::SuccessRet;
+    return muse::OkCode;
 }
 
-Channel<muse::Ret> PlaybackController::isPlayAllowedChanged() const
+Channel<muse::RetCode> PlaybackController::isPlayAllowedChanged() const
 {
     return m_isPlayAllowedChanged;
 }

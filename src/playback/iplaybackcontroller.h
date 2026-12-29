@@ -27,6 +27,8 @@
 #include "async/promise.h"
 #include "audio/common/audiotypes.h"
 #include "global/progress.h"
+#include "global/types/ret.h"
+#include "global/types/retcode.h"
 #include "modularity/imoduleinterface.h"
 
 #include "engraving/dom/noteval.h"
@@ -70,8 +72,8 @@ public:
     virtual bool isPlaybackInited() const = 0;
     virtual muse::async::Channel<bool> playbackInitedChanged() const = 0;
 
-    virtual muse::Ret isPlayAllowed() const = 0;
-    virtual muse::async::Channel<muse::Ret> isPlayAllowedChanged() const = 0;
+    virtual muse::RetCode isPlayAllowed() const = 0;
+    virtual muse::async::Channel<muse::RetCode> isPlayAllowedChanged() const = 0;
 
     virtual muse::Ret togglePlay() = 0;
     virtual muse::Ret play(bool showErrors = true) = 0;
