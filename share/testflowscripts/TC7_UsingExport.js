@@ -66,7 +66,7 @@ var testCase = {
             Navigation.triggerControl("DialogView", "ButtonBox", "Export")
         }},
         {name: "Export PDF: Check file", skip: false, func: function() {
-            checkExportedFile()
+            checkExportedFile("PDF")
         }},
         {name: "Export PNG: Open Export Dialog", skip: false, func: function() {
             openExportDialog()
@@ -76,7 +76,7 @@ var testCase = {
             Navigation.triggerControl("DialogView", "ButtonBox", "Export")
         }},
         {name: "Export PNG: Check file", skip: false, func: function() {
-            checkExportedFile()
+            checkExportedFile("PNG")
         }},
         {name: "Export SVG: Open Export Dialog", skip: false, func: function() {
             openExportDialog()
@@ -86,7 +86,7 @@ var testCase = {
             Navigation.triggerControl("DialogView", "ButtonBox", "Export")
         }},
         {name: "Export SVG: Check file", skip: false, func: function() {
-            checkExportedFile()
+            checkExportedFile("SVG")
         }},
         {name: "Export MusicXML: Open Export Dialog", skip: false, func: function() {
             openExportDialog()
@@ -96,7 +96,7 @@ var testCase = {
             Navigation.triggerControl("DialogView", "ButtonBox", "Export")
         }},
         {name: "Export MusicXML: Check file", skip: false, func: function() {
-            checkExportedFile()
+            checkExportedFile("MusicXML")
         }},
         {name: "Export MP3: Open Export Dialog", skip: false, func: function() {
             openExportDialog()
@@ -106,7 +106,7 @@ var testCase = {
             Navigation.triggerControl("DialogView", "ButtonBox", "Export")
         }},
         {name: "Export MP3: Check file", skip: false, func: function() {
-            checkExportedFile()
+            checkExportedFile("MP3")
         }},
         {name: "Export WAV: Open Export Dialog", skip: false, func: function() {
             openExportDialog()
@@ -116,7 +116,7 @@ var testCase = {
             Navigation.triggerControl("DialogView", "ButtonBox", "Export")
         }},
         {name: "Export WAV: Check file", skip: false, func: function() {
-            checkExportedFile()
+            checkExportedFile("WAV")
         }},
         {name: "Export OGG: Open Export Dialog", skip: false, func: function() {
             openExportDialog()
@@ -126,7 +126,7 @@ var testCase = {
             Navigation.triggerControl("DialogView", "ButtonBox", "Export")
         }},
         {name: "Export OGG: Check file", skip: false, func: function() {
-            checkExportedFile()
+            checkExportedFile("OGG")
         }},
         {name: "Export FLAC: Open Export Dialog", skip: false, func: function() {
             openExportDialog()
@@ -136,7 +136,7 @@ var testCase = {
             Navigation.triggerControl("DialogView", "ButtonBox", "Export")
         }},
         {name: "Export FLAC: Check file", skip: false, func: function() {
-            checkExportedFile()
+            checkExportedFile("FLAC")
         }},
         {name: "Export MIDI: Open Export Dialog", skip: false, func: function() {
             openExportDialog()
@@ -146,7 +146,7 @@ var testCase = {
             Navigation.triggerControl("DialogView", "ButtonBox", "Export")
         }},
         {name: "Export MIDI: Check file", skip: false, func: function() {
-            checkExportedFile()
+            checkExportedFile("MIDI")
         }},
     ]
 };
@@ -162,11 +162,11 @@ function seeChanges()
     api.testflow.seeChanges()
 }
 
-function checkFileSize(path)
+function checkFileSize(type, path)
 {
     var size = api.testflow.fileSize(path)
     if (size === 0) {
-        api.testflow.error("file not exists or zero, path: " + path)
+        api.testflow.error(type + " export: expected a non-empty file, but it is missing or empty, path: " + path)
     }
 }
 
@@ -178,30 +178,42 @@ function openExportDialog()
     })
 }
 
-const TYPES = ["PDF", "PNG", "SVG", "MP3", "WAV", "OGG", "FLAC", "MIDI", "MusicXML"]
+//! NOTE The name in the dropdown and the default file extension, see ExportDialogModel
+const TYPES = {
+    "PDF": {name: "PDF file", extension: ".pdf"},
+    "PNG": {name: "PNG images", extension: ".png"},
+    "SVG": {name: "SVG images", extension: ".svg"},
+    "MusicXML": {name: "MusicXML", extension: ".mxl"},
+    "MP3": {name: "MP3 audio", extension: ".mp3"},
+    "WAV": {name: "WAV audio", extension: ".wav"},
+    "OGG": {name: "OGG audio", extension: ".ogg"},
+    "FLAC": {name: "FLAC audio", extension: ".flac"},
+    "MIDI": {name: "MIDI file", extension: ".mid"}
+}
 
 function selectExportType(type)
 {
-    var idx = TYPES.indexOf(type)
-    if (idx === 0) {
-        //! NOTE first is default
-        return
-    }
-
     Navigation.triggerControl("DialogView", "ExportOptions", "ExportTypeDropdown")
-    api.testflow.waitPopup()
-    for (var s = 0; s < idx; ++s) {
-        Navigation.down()
-    }
+    Navigation.triggerControlInPopup("Dropdown", TYPES[type].name)
     seeChanges()
-    Navigation.trigger()
 }
 
+var previousFilePath = ""
+
 //! NOTE Only check the file, opening it in an external application is not needed (and breaks unattended runs)
-function checkExportedFile()
+function checkExportedFile(type)
 {
     var filePath = api.testflow.selectedFilePath()
-    checkFileSize(filePath)
+    var extension = TYPES[type].extension
+    if (!filePath.endsWith(extension)) {
+        api.testflow.error(type + " export: expected a " + extension + " file, actual path: " + filePath)
+    }
+    if (filePath === previousFilePath) {
+        api.testflow.error(type + " export: expected a new file, but the path is the same as for the previous export: " + filePath)
+    }
+    previousFilePath = filePath
+
+    checkFileSize(type, filePath)
     //! NOTE Export is finished asynchronously, the export dialog can't be opened again until then
     api.testflow.sleep(1000)
 }
