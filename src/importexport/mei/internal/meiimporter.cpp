@@ -1114,7 +1114,7 @@ bool MeiImporter::readPgHead(pugi::xml_node pgHeadNode)
         return this->buildTextFrame();
     }
 
-    bool warning;
+    bool warning = false;
 
     VBox* vBox = nullptr;
 
@@ -1404,7 +1404,7 @@ bool MeiImporter::readEnding(pugi::xml_node endingNode)
 {
     bool success = true;
 
-    bool warning;
+    bool warning = false;
     libmei::Ending meiEnding;
     meiEnding.Read(endingNode);
 
@@ -1444,7 +1444,7 @@ bool MeiImporter::readMeasure(pugi::xml_node measureNode)
 {
     bool success = true;
 
-    bool warning;
+    bool warning = false;
     libmei::Measure meiMeasure;
     meiMeasure.Read(measureNode);
     Convert::MeasureStruct measureSt = Convert::measureFromMEI(meiMeasure, warning);
@@ -2191,7 +2191,7 @@ bool MeiImporter::readSyl(pugi::xml_node sylNode, Lyrics* lyrics, Convert::textW
         return false;
     }
 
-    bool warning;
+    bool warning = false;
     libmei::Syl meiSyl;
     meiSyl.Read(sylNode);
 
@@ -2442,7 +2442,7 @@ bool MeiImporter::readArpeg(pugi::xml_node arpegNode, Measure* measure)
         return false;
     }
 
-    bool warning;
+    bool warning = false;
     libmei::Arpeg meiArpeg;
     meiArpeg.Read(arpegNode);
 
@@ -2472,7 +2472,7 @@ bool MeiImporter::readBreath(pugi::xml_node breathNode, Measure* measure)
         return false;
     }
 
-    bool warning;
+    bool warning = false;
     libmei::Breath meiBreath;
     meiBreath.Read(breathNode);
 
@@ -2497,7 +2497,7 @@ bool MeiImporter::readCaesura(pugi::xml_node caesuraNode, Measure* measure)
         return false;
     }
 
-    bool warning;
+    bool warning = false;
     libmei::Caesura meiCaesura;
     meiCaesura.Read(caesuraNode);
 
@@ -2522,7 +2522,7 @@ bool MeiImporter::readDir(pugi::xml_node dirNode, Measure* measure)
         return false;
     }
 
-    bool warning;
+    bool warning = false;
     libmei::Dir meiDir;
     meiDir.Read(dirNode);
 
@@ -2559,7 +2559,7 @@ bool MeiImporter::readDynam(pugi::xml_node dynamNode, Measure* measure)
         return false;
     }
 
-    bool warning;
+    bool warning = false;
     libmei::Dynam meiDynam;
     meiDynam.Read(dynamNode);
 
@@ -2588,7 +2588,7 @@ bool MeiImporter::readF(pugi::xml_node fNode, engraving::FiguredBass* figuredBas
         return false;
     }
 
-    bool warning;
+    bool warning = false;
     libmei::F meiF;
     meiF.Read(fNode);
 
@@ -2622,7 +2622,7 @@ bool MeiImporter::readFb(pugi::xml_node harmNode, Measure* measure)
         return false;
     }
 
-    bool warning;
+    bool warning = false;
     libmei::Harm meiHarm;
     meiHarm.Read(harmNode);
     // Add a custom label for MeiImporter::addAnnotation to create a FiguredBass
@@ -2660,7 +2660,7 @@ bool MeiImporter::readFermata(pugi::xml_node fermataNode, Measure* measure)
         return false;
     }
 
-    bool warning;
+    bool warning = false;
     libmei::Fermata meiFermata;
     meiFermata.Read(fermataNode);
 
@@ -2702,7 +2702,7 @@ bool MeiImporter::readFing(pugi::xml_node fingNode, Measure* measure)
         return false;
     }
 
-    bool warning;
+    bool warning = false;
     libmei::Fing meiFing;
     meiFing.Read(fingNode);
 
@@ -2736,7 +2736,7 @@ bool MeiImporter::readGliss(pugi::xml_node glissNode, Measure* measure)
         return false;
     }
 
-    bool warning;
+    bool warning = false;
     libmei::Gliss meiGliss;
     meiGliss.Read(glissNode);
 
@@ -2778,7 +2778,7 @@ bool MeiImporter::readHairpin(pugi::xml_node hairpinNode, Measure* measure)
         return false;
     }
 
-    bool warning;
+    bool warning = false;
     libmei::Hairpin meiHairpin;
     meiHairpin.Read(hairpinNode);
 
@@ -2804,7 +2804,7 @@ bool MeiImporter::readHarm(pugi::xml_node harmNode, Measure* measure)
         return false;
     }
 
-    bool warning;
+    bool warning = false;
     libmei::Harm meiHarm;
     meiHarm.Read(harmNode);
 
@@ -2833,7 +2833,7 @@ bool MeiImporter::readHarpPedal(pugi::xml_node harpPedalNode, Measure* measure)
         return false;
     }
 
-    bool warning;
+    bool warning = false;
     libmei::HarpPedal meiHarpPedal;
     meiHarpPedal.Read(harpPedalNode);
 
@@ -2876,7 +2876,7 @@ bool MeiImporter::readLv(pugi::xml_node lvNode, Measure* measure)
         return false;
     }
 
-    bool warning;
+    bool warning = false;
     libmei::Lv meiLv;
     meiLv.Read(lvNode);
 
@@ -2904,7 +2904,7 @@ bool MeiImporter::readMordent(pugi::xml_node mordentNode, Measure* measure)
         return false;
     }
 
-    bool warning;
+    bool warning = false;
     libmei::Mordent meiMordent;
     meiMordent.Read(mordentNode);
 
@@ -2930,7 +2930,7 @@ bool MeiImporter::readOctave(pugi::xml_node octaveNode, Measure* measure)
         return false;
     }
 
-    bool warning;
+    bool warning = false;
     libmei::Octave meiOctave;
     meiOctave.Read(octaveNode);
 
@@ -2955,7 +2955,7 @@ bool MeiImporter::readOrnam(pugi::xml_node ornamNode, Measure* measure)
         return false;
     }
 
-    bool warning;
+    bool warning = false;
     libmei::Ornam meiOrnam;
     meiOrnam.Read(ornamNode);
 
@@ -2981,7 +2981,7 @@ bool MeiImporter::readPedal(pugi::xml_node pedalNode, Measure* measure)
         return false;
     }
 
-    bool warning;
+    bool warning = false;
     libmei::Pedal meiPedal;
     meiPedal.Read(pedalNode);
 
@@ -3037,7 +3037,7 @@ bool MeiImporter::readRepeatMark(pugi::xml_node repeatMarkNode, Measure* measure
         return false;
     }
 
-    bool warning;
+    bool warning = false;
     libmei::RepeatMark meiRepeatMark;
     meiRepeatMark.Read(repeatMarkNode);
 
@@ -3066,7 +3066,7 @@ bool MeiImporter::readSlur(pugi::xml_node slurNode, Measure* measure)
         return false;
     }
 
-    bool warning;
+    bool warning = false;
     libmei::Slur meiSlur;
     meiSlur.Read(slurNode);
 
@@ -3091,7 +3091,7 @@ bool MeiImporter::readTempo(pugi::xml_node tempoNode, Measure* measure)
         return false;
     }
 
-    bool warning;
+    bool warning = false;
     libmei::Tempo meiTempo;
     meiTempo.Read(tempoNode);
 
@@ -3119,7 +3119,7 @@ bool MeiImporter::readTie(pugi::xml_node tieNode, Measure* measure)
         return false;
     }
 
-    bool warning;
+    bool warning = false;
     libmei::Tie meiTie;
     meiTie.Read(tieNode);
 
@@ -3155,7 +3155,7 @@ bool MeiImporter::readTrill(pugi::xml_node trillNode, Measure* measure)
         return false;
     }
 
-    bool warning;
+    bool warning = false;
     libmei::Trill meiTrill;
     meiTrill.Read(trillNode);
 
@@ -3192,7 +3192,7 @@ bool MeiImporter::readTurn(pugi::xml_node turnNode, Measure* measure)
         return false;
     }
 
-    bool warning;
+    bool warning = false;
     libmei::Turn meiTurn;
     meiTurn.Read(turnNode);
 
