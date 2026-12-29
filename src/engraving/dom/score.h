@@ -65,34 +65,6 @@ namespace mu::engraving {
 class IMimeData;
 }
 
-namespace mu::engraving::read114 {
-class Read114;
-}
-
-namespace mu::engraving::read302 {
-class Read302;
-}
-
-namespace mu::engraving::read400 {
-class Read400;
-}
-
-namespace mu::engraving::read410 {
-class Read410;
-}
-
-namespace mu::engraving::read460 {
-class Read460;
-}
-
-namespace mu::engraving::read480 {
-class Read480;
-}
-
-namespace mu::engraving::write {
-class Writer;
-}
-
 namespace mu::engraving::compat {
 class WriteScoreHook;
 }
@@ -893,14 +865,6 @@ protected:
     SynthesizerState m_synthesizerState;
 
 private:
-
-    friend class read302::Read302;
-    friend class read400::Read400;
-    friend class read410::Read410;
-    friend class read460::Read460;
-    friend class read480::Read480;
-    friend class write::Writer;
-
     static std::set<Score*> validScores;
 
     ChordRest* findChordRestEndingBeforeTickInStaffAndVoice(const Fraction& tick, staff_idx_t staffIdx, bool forceVoice,

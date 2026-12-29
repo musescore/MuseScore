@@ -44,6 +44,14 @@ class ScoreAccess;
 class ReadStyleHook;
 }
 
+namespace mu::engraving::read114 {
+class Read114;
+}
+
+namespace mu::engraving::read400 {
+class Read400;
+}
+
 namespace mu::engraving {
 class Excerpt;
 class MasterScore;

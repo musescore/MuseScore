@@ -73,9 +73,9 @@ bool Writer::writeScore(Score* score, io::IODevice* device, rw::WriteInOutData* 
 
     if (!inout || !inout->ctx.shouldWriteRange()) {
         //update version values for i.e. plugin access
-        score->m_mscoreVersion = application()->version().toString();
-        score->m_mscoreRevision = application()->revision().toInt(nullptr, 16);
-        score->m_mscVersion = Constants::MSC_VERSION;
+        score->setMscoreVersion(application()->version().toString());
+        score->setMscoreRevision(application()->revision().toInt(nullptr, 16));
+        score->setMscVersion(Constants::MSC_VERSION);
     }
 
     if (inout) {
@@ -118,7 +118,7 @@ void Writer::write(Score* score, XmlWriter& xml, WriteContext& ctx, compat::Writ
     }
 
     if (score->isMaster() && !MScore::testMode) {
-        score->m_synthesizerState.write(xml);
+        score->synthesizerState().write(xml);
     }
 
     if (score->pageNumberOffset()) {
@@ -129,29 +129,29 @@ void Writer::write(Score* score, XmlWriter& xml, WriteContext& ctx, compat::Writ
 
     hook.onWriteStyle302(score, xml);
 
-    xml.tag("showInvisible", score->m_showInvisible);
-    xml.tag("showUnprintable", score->m_showUnprintable);
-    xml.tag("showFrames", score->m_showFrames);
-    xml.tag("showMargins", score->m_showPageborders);
-    xml.tag("markIrregularMeasures", score->m_markIrregularMeasures, true);
+    xml.tag("showInvisible", score->isShowInvisible());
+    xml.tag("showUnprintable", score->showUnprintable());
+    xml.tag("showFrames", score->showFrames());
+    xml.tag("showMargins", score->showPageborders());
+    xml.tag("markIrregularMeasures", score->markIrregularMeasures(), true);
 
-    if (!score->m_showSoundFlags) { // true by default
-        xml.tag("showSoundFlags", score->m_showSoundFlags);
+    if (!score->showSoundFlags()) { // true by default
+        xml.tag("showSoundFlags", score->showSoundFlags());
     }
 
-    if (score->m_isOpen) {
-        xml.tag("open", score->m_isOpen);
+    if (score->isOpen()) {
+        xml.tag("open", score->isOpen());
     }
 
-    for (const auto& t : score->m_metaTags) {
+    for (const auto& t : score->metaTags()) {
         // do not output "platform" and "creationDate" in test and save template mode
         if ((!MScore::testMode && !MScore::saveTemplateMode) || (t.first != "platform" && t.first != "creationDate")) {
             xml.tag("metaTag", { { "name", t.first.toXmlEscaped() } }, t.second);
         }
     }
 
-    if (score->m_scoreOrder.isValid()) {
-        ScoreOrder order = score->m_scoreOrder;
+    ScoreOrder order = score->scoreOrder();
+    if (order.isValid()) {
         order.updateInstruments(score);
         order.write(xml);
     }
@@ -172,9 +172,9 @@ void Writer::write(Score* score, XmlWriter& xml, WriteContext& ctx, compat::Writ
         measureStart = score->first();
     }
 
-    if (!score->m_systemObjectStaves.empty()) {
+    if (!score->systemObjectStaves().empty()) {
         bool saveSysObjStaves = false;
-        for (const Staff* s : score->m_systemObjectStaves) {
+        for (const Staff* s : score->systemObjectStaves()) {
             IF_ASSERT_FAILED(s->idx() != muse::nidx) {
                 continue;
             }
@@ -184,7 +184,7 @@ void Writer::write(Score* score, XmlWriter& xml, WriteContext& ctx, compat::Writ
 
         if (saveSysObjStaves) {
             xml.startElement("SystemObjects");
-            for (const Staff* s : score->m_systemObjectStaves) {
+            for (const Staff* s : score->systemObjectStaves()) {
                 const staff_idx_t idx = s->idx();
                 IF_ASSERT_FAILED(idx != muse::nidx) {
                     continue;
@@ -221,7 +221,7 @@ void Writer::write(Score* score, XmlWriter& xml, WriteContext& ctx, compat::Writ
                || (lastStaffIdx >= staffStart && lastStaffIdx < staffEnd);
     };
 
-    for (const Part* part : score->m_parts) {
+    for (const Part* part : score->parts()) {
         if (shouldWritePart(part)) {
             TWrite::write(part, xml, ctx);
         }
