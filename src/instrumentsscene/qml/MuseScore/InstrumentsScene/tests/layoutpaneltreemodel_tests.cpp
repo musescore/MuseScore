@@ -701,7 +701,7 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, Load_PartScore)
     // [THEN] The instruments follow the part score's order, Oboe is hidden, and there are no markings rows
     EXPECT_EQ(topLevelRows(), (Rows { "Clarinet", "Flute" }));
     EXPECT_TRUE(m_model->hasHiddenOtherInstruments());
-    EXPECT_FALSE(m_model->isMasterScore());
+    EXPECT_FALSE(m_model->isStaveSharingAvailable());
     EXPECT_FALSE(m_model->isAddingSystemMarkingsAvailable());
 }
 
@@ -789,8 +789,8 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, Load_ReadsScoreSettings)
     createModel();
 
     // [THEN] The panel shows the score's name and settings
-    EXPECT_EQ(m_model->scoreName(), QString("Score"));
-    EXPECT_TRUE(m_model->isMasterScore());
+    EXPECT_EQ(m_model->scoreName(), QString("Main score"));
+    EXPECT_TRUE(m_model->isStaveSharingAvailable());
     EXPECT_TRUE(m_model->isAddingAvailable());
     EXPECT_TRUE(m_model->isStaveSharingEnabled());
     EXPECT_TRUE(m_model->isHideEmptyStavesEnabled());
@@ -2599,7 +2599,7 @@ TEST_F(InstrumentsScene_LayoutPanelTreeModelTests, OnNotationChanged)
     EXPECT_TRUE(m_model->isEmpty());
     EXPECT_FALSE(m_model->isAddingAvailable());
     EXPECT_FALSE(m_model->isAddingSystemMarkingsAvailable());
-    EXPECT_FALSE(m_model->isMasterScore());
+    EXPECT_FALSE(m_model->isStaveSharingAvailable());
     EXPECT_TRUE(m_model->scoreName().isEmpty());
 
     // [WHEN] The score is opened again

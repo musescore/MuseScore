@@ -72,7 +72,7 @@ class LayoutPanelTreeModel : public QAbstractItemModel, public QQmlParserStatus,
     Q_PROPERTY(int selectedItemsType READ selectedItemsType NOTIFY selectedItemsTypeChanged)
     Q_PROPERTY(bool isStaveSharingEnabled READ isStaveSharingEnabled NOTIFY isStaveSharingEnabledChanged FINAL)
     Q_PROPERTY(bool isHideEmptyStavesEnabled READ isHideEmptyStavesEnabled NOTIFY isHideEmptyStavesEnabledChanged FINAL)
-    Q_PROPERTY(bool isMasterScore READ isMasterScore NOTIFY scoreChanged FINAL)
+    Q_PROPERTY(bool isStaveSharingAvailable READ isStaveSharingAvailable NOTIFY scoreChanged FINAL)
     Q_PROPERTY(QString scoreName READ scoreName NOTIFY scoreChanged FINAL)
     Q_PROPERTY(bool hasHiddenOtherInstruments READ hasHiddenOtherInstruments NOTIFY hasHiddenOtherInstrumentsChanged FINAL)
     Q_PROPERTY(AbstractLayoutPanelTreeItem * draggedItem READ draggedItem NOTIFY draggedIndexChanged FINAL)
@@ -108,8 +108,8 @@ public:
     int selectedItemsType() const;
 
     bool isStaveSharingEnabled() const;
+    bool isStaveSharingAvailable() const;
     bool isHideEmptyStavesEnabled() const;
-    bool isMasterScore() const;
     QString scoreName() const;
     bool hasHiddenOtherInstruments() const;
 
@@ -196,6 +196,7 @@ private:
     void onMasterNotationChanged();
     void onNotationChanged();
 
+    bool isMasterScore() const;
     bool shouldShowSystemObjectLayers() const;
 
     void setLoadingBlocked(bool blocked);
