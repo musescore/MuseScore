@@ -132,7 +132,7 @@ INotationPtr MasterNotation::notation()
     return shared_from_this();
 }
 
-void MasterNotation::initAfterSettingScore(const MasterScore* score, bool disablePlayback)
+void MasterNotation::initAfterSettingScore(MasterScore* score, bool disablePlayback)
 {
     IF_ASSERT_FAILED(score) {
         return;
@@ -145,6 +145,8 @@ void MasterNotation::initAfterSettingScore(const MasterScore* score, bool disabl
             updateExcerpts();
         }
     });
+
+    score->initAutomation();
 
     if (!disablePlayback) {
         m_notationPlayback->init();
@@ -272,8 +274,6 @@ Ret MasterNotation::setupNewScore(mu::engraving::MasterScore* score, const Score
     score->updateCapo();
 
     applyOptions(score, scoreOptions);
-
-    score->initAutomation();
 
     initAfterSettingScore(score);
     addExcerptsToMasterScore(score->excerpts());
@@ -450,10 +450,6 @@ void MasterNotation::applyOptions(mu::engraving::MasterScore* score, const Score
         for (mu::engraving::Score* s : score->scoreList()) {
             s->doLayout();
         }
-    }
-
-    if (m_notationPlayback) {
-        m_notationPlayback->reload();
     }
 }
 

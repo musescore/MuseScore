@@ -78,7 +78,7 @@ public:
 
 private:
 
-    void initAfterSettingScore(const engraving::MasterScore* score, bool disablePlayback = false);
+    void initAfterSettingScore(engraving::MasterScore* score, bool disablePlayback = false);
 
     void initExcerptNotations(const std::vector<engraving::Excerpt*>& excerpts);
     void addExcerptsToMasterScore(const std::vector<engraving::Excerpt*>& excerpts);
