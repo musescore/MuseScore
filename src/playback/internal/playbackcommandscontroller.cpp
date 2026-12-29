@@ -64,7 +64,7 @@ void PlaybackCommandsController::init()
         m_isPlayAllowedChanged.notify();
     });
 
-    playbackController()->isPlayAllowedChanged().onReceive(this, [this](const muse::Ret&) {
+    playbackController()->isPlayAllowedChanged().onReceive(this, [this](const muse::RetCode&) {
         m_isPlayAllowedChanged.notify();
     });
 
@@ -100,10 +100,27 @@ void PlaybackCommandsController::init()
 muse::Ret PlaybackCommandsController::isPlayAllowed() const
 {
     if (!projectSession()->project()) {
-        return NotProjectOpenedRet;
+        return Ret(NotProjectOpenedCode, "Project is not opened");
     }
 
-    return playbackController()->isPlayAllowed();
+    const muse::RetCode code = playbackController()->isPlayAllowed();
+    if (code == NotInitedCode) {
+        return Ret(code, "Not initialized, try again later");
+    }
+
+    if (code == NotProjectOpenedCode) {
+        return Ret(code, "Project is not opened");
+    }
+
+    if (code == ProjectIsEmptyCode) {
+        return Ret(code, "Project is empty");
+    }
+
+    if (code == ProjectIsNotLoadedCode) {
+        return Ret(code, "Project is not loaded, try again later");
+    }
+
+    return code;
 }
 
 muse::async::Notification PlaybackCommandsController::isPlayAllowedChanged() const
@@ -116,19 +133,19 @@ muse::Ret PlaybackCommandsController::isPlaySelectionAllowed() const
     const INotationPtr currNotation = projectSession()->currentNotation();
     const INotationInteractionPtr interaction = currNotation ? currNotation->interaction() : nullptr;
     if (!interaction) {
-        return NotProjectOpenedRet;
+        return Ret(NotProjectOpenedCode, "Project is not opened");
     }
 
     if (interaction->isEditingElement()) {
-        return EditingElementRet;
+        return Ret(EditingElementCode, "Finish editing the element first");
     }
 
     const INotationSelectionPtr selection = interaction->selection();
     if (!selection || selection->isNone()) {
-        return NoSelectionRet;
+        return Ret(NoSelectionCode, "Nothing is selected");
     }
 
-    return muse::SuccessRet;
+    return muse::OkCode;
 }
 
 muse::async::Notification PlaybackCommandsController::isPlaySelectionAllowedChanged() const

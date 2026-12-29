@@ -40,8 +40,8 @@ public:
     MOCK_METHOD(bool, isPlaybackInited, (), (const, override));
     MOCK_METHOD(muse::async::Channel<bool>, playbackInitedChanged, (), (const, override));
 
-    MOCK_METHOD(muse::Ret, isPlayAllowed, (), (const, override));
-    MOCK_METHOD(muse::async::Channel<muse::Ret>, isPlayAllowedChanged, (), (const, override));
+    MOCK_METHOD(muse::RetCode, isPlayAllowed, (), (const, override));
+    MOCK_METHOD(muse::async::Channel<muse::RetCode>, isPlayAllowedChanged, (), (const, override));
 
     MOCK_METHOD(muse::Ret, togglePlay, (), (override));
     MOCK_METHOD(muse::Ret, play, (bool), (override));

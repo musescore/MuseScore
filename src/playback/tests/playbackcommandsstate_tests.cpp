@@ -155,8 +155,8 @@ protected:
 
     std::vector<std::pair<Command, CommandState> > m_changes;
 
-    ControllerValue<Ret> m_isPlayAllowed { SuccessRet, {} };
-    ControllerValue<Ret> m_isPlaySelectionAllowed { SuccessRet, {} };
+    ControllerValue<Ret> m_isPlayAllowed { Ret(OkCode), {} };
+    ControllerValue<Ret> m_isPlaySelectionAllowed { Ret(OkCode), {} };
     ControllerValue<bool> m_isPlaying { false, {} };
     ControllerValue<bool> m_isLoopEnabled { false, {} };
     ControllerValue<bool> m_isMetronomeEnabled { false, {} };
@@ -192,7 +192,7 @@ TEST_F(PlaybackCommandsStateTests, InitReportsStateOfEveryCommand)
 TEST_F(PlaybackCommandsStateTests, AllCommandsAreDisabledWhenPlayIsNotAllowed)
 {
     // [GIVEN] Playback is not allowed and a toggle is on
-    m_isPlayAllowed.value = NotProjectOpenedRet;
+    m_isPlayAllowed.value = Ret(NotProjectOpenedCode, "Project is not opened");
     m_isLoopEnabled.value = true;
 
     // [WHEN] The state of every command is requested
@@ -201,7 +201,7 @@ TEST_F(PlaybackCommandsStateTests, AllCommandsAreDisabledWhenPlayIsNotAllowed)
 
         // [THEN] The command is disabled with the reason from the controller
         EXPECT_FALSE(state.enabled());
-        EXPECT_EQ(state.ret.code(), NotProjectOpenedRet.code());
+        EXPECT_EQ(state.ret.code(), NotProjectOpenedCode);
         EXPECT_FALSE(state.checked);
     }
 }
@@ -209,21 +209,21 @@ TEST_F(PlaybackCommandsStateTests, AllCommandsAreDisabledWhenPlayIsNotAllowed)
 TEST_F(PlaybackCommandsStateTests, PlaySelectionFollowsSelectionAllowance)
 {
     // [GIVEN] Nothing is selected
-    m_isPlaySelectionAllowed.value = NoSelectionRet;
+    m_isPlaySelectionAllowed.value = Ret(NoSelectionCode, "Nothing is selected");
 
     // [WHEN] The state of the play selection command is requested
     CommandState state = m_state->commandState(PlaySelectionCommand::id);
 
     // [THEN] The command is disabled with the reason from the controller
     EXPECT_FALSE(state.enabled());
-    EXPECT_EQ(state.ret.code(), NoSelectionRet.code());
+    EXPECT_EQ(state.ret.code(), NoSelectionCode);
     EXPECT_FALSE(state.checked);
 
     // [THEN] Other commands stay enabled
     EXPECT_TRUE(m_state->commandState(PlayCommand::id).enabled());
 
     // [WHEN] Selection playback becomes allowed
-    m_isPlaySelectionAllowed.value = SuccessRet;
+    m_isPlaySelectionAllowed.value = Ret(OkCode);
     state = m_state->commandState(PlaySelectionCommand::id);
 
     // [THEN] The command is enabled
@@ -288,19 +288,19 @@ TEST_F(PlaybackCommandsStateTests, PlayAllowanceChangeUpdatesEveryCommand)
     initState();
 
     // [WHEN] Playback becomes disallowed
-    m_isPlayAllowed.set(ProjectIsEmptyRet);
+    m_isPlayAllowed.set(Ret(ProjectIsEmptyCode, "Project is empty"));
 
     // [THEN] Every command is reported as disabled
     auto changes = changesByCommand();
     ASSERT_EQ(changes.size(), m_moduleRegister->commandList().size());
     for (const auto& [command, state] : changes) {
         EXPECT_FALSE(state.enabled());
-        EXPECT_EQ(state.ret.code(), ProjectIsEmptyRet.code());
+        EXPECT_EQ(state.ret.code(), ProjectIsEmptyCode);
     }
 
     // [WHEN] Playback becomes allowed again
     m_changes.clear();
-    m_isPlayAllowed.set(SuccessRet);
+    m_isPlayAllowed.set(Ret(OkCode));
 
     // [THEN] Every command is reported as enabled
     changes = changesByCommand();
@@ -316,13 +316,13 @@ TEST_F(PlaybackCommandsStateTests, SelectionAllowanceChangeUpdatesPlaySelection)
     initState();
 
     // [WHEN] Selection playback becomes disallowed
-    m_isPlaySelectionAllowed.set(EditingElementRet);
+    m_isPlaySelectionAllowed.set(Ret(EditingElementCode, "Finish editing the element first"));
 
     // [THEN] Only the play selection command is updated
     ASSERT_EQ(m_changes.size(), 1u);
     EXPECT_EQ(m_changes.front().first, PlaySelectionCommand::id);
     EXPECT_FALSE(m_changes.front().second.enabled());
-    EXPECT_EQ(m_changes.front().second.ret.code(), EditingElementRet.code());
+    EXPECT_EQ(m_changes.front().second.ret.code(), EditingElementCode);
 }
 
 TEST_F(PlaybackCommandsStateTests, ControllerChangesUpdateCheckableCommands)
@@ -388,11 +388,11 @@ TEST_F(PlaybackCommandsStateTests, DeinitStopsReportingChanges)
     m_state->deinit();
 
     // [WHEN] The controller values change
-    m_isPlaySelectionAllowed.set(NoSelectionRet);
+    m_isPlaySelectionAllowed.set(Ret(NoSelectionCode, "Nothing is selected"));
     for (const auto& [command, value] : checkableCommands()) {
         value->set(true);
     }
-    m_isPlayAllowed.set(NotProjectOpenedRet);
+    m_isPlayAllowed.set(Ret(NotProjectOpenedCode, "Project is not opened"));
 
     // [THEN] No state changes are reported
     EXPECT_TRUE(m_changes.empty());
