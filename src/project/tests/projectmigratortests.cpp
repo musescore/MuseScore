@@ -19,6 +19,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
+
 #include <gmock/gmock.h>
 
 #include "project/internal/projectmigrator.h"
@@ -32,7 +33,7 @@ class ProjectMigratorTests : public ::testing::Test
 protected:
     void SetUp() override
     {
-        m_migrator = std::make_shared<ProjectMigrator>(modularity::globalCtx());
+        m_migrator = std::make_shared<ProjectMigrator>();
     }
 
     std::shared_ptr<ProjectMigrator> m_migrator;

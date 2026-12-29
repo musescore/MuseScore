@@ -19,6 +19,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
+
 #pragma once
 
 #include "iprojectmigrator.h"
@@ -27,16 +28,11 @@
 #include "iprojectconfiguration.h"
 
 namespace mu::project {
-class ProjectMigrator : public IProjectMigrator, public muse::Contextable
+class ProjectMigrator : public IProjectMigrator
 {
     muse::GlobalInject<IProjectConfiguration> configuration;
 
 public:
-    ProjectMigrator(const muse::modularity::ContextPtr& iocCtx)
-        : muse::Contextable(iocCtx)
-    {
-    }
-
     MigrationType migrationType(int mscVersion) const override;
     muse::Ret migrateEngravingProjectIfNeed(engraving::EngravingProjectPtr project) override;
 

@@ -62,6 +62,7 @@ public:
     muse::GlobalInject<IProjectCreator> projectCreator;
     muse::GlobalInject<INotationReadersRegister> readers;
     muse::GlobalInject<IMscMetaReader> mscMetaReader;
+    muse::GlobalInject<IProjectMigrator> migrator;
     muse::GlobalInject<muse::IPlatformInteractive> platformInteractive;
     muse::ContextInject<IProjectAutoSaver> projectAutoSaver = { this };
     muse::ContextInject<IRecentFilesController> recentFilesController = { this };
@@ -70,7 +71,6 @@ public:
     muse::ContextInject<musesounds::IMuseSoundsCheckUpdateScenario> museSoundsCheckUpdateScenario = { this };
     muse::ContextInject<musesounds::IMuseSamplerCheckStatusScenario> museSamplerCheckStatusScenario = { this };
     muse::ContextInject<IConvertFileToScoreScenario> convertFileToScoreScenario = { this };
-    muse::ContextInject<IProjectMigrator> migrator = { this };
     muse::ContextInject<IDownloadFileService> downloadFileService = { this };
 
     OpenProjectScenario(const muse::modularity::ContextPtr& iocCtx)
