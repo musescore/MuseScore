@@ -245,6 +245,9 @@ DynamicAutomationLayers PlaybackContext::dynamicLevelLayers(const track_idx_t tr
     for (track_idx_t trackIdx = trackFrom; trackIdx < trackTo; ++trackIdx) {
         const AutomationCurve* curve = dynamicsCurve(trackIdx);
         if (!curve || curve->empty()) {
+            AutomationPoint naturalPoint;
+            naturalPoint.value.outValue = real_t(NATURAL_DYNAMIC_LEVEL) / real_t(MAX_DYNAMIC_LEVEL);
+            result[static_cast<layer_idx_t>(trackIdx)] = DynamicAutomationMap { { 0, naturalPoint.value } };
             continue;
         }
 
