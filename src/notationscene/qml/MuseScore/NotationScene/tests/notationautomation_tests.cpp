@@ -22,6 +22,7 @@
 
 #include <gtest/gtest.h>
 
+#include <memory>
 #include <optional>
 
 #include "io/path.h"
@@ -30,6 +31,8 @@
 #include "engraving/automation/tempovalues.h"
 #include "engraving/dom/masterscore.h"
 #include "engraving/dom/measure.h"
+#include "engraving/dom/staff.h"
+#include "engraving/dom/stafftype.h"
 #include "engraving/dom/system.h"
 #include "engraving/tests/utils/scorerw.h"
 
@@ -185,6 +188,34 @@ TEST_F(NotationScene_NotationAutomationTests, RegionCanvasRect_Height)
     EXPECT_GT(rect.height(), 0.0);
     EXPECT_NEAR(rect.top(), staffRect.top(), LAYOUT_TOLERANCE);
     EXPECT_NEAR(rect.height(), staffRect.height(), LAYOUT_TOLERANCE);
+}
+
+TEST_F(NotationScene_NotationAutomationTests, RegionCanvasRect_JianpuStaff)
+{
+    std::unique_ptr<MasterScore> score(ScoreRW::readScore(muse::io::path_t("data/automation.mscx")));
+    ASSERT_TRUE(score);
+    Staff* staff = score->staff(0);
+    ASSERT_TRUE(staff);
+    staff->setStaffType(Fraction(0, 1), *StaffType::preset(StaffTypes::JIANPU));
+    score->setLayoutAll();
+    score->doLayout();
+
+    const Measure* measure = score->firstMeasure();
+    ASSERT_TRUE(measure);
+    const System* system = measure->system();
+    ASSERT_TRUE(system);
+    const SysStaff* sysStaff = system->staff(0);
+    ASSERT_TRUE(sysStaff);
+    ASSERT_EQ(staff->lines(Fraction(0, 1)), 0);
+
+    const muse::RectF staffRect = sysStaff->bbox().translated(system->canvasPos());
+    const muse::RectF rect = NotationAutomationUtils::regionCanvasRect(system, 0, measure, measure);
+
+    EXPECT_TRUE(staffRect.isValid());
+    EXPECT_TRUE(rect.isValid());
+    EXPECT_NEAR(rect.top(), staffRect.top(), LAYOUT_TOLERANCE);
+    EXPECT_NEAR(rect.height(), staffRect.height(), LAYOUT_TOLERANCE);
+    EXPECT_NEAR(staffRect.y() + staffRect.height() / 2.0, system->canvasPos().y() + sysStaff->y(), LAYOUT_TOLERANCE);
 }
 
 TEST_F(NotationScene_NotationAutomationTests, TickFromX_LeftEdge)

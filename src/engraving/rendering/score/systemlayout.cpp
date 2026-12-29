@@ -2288,7 +2288,7 @@ void SystemLayout::layout2(System* system, LayoutContext& ctx)
         double dist = staff->staffHeight();
         double yOffset;
         double h;
-        if (staff->lines(Fraction(0, 1)) == 1) {
+        if (staff->lines(Fraction(0, 1)) <= 1) {
             yOffset = _spatium * BARLINE_SPAN_1LINESTAFF_TO * 0.5;
             h = _spatium * (BARLINE_SPAN_1LINESTAFF_TO - BARLINE_SPAN_1LINESTAFF_FROM) * 0.5;
         } else {
