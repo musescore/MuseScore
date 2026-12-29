@@ -27,6 +27,10 @@
 #include "modularity/ioc.h"
 #include "iprojectconfiguration.h"
 
+namespace mu::engraving {
+class Transaction;
+}
+
 namespace mu::project {
 class ProjectMigrator : public IProjectMigrator
 {
@@ -39,7 +43,7 @@ public:
 private:
     muse::Ret migrateProject(engraving::EngravingProjectPtr project, const MigrationOptions& opt);
 
-    bool applyLelandStyle(mu::engraving::MasterScore* score);
-    bool applyEdwinStyle(mu::engraving::MasterScore* score);
+    bool applyLelandStyle(engraving::Transaction& tx, engraving::MasterScore* score);
+    bool applyEdwinStyle(engraving::Transaction& tx, engraving::MasterScore* score);
 };
 }
