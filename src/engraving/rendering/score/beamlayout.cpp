@@ -903,7 +903,7 @@ void BeamLayout::verticalAdjustBeamedRests(Rest* rest, Beam* beam, LayoutContext
                                        : restShape.verticalClearance(beamShape);
     const double lineDistance = rest->staff()->lineDistance(rest->tick()) * spatium;
 
-    int clearanceInSteps = std::ceil(restToBeamClearance / lineDistance);
+    int clearanceInSteps = std::ceil(std::min<double>(restToBeamClearance / lineDistance, RestVerticalClearance::MAX_STEPS));
     up ? rest->verticalClearance().setAbove(clearanceInSteps) : rest->verticalClearance().setBelow(clearanceInSteps);
 
     if (restToBeamClearance > restToBeamPadding) {
