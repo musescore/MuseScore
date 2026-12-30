@@ -9,7 +9,7 @@
     <endBarWidth>0.6</endBarWidth>
     <doubleBarDistance>0.6</doubleBarDistance>
     <endBarDistance>0.75</endBarDistance>
-    <repeatBarlineDotSeparation>0.02</repeatBarlineDotSeparation>
+    <repeatBarlineDotSeparation>0.46</repeatBarlineDotSeparation>
     <repeatBarTips>1</repeatBarTips>
     <stemWidth>0.2</stemWidth>
     <staffLineWidth>0.1</staffLineWidth>
@@ -23,6 +23,7 @@
     <chordSymbolAFontSize>15</chordSymbolAFontSize>
     <chordSymbolBFontFace>MuseJazz Text</chordSymbolBFontFace>
     <chordSymbolBFontSize>12</chordSymbolBFontSize>
+    <nashvilleNumberFontFace>MuseJazz Text</nashvilleNumberFontFace>
     <chordStyle>jazz</chordStyle>
     <chordDescriptionFile>chords_jazz.xml</chordDescriptionFile>
     <slurEndWidth>0.12</slurEndWidth>
@@ -43,35 +44,57 @@
     <fingeringFontFace>MuseJazz Text</fingeringFontFace>
     <lhGuitarFingeringFontFace>MuseJazz Text</lhGuitarFingeringFontFace>
     <rhGuitarFingeringFontFace>MuseJazz Text</rhGuitarFingeringFontFace>
+    <hammerOnPullOffTappingFontFace>MuseJazz Text</hammerOnPullOffTappingFontFace>
     <stringNumberFontFace>MuseJazz Text</stringNumberFontFace>
+    <harpPedalTextDiagramFontFace>MuseJazz Text</harpPedalTextDiagramFontFace>
+    <articulationFontFace>MuseJazz Text</articulationFontFace>
     <longInstrumentFontFace>MuseJazz Text</longInstrumentFontFace>
     <shortInstrumentFontFace>MuseJazz Text</shortInstrumentFontFace>
     <partInstrumentFontFace>MuseJazz Text</partInstrumentFontFace>
+    <groupBracketFontFace>MuseJazz Text</groupBracketFontFace>
     <expressionFontFace>MuseJazz Text</expressionFontFace>
     <tempoFontFace>MuseJazz Text</tempoFontFace>
+    <tempoChangeFontFace>MuseJazz Text</tempoChangeFontFace>
     <metronomeFontFace>MuseJazz Text</metronomeFontFace>
     <measureNumberFontFace>MuseJazz Text</measureNumberFontFace>
+    <measureNumberAlternateFontFace>MuseJazz Text</measureNumberAlternateFontFace>
+    <mmRestRangeFontFace>MuseJazz Text</mmRestRangeFontFace>
     <translatorFontFace>MuseJazz Text</translatorFontFace>
     <systemTextFontFace>MuseJazz Text</systemTextFontFace>
     <staffTextFontFace>MuseJazz Text</staffTextFontFace>
+    <staveSharingLabelFontFace>MuseJazz Text</staveSharingLabelFontFace>
     <rehearsalMarkFontFace>MuseJazz Text</rehearsalMarkFontFace>
+    <repeatPlayCountFontFace>MuseJazz Text</repeatPlayCountFontFace>
     <repeatLeftFontFace>MuseJazz Text</repeatLeftFontFace>
     <repeatRightFontFace>MuseJazz Text</repeatRightFontFace>
     <frameFontFace>MuseJazz Text</frameFontFace>
     <textLineFontFace>MuseJazz Text</textLineFontFace>
+    <systemTextLineFontFace>MuseJazz Text</systemTextLineFontFace>
+    <noteLineFontFace>MuseJazz Text</noteLineFontFace>
     <glissandoFontFace>MuseJazz Text</glissandoFontFace>
     <bendFontFace>MuseJazz Text</bendFontFace>
     <headerFontFace>MuseJazz Text</headerFontFace>
     <footerFontFace>MuseJazz Text</footerFontFace>
+    <copyrightFontFace>MuseJazz Text</copyrightFontFace>
+    <pageNumberFontFace>MuseJazz Text</pageNumberFontFace>
     <instrumentChangeFontFace>MuseJazz Text</instrumentChangeFontFace>
+    <stickingFontFace>MuseJazz Text</stickingFontFace>
     <user1FontFace>MuseJazz Text</user1FontFace>
     <user2FontFace>MuseJazz Text</user2FontFace>
     <user3FontFace>MuseJazz Text</user3FontFace>
     <user4FontFace>MuseJazz Text</user4FontFace>
     <user5FontFace>MuseJazz Text</user5FontFace>
     <user6FontFace>MuseJazz Text</user6FontFace>
+    <user7FontFace>MuseJazz Text</user7FontFace>
+    <user8FontFace>MuseJazz Text</user8FontFace>
+    <user9FontFace>MuseJazz Text</user9FontFace>
+    <user10FontFace>MuseJazz Text</user10FontFace>
+    <user11FontFace>MuseJazz Text</user11FontFace>
+    <user12FontFace>MuseJazz Text</user12FontFace>
     <letRingFontFace>MuseJazz Text</letRingFontFace>
+    <whammyBarFontFace>MuseJazz Text</whammyBarFontFace>
     <palmMuteFontFace>MuseJazz Text</palmMuteFontFace>
+    <tempoMusicalSymbolSize>16</tempoMusicalSymbolSize>
     <harmonyParenUseSmuflSym>1</harmonyParenUseSmuflSym>
     </Style>
   </museScore>

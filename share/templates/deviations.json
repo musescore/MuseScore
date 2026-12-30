@@ -86,17 +86,22 @@
         "03-Jazz_Combo"
       ],
       "styles": [
+        "articulationFontFace",
         "bendFontFace",
         "chordSymbolAFontFace",
         "chordSymbolBFontFace",
         "composerFontFace",
+        "copyrightFontFace",
         "defaultFontFace",
         "expressionFontFace",
         "fingeringFontFace",
         "footerFontFace",
         "frameFontFace",
         "glissandoFontFace",
+        "groupBracketFontFace",
         "hairpinFontFace",
+        "hammerOnPullOffTappingFontFace",
+        "harpPedalTextDiagramFontFace",
         "headerFontFace",
         "instrumentChangeFontFace",
         "letRingFontFace",
@@ -105,23 +110,33 @@
         "lyricistFontFace",
         "lyricsEvenFontFace",
         "lyricsOddFontFace",
+        "measureNumberAlternateFontFace",
         "measureNumberFontFace",
         "metronomeFontFace",
+        "mmRestRangeFontFace",
         "musicalSymbolFont",
         "musicalTextFont",
+        "nashvilleNumberFontFace",
+        "noteLineFontFace",
         "ottavaFontFace",
+        "pageNumberFontFace",
         "palmMuteFontFace",
         "partInstrumentFontFace",
         "pedalFontFace",
         "rehearsalMarkFontFace",
         "repeatLeftFontFace",
+        "repeatPlayCountFontFace",
         "repeatRightFontFace",
         "rhGuitarFingeringFontFace",
         "shortInstrumentFontFace",
         "staffTextFontFace",
+        "staveSharingLabelFontFace",
+        "stickingFontFace",
         "stringNumberFontFace",
         "subTitleFontFace",
         "systemTextFontFace",
+        "systemTextLineFontFace",
+        "tempoChangeFontFace",
         "tempoFontFace",
         "textLineFontFace",
         "titleFontFace",
@@ -133,9 +148,16 @@
         "user4FontFace",
         "user5FontFace",
         "user6FontFace",
-        "voltaFontFace"
+        "user7FontFace",
+        "user8FontFace",
+        "user9FontFace",
+        "user10FontFace",
+        "user11FontFace",
+        "user12FontFace",
+        "voltaFontFace",
+        "whammyBarFontFace"
       ],
-      "reason": "Handwritten look: MuseJazz fonts for music and text, as in share/styles/MuseJazz.mss."
+      "reason": "Handwritten look: MuseJazz fonts for music and text."
     },
     {
       "templates": [
@@ -165,6 +187,17 @@
         "voltaLineWidth"
       ],
       "reason": "Handwritten look: line thicknesses, barlines, ledger lines and slurs that suit the MuseJazz font, based on share/styles/MuseJazz.mss."
+    },
+    {
+      "templates": [
+        "01-Jazz_Lead_Sheet",
+        "02-Big_Band",
+        "03-Jazz_Combo"
+      ],
+      "styles": [
+        "tempoMusicalSymbolSize"
+      ],
+      "reason": "Smaller notes in metronome marks, as they are larger in MuseJazz Text than in the default font."
     },
     {
       "templates": [
