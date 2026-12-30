@@ -30,6 +30,7 @@
 
 namespace mu::engraving {
 class GradualTempoChangeSegment;
+class RehearsalMark;
 class GradualTempoChange : public TextLineBase
 {
     OBJECT_ALLOCATOR(engraving, GradualTempoChange)
@@ -61,6 +62,7 @@ public:
     bool snapToItemAfter() const { return m_snapToItemAfter; }
     void setSnapToItemAfter(bool v) { m_snapToItemAfter = v; }
 
+    const RehearsalMark* rehearsalMarkOnSameSide(bool start) const;
     bool adjustForRehearsalMark(bool start) const;
     PointF linePos(Grip grip, System** system) const override;
 
@@ -74,7 +76,7 @@ private:
 
     bool m_snapToItemAfter = true;
 
-    bool m_alignRightOfRehearsalMark = true;
+    bool m_avoidRehearsalMarks = true;
 
     friend class GradualTempoChangeSegment;
 };

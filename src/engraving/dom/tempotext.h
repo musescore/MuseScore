@@ -27,6 +27,8 @@
 #include "textbase.h"
 
 namespace mu::engraving {
+class RehearsalMark;
+
 enum class TempoTextType : signed char
 {
     NORMAL,
@@ -85,6 +87,8 @@ public:
 
     TDuration duration() const;
 
+    const RehearsalMark* rehearsalMarkOnSameSide() const;
+
     static int findTempoDuration(const String& s, int& len, TDuration& dur);
     static String duration2tempoTextString(const TDuration dur);
     static String duration2userName(const TDuration t);
@@ -111,7 +115,7 @@ protected:
     bool m_playTempoText = true;
     double m_relative = 0.0;
     bool m_isRelative = false;
-    bool m_alignRightOfRehearsalMark = true;
+    bool m_avoidRehearsalMarks = true;
 };
 } // namespace mu::engraving
 #endif

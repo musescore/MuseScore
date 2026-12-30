@@ -728,6 +728,7 @@ void TRead::read(TempoText* t, XmlReader& e, ReadContext& ctx)
             t->setTempo(TConv::fromXml(e.readAsciiText(), Constants::DEFAULT_TEMPO));
         } else if (tag == "followText") {
             t->setFollowText(e.readInt());
+        } else if (readProperty(t, tag, e, ctx, Pid::TEMPO_AVOID_REHEARSAL_MARKS)) {
         } else if (tag == "type") {
             auto type = e.readAsciiText();
             if (type == "aTempo") {

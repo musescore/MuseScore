@@ -168,7 +168,7 @@ static constexpr PropertyMetaData propertyList[] = {
     { Pid::SPACE,                               P_TYPE::SPATIUM,                   PropertyGroup::APPEARANCE, false, "space",                           QT_TRANSLATE_NOOP("engraving/propertyName", "space") },
     { Pid::TEMPO,                               P_TYPE::TEMPO,                     PropertyGroup::APPEARANCE, true,  "tempo",                           QT_TRANSLATE_NOOP("engraving/propertyName", "tempo") },
     { Pid::TEMPO_FOLLOW_TEXT,                   P_TYPE::BOOL,                      PropertyGroup::APPEARANCE, true,  "followText",                      QT_TRANSLATE_NOOP("engraving/propertyName", "following text") },
-    { Pid::TEMPO_ALIGN_RIGHT_OF_REHEARSAL_MARK, P_TYPE::BOOL,                      PropertyGroup::APPEARANCE, false, "tempoAlignRightOfRehearsalMark",  QT_TRANSLATE_NOOP("engraving/propertyName", "tempo align right of rehearsal mark") },
+    { Pid::TEMPO_AVOID_REHEARSAL_MARKS,         P_TYPE::BOOL,                      PropertyGroup::APPEARANCE, false, "tempoAvoidRehearsalMarks",        QT_TRANSLATE_NOOP("engraving/propertyName", "avoid rehearsal marks") },
 
     { Pid::ACCIDENTAL_BRACKET,                  P_TYPE::INT,                       PropertyGroup::APPEARANCE, false, "bracket",                         QT_TRANSLATE_NOOP("engraving/propertyName", "bracket") },
     { Pid::ACCIDENTAL_TYPE,                     P_TYPE::INT,                       PropertyGroup::APPEARANCE, true,  "subtype",                         QT_TRANSLATE_NOOP("engraving/propertyName", "accidental type") },

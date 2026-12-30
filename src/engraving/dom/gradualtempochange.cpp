@@ -42,6 +42,7 @@ static const ElementStyle tempoStyle {
     { Sid::tempoChangeSystemFlag, Pid::SYSTEM_FLAG },
     { Sid::tempoChangePlacement, Pid::PLACEMENT },
     { Sid::tempoChangeMinDistance, Pid::MIN_DISTANCE },
+    { Sid::tempoAvoidRehearsalMarks, Pid::TEMPO_AVOID_REHEARSAL_MARKS },
 
     { Sid::tempoChangeColor, Pid::COLOR },
 
@@ -168,8 +169,8 @@ PropertyValue GradualTempoChange::getProperty(Pid id) const
         return tempoChangeFactor();
     case Pid::SNAP_AFTER:
         return snapToItemAfter();
-    case Pid::TEMPO_ALIGN_RIGHT_OF_REHEARSAL_MARK:
-        return m_alignRightOfRehearsalMark;
+    case Pid::TEMPO_AVOID_REHEARSAL_MARKS:
+        return m_avoidRehearsalMarks;
     default:
         return TextLineBase::getProperty(id);
     }
@@ -190,8 +191,8 @@ bool GradualTempoChange::setProperty(Pid id, const PropertyValue& val)
     case Pid::SNAP_AFTER:
         setSnapToItemAfter(val.toBool());
         break;
-    case Pid::TEMPO_ALIGN_RIGHT_OF_REHEARSAL_MARK:
-        m_alignRightOfRehearsalMark = val.toBool();
+    case Pid::TEMPO_AVOID_REHEARSAL_MARKS:
+        m_avoidRehearsalMarks = val.toBool();
         break;
     default:
         if (!TextLineBase::setProperty(id, val)) {
@@ -247,9 +248,6 @@ PropertyValue GradualTempoChange::propertyDefault(Pid propertyId) const
     case Pid::SNAP_AFTER:
         return true;
 
-    case Pid::TEMPO_ALIGN_RIGHT_OF_REHEARSAL_MARK:
-        return true;
-
     case Pid::TEXT_STYLE:
         return TextStyleType::TEMPO_CHANGE;
 
@@ -287,14 +285,24 @@ Sid GradualTempoChange::getPropertyStyle(Pid id) const
     return TextLineBase::getPropertyStyle(id);
 }
 
-bool GradualTempoChange::adjustForRehearsalMark(bool start) const
+const RehearsalMark* GradualTempoChange::rehearsalMarkOnSameSide(bool start) const
 {
     const Segment* segment = start ? startSegment() : endSegment();
-    if (!m_alignRightOfRehearsalMark || !segment) {
+    if (!segment) {
+        return nullptr;
+    }
+
+    const EngravingItem* mark = segment->findAnnotation(ElementType::REHEARSAL_MARK, track(), track());
+    return mark && mark->placeAbove() == placeAbove() ? toRehearsalMark(mark) : nullptr;
+}
+
+bool GradualTempoChange::adjustForRehearsalMark(bool start) const
+{
+    if (!m_avoidRehearsalMarks) {
         return false;
     }
 
-    const RehearsalMark* rehearsalMark = toRehearsalMark(segment->findAnnotation(ElementType::REHEARSAL_MARK, track(), track()));
+    const RehearsalMark* rehearsalMark = rehearsalMarkOnSameSide(start);
     if (!rehearsalMark) {
         return false;
     }
@@ -303,11 +311,10 @@ bool GradualTempoChange::adjustForRehearsalMark(bool start) const
     double tempoChangePos = staffHeight + defaultPos().y() + (autoplace() ? absoluteFromSpatium(minDistance()) : 0.0);
     RectF rehearsalMarkBbox = rehearsalMark ? rehearsalMark->ldata()->bbox().translated(rehearsalMark->pos()) : RectF();
 
-    const bool sameSide = placeAbove() == rehearsalMark->placeAbove();
     const bool collision = muse::RealIsEqualOrMore(rehearsalMarkBbox.bottom(), tempoChangePos) && muse::RealIsEqualOrLess(
         rehearsalMarkBbox.top(), tempoChangePos);
 
-    return sameSide && collision;
+    return collision;
 }
 
 PointF GradualTempoChange::linePos(Grip grip, System** system) const
@@ -319,7 +326,7 @@ PointF GradualTempoChange::linePos(Grip grip, System** system) const
     }
 
     const Segment* segment = start ? startSegment() : endSegment();
-    const RehearsalMark* rehearsalMark = toRehearsalMark(segment->findAnnotation(ElementType::REHEARSAL_MARK, track(), track()));
+    const RehearsalMark* rehearsalMark = rehearsalMarkOnSameSide(start);
     RectF rehearsalMarkBbox = rehearsalMark ? rehearsalMark->ldata()->bbox().translated(rehearsalMark->pos()) : RectF();
 
     PointF rehearsalMarkPos = segment->pos() + segment->measure()->pos();

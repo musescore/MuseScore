@@ -31,6 +31,7 @@
 #include "types/typesconv.h"
 #include "types/constants.h"
 
+#include "rehearsalmark.h"
 #include "score.h"
 #include "segment.h"
 #include "tempotext.h"
@@ -50,6 +51,7 @@ static const ElementStyle tempoStyle {
     { Sid::tempoSystemFlag,                    Pid::SYSTEM_FLAG },
     { Sid::tempoPlacement,                     Pid::PLACEMENT },
     { Sid::tempoMinDistance,                   Pid::MIN_DISTANCE },
+    { Sid::tempoAvoidRehearsalMarks,           Pid::TEMPO_AVOID_REHEARSAL_MARKS },
 };
 
 //---------------------------------------------------------
@@ -72,6 +74,12 @@ TempoText::TempoText(DummyParentOr<Segment> parent)
 void TempoText::setTempoTextType(TempoTextType ttt)
 {
     m_tempoTextType = ttt;
+}
+
+const RehearsalMark* TempoText::rehearsalMarkOnSameSide() const
+{
+    const EngravingItem* mark = segment()->findAnnotation(ElementType::REHEARSAL_MARK, track(), track());
+    return mark && mark->placeAbove() == placeAbove() ? toRehearsalMark(mark) : nullptr;
 }
 
 double TempoText::tempoBpm() const
@@ -333,8 +341,8 @@ PropertyValue TempoText::getProperty(Pid propertyId) const
         return m_tempo;
     case Pid::TEMPO_FOLLOW_TEXT:
         return m_followText;
-    case Pid::TEMPO_ALIGN_RIGHT_OF_REHEARSAL_MARK:
-        return m_alignRightOfRehearsalMark;
+    case Pid::TEMPO_AVOID_REHEARSAL_MARKS:
+        return m_avoidRehearsalMarks;
     default:
         return TextBase::getProperty(propertyId);
     }
@@ -356,8 +364,8 @@ bool TempoText::setProperty(Pid propertyId, const PropertyValue& v)
     case Pid::TEMPO_FOLLOW_TEXT:
         setFollowText(v.toBool());
         break;
-    case Pid::TEMPO_ALIGN_RIGHT_OF_REHEARSAL_MARK:
-        m_alignRightOfRehearsalMark = v.toBool();
+    case Pid::TEMPO_AVOID_REHEARSAL_MARKS:
+        m_avoidRehearsalMarks = v.toBool();
         break;
     default:
         if (!TextBase::setProperty(propertyId, v)) {
@@ -384,8 +392,6 @@ PropertyValue TempoText::propertyDefault(Pid id) const
         return BeatsPerSecond(2.0);
     case Pid::TEMPO_FOLLOW_TEXT:
         return false;
-    case Pid::TEMPO_ALIGN_RIGHT_OF_REHEARSAL_MARK:
-        return true;
     default:
         return TextBase::propertyDefault(id);
     }
