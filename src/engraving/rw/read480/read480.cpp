@@ -128,30 +128,30 @@ bool Read480::readScoreTag(Score* score, XmlReader& e, ReadContext& ctx)
         } else if (tag == "Staff") {
             StaffRead::readStaff(score, e, ctx);
         } else if (tag == "Synthesizer") {
-            score->m_synthesizerState.read(e);
+            score->synthesizerState().read(e);
         } else if (tag == "page-offset") {
-            score->m_pageNumberOffset = e.readInt();
+            score->setPageNumberOffset(e.readInt());
         } else if (tag == "Division") {
-            score->m_fileDivision = e.readInt();
+            score->setFileDivision(e.readInt());
         } else if (tag == "open") {
-            score->m_isOpen = e.readBool();
+            score->setIsOpen(e.readBool());
         } else if (tag == "showInvisible") {
-            score->m_showInvisible = e.readInt();
+            score->setShowInvisible(e.readInt());
         } else if (tag == "showUnprintable") {
-            score->m_showUnprintable = e.readInt();
+            score->setShowUnprintable(e.readInt());
         } else if (tag == "showFrames") {
-            score->m_showFrames = e.readInt();
+            score->setShowFrames(e.readInt());
         } else if (tag == "showMargins") {
-            score->m_showPageborders = e.readInt();
+            score->setShowPageborders(e.readInt());
         } else if (tag == "showSoundFlags") {
-            score->m_showSoundFlags = e.readInt();
+            score->setShowSoundFlags(e.readInt());
         } else if (tag == "markIrregularMeasures") {
-            score->m_markIrregularMeasures = e.readInt();
+            score->setMarkIrregularMeasures(e.readInt());
         } else if (tag == "Style") {
             // Since version 400, the Style is usually stored in a separate file,
             // but we also support reading it from the mscx file.
             compat::ReadStyleHook::readStyleTag(score, e);
-            score->m_engravingFont = score->engravingFonts()->fontByName(score->style().styleSt(Sid::musicalSymbolFont).toStdString());
+            score->setEngravingFont(score->engravingFonts()->fontByName(score->style().styleSt(Sid::musicalSymbolFont).toStdString()));
         } else if (tag == "copyright" || tag == "rights") {
             score->setMetaTag(u"copyright", Text::readXmlText(e, score));
         } else if (tag == "movement-number") {
@@ -285,7 +285,7 @@ bool Read480::readScoreTag(Score* score, XmlReader& e, ReadContext& ctx)
         }
     }
 
-    score->m_fileDivision = Constants::DIVISION;
+    score->setFileDivision(Constants::DIVISION);
 
     // Make sure every instrument has an instrumentId set.
     for (Part* part : score->parts()) {
@@ -847,7 +847,7 @@ void Read480::pasteStaff(Transaction& tx, XmlReader& e, Segment* dst, staff_idx_
                 m->checkMeasure(i);
             }
         }
-        score->m_selection.setRangeTicks(dstTick, dstTick + tickLen, dstStaff, endStaff);
+        score->selection().setRangeTicks(dstTick, dstTick + tickLen, dstStaff, endStaff);
 
         //finding the first element that has a track
         //the canvas position will be set to this element
@@ -869,11 +869,11 @@ void Read480::pasteStaff(Transaction& tx, XmlReader& e, Segment* dst, staff_idx_
             s = s->next1MM();
         }
 
-        for (MuseScoreView* v : score->m_viewer) {
+        for (MuseScoreView* v : score->getViewer()) {
             v->adjustCanvasPosition(el);
         }
         if (!score->selection().isRange()) {
-            score->m_selection.setState(SelState::RANGE);
+            score->selection().setState(SelState::RANGE);
         }
     }
 }

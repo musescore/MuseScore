@@ -2777,7 +2777,7 @@ muse::Ret Read114::readScoreFile(Score* score, XmlReader& e, ReadInOutData* out)
             read400::TRead::read(ks, e, ctx);
             delete ks;
         } else if (tag == "siglist") {
-            Read206::readTimeSigMap(masterScore->m_sigmap, e, ctx);
+            Read206::readTimeSigMap(masterScore->sigmap(), e, ctx);
         } else if (tag == "programVersion") {
             masterScore->setMscoreVersion(e.readText());
         } else if (tag == "programRevision") {
@@ -2807,7 +2807,7 @@ muse::Ret Read114::readScoreFile(Score* score, XmlReader& e, ReadInOutData* out)
         } else if (tag == "playMode") {
             e.skipCurrentElement();
         } else if (tag == "SyntiSettings") {
-            masterScore->m_synthesizerState.read(e);
+            masterScore->synthesizerState().read(e);
         } else if (tag == "Spatium") {
             if (ctx.overrideSpatium()) {
                 masterScore->style().setSpatium(ctx.spatium());
@@ -2820,7 +2820,7 @@ muse::Ret Read114::readScoreFile(Score* score, XmlReader& e, ReadInOutData* out)
                 masterScore->style().setSpatium(e.readDouble() * DPMM);
             }
         } else if (tag == "Division") {
-            masterScore->m_fileDivision = e.readInt();
+            masterScore->setFileDivision(e.readInt());
         } else if (tag == "showInvisible") {
             masterScore->setShowInvisible(e.readInt());
         } else if (tag == "showFrames") {
@@ -2914,7 +2914,7 @@ muse::Ret Read114::readScoreFile(Score* score, XmlReader& e, ReadInOutData* out)
         } else if (tag == "Excerpt") {
             Excerpt* ex = new Excerpt(masterScore);
             readExcerpt(ex, e, ctx);
-            masterScore->m_excerpts.push_back(ex);
+            masterScore->excerpts().push_back(ex);
         } else if (tag == "Beam") {
             Beam* beam = Factory::createBeam(masterScore);
             read400::TRead::read(beam, e, ctx);
@@ -3066,7 +3066,7 @@ muse::Ret Read114::readScoreFile(Score* score, XmlReader& e, ReadInOutData* out)
         }
     }
 
-    masterScore->m_fileDivision = Constants::DIVISION;
+    masterScore->setFileDivision(Constants::DIVISION);
 
     for (Staff* staff : masterScore->staves()) {
         staff->updateOttava();
@@ -3142,13 +3142,13 @@ muse::Ret Read114::readScoreFile(Score* score, XmlReader& e, ReadInOutData* out)
     // create excerpts
     {
         std::vector<Excerpt*> readExcerpts;
-        readExcerpts.swap(masterScore->m_excerpts);
+        readExcerpts.swap(masterScore->excerpts());
         for (Excerpt* excerpt : readExcerpts) {
             if (excerpt->parts().empty()) {         // ignore empty parts
                 delete excerpt;
                 continue;
             }
-            masterScore->m_excerpts.push_back(excerpt);
+            masterScore->excerpts().push_back(excerpt);
             Score* nscore = masterScore->createScore();
             ReadStyleHook::setupDefaultStyle(nscore);
             excerpt->setExcerptScore(nscore);

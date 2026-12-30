@@ -72,21 +72,21 @@ bool Read302::readScoreTag(Score* score, XmlReader& e, ReadContext& ctx)
         } else if (tag == "currentLayer") {
             e.skipCurrentElement();
         } else if (tag == "Synthesizer") {
-            score->m_synthesizerState.read(e);
+            score->synthesizerState().read(e);
         } else if (tag == "page-offset") {
-            score->m_pageNumberOffset = e.readInt();
+            score->setPageNumberOffset(e.readInt());
         } else if (tag == "Division") {
-            score->m_fileDivision = e.readInt();
+            score->setFileDivision(e.readInt());
         } else if (tag == "showInvisible") {
-            score->m_showInvisible = e.readInt();
+            score->setShowInvisible(e.readInt());
         } else if (tag == "showUnprintable") {
-            score->m_showUnprintable = e.readInt();
+            score->setShowUnprintable(e.readInt());
         } else if (tag == "showFrames") {
-            score->m_showFrames = e.readInt();
+            score->setShowFrames(e.readInt());
         } else if (tag == "showMargins") {
-            score->m_showPageborders = e.readInt();
+            score->setShowPageborders(e.readInt());
         } else if (tag == "markIrregularMeasures") {
-            score->m_markIrregularMeasures = e.readInt();
+            score->setMarkIrregularMeasures(e.readInt());
         } else if (tag == "Style") {
             double sp = score->style().value(Sid::spatium).toReal();
 
@@ -96,7 +96,7 @@ bool Read302::readScoreTag(Score* score, XmlReader& e, ReadContext& ctx)
                 ctx.setOriginalSpatium(score->style().spatium());
                 score->style().set(Sid::spatium, sp);
             }
-            score->m_engravingFont = score->engravingFonts()->fontByName(score->style().styleSt(Sid::musicalSymbolFont).toStdString());
+            score->setEngravingFont(score->engravingFonts()->fontByName(score->style().styleSt(Sid::musicalSymbolFont).toStdString()));
         } else if (tag == "copyright" || tag == "rights") {
             score->setMetaTag(u"copyright", Text::readXmlText(e, score));
         } else if (tag == "movement-number") {
@@ -194,7 +194,7 @@ bool Read302::readScoreTag(Score* score, XmlReader& e, ReadContext& ctx)
         return false;
     }
 
-    score->m_fileDivision = Constants::DIVISION;
+    score->setFileDivision(Constants::DIVISION);
 
     if (score->mscVersion() == 302) {
         // MuseScore 3.6.x scores had some wrong instrument IDs

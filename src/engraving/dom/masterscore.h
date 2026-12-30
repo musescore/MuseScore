@@ -214,8 +214,6 @@ private:
 
     friend class EngravingProject;
     friend class compat::ScoreAccess;
-    friend class read114::Read114;
-    friend class read400::Read400;
     friend class TransactionManager;
 
     MasterScore(const muse::modularity::ContextPtr& iocCtx, std::weak_ptr<EngravingProject> project = std::weak_ptr<EngravingProject>());
