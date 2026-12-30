@@ -24,14 +24,16 @@
 #include "../inotationautomation.h"
 #include "../inotationundostack.h"
 
+#include "async/asyncable.h"
 #include "async/notification.h"
 
 namespace mu::engraving {
 class MasterScore;
+class UndoableTransaction;
 }
 
 namespace mu::notation {
-class NotationAutomation : public INotationAutomation
+class NotationAutomation : public INotationAutomation, public muse::async::Asyncable
 {
 public:
     explicit NotationAutomation(INotationUndoStackPtr undoStack);
@@ -57,8 +59,14 @@ public:
     void setMasterScore(engraving::MasterScore* masterScore);
 
 private:
+    void onTransactionCommitted(const engraving::UndoableTransaction* transaction);
+    void onTransactionAboutToUndoRedo(const engraving::UndoableTransaction* transaction);
+
     bool m_isAutomationModeEnabled = false;
     muse::async::Notification m_automationModeEnabledChanged;
+
+    // These are the transactions that have been committed with automation mode ON...
+    std::set<const engraving::UndoableTransaction*> m_automationModeTransactions;
 
     muse::async::Notification m_resetEditStateRequested;
 
