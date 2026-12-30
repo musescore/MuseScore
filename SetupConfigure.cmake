@@ -137,7 +137,19 @@ if(BUILD_CONFIGURATION STREQUAL "APP-WEB")
     set(MUSE_MODULE_MPE ON)
     set(MUE_BUILD_APPSHELL_MODULE ON)
     set(MUE_BUILD_PROJECT_MODULE ON)
-    set(MUE_BUILD_INSPECTOR_MODULE ON)
+    # Local patch: honor an explicitly requested inspector module off (its QML
+    # autogen exceeds the Windows command-line length limit with the deep
+    # source path); keep the app-web default of ON otherwise.
+    if (MUE_BUILD_INSPECTOR_MODULE)
+        set(MUE_BUILD_INSPECTOR_MODULE ON)
+    endif()
+    # Local patch: with the real inspector module off (stub selected above),
+    # still build the stub's QML module so `import MuseScore.Inspector` from
+    # the web appshell (NotationFrame.qml) resolves. The stub qml module only
+    # ships InspectorForm.qml/TextStylePopup.qml placeholders, so it does not
+    # hit the Windows command-line length limit that the full inspector_qml
+    # autogen does.
+    set(MUE_BUILD_INSPECTOR_QML ON)
     set(MUE_BUILD_INSTRUMENTSSCENE_MODULE ON)
     set(MUE_BUILD_PALETTE_MODULE ON)
     set(MUE_BUILD_PLAYBACK_MODULE ON)
@@ -178,10 +190,14 @@ if(BUILD_CONFIGURATION STREQUAL "APP-WEB")
     set(MUE_BUILD_IMPEXP_MIDI_MODULE OFF)
     set(MUE_BUILD_IMPEXP_MNX_MODULE OFF)
     set(MUE_BUILD_IMPEXP_MUSEDATA_MODULE OFF)
-    set(MUE_BUILD_IMPEXP_MUSICXML_MODULE OFF)
-    set(MUE_BUILD_IMPEXP_OVE_MODULE OFF)
+    # Local patch (web/android build): keep MusicXML import and add MIDI
+    # import/export plus image export (PNG / SVG / PDF) so the wrapper can
+    # offer the same file formats as the desktop application.
+    set(MUE_BUILD_IMPEXP_MUSICXML_MODULE ON)
+    set(MUE_BUILD_IMPEXP_MIDI_MODULE ON)
+    set(MUE_BUILD_IMPEXP_IMAGESEXPORT_MODULE ON)
     set(MUE_BUILD_IMPEXP_AUDIOEXPORT_MODULE OFF)
-    set(MUE_BUILD_IMPEXP_IMAGESEXPORT_MODULE OFF)
+    set(MUE_BUILD_IMPEXP_OVE_MODULE OFF)
     set(MUE_BUILD_IMPEXP_GUITARPRO_MODULE OFF)
     set(MUE_BUILD_IMPEXP_MEI_MODULE OFF)
     set(MUE_BUILD_IMPEXP_VIDEOEXPORT_MODULE OFF)

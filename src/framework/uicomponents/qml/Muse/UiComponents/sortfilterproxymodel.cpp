@@ -103,7 +103,9 @@ void SortFilterProxyModel::setAlwaysIncludeIndices(const QList<int>& indices)
         return;
     }
 
+    #if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
     beginFilterChange();
+#endif
     m_alwaysIncludeIndices = indices;
 #if QT_VERSION >= QT_VERSION_CHECK(6, 10, 0)
     endFilterChange(QSortFilterProxyModel::Direction::Rows);
@@ -125,7 +127,9 @@ void SortFilterProxyModel::setAlwaysExcludeIndices(const QList<int>& indices)
         return;
     }
 
+    #if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
     beginFilterChange();
+#endif
     m_alwaysExcludeIndices = indices;
 #if QT_VERSION >= QT_VERSION_CHECK(6, 10, 0)
     endFilterChange(QSortFilterProxyModel::Direction::Rows);
@@ -236,7 +240,9 @@ void SortFilterProxyModel::reset()
 
 void SortFilterProxyModel::fillRoleIds()
 {
+#if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
     beginFilterChange();
+#endif
 
     DEFER {
 #if QT_VERSION >= QT_VERSION_CHECK(6, 10, 0)

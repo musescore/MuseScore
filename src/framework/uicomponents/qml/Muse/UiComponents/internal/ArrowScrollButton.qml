@@ -21,6 +21,8 @@
  */
 import QtQuick
 
+import Muse.UiComponents
+
 FlatButton {
     id: root
 

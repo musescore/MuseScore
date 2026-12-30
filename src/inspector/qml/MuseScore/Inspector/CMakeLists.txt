@@ -378,63 +378,74 @@ qt_add_qml_module(inspector_qml
 fixup_qml_module_dependencies(inspector_qml)
 
 # Necessary for the auto-generated sources
+# Local patch (web/android build): with the deep source path of this tree the
+# ~60 include directories below push the em++.bat compiler command lines over
+# the Windows cmd.exe 8K character limit ("command line too long"). Refer to
+# the same directory through a short junction (D:/is -> this directory) so
+# every -I entry stays tiny. Create it once with:
+#   New-Item -ItemType Junction -Path D:\is -Target <this directory>
+if (CC_IS_EMCC AND EXISTS "D:/is/abstractinspectormodel.h")
+    set(INSPECTOR_QML_INC_ROOT "D:/is")
+else()
+    set(INSPECTOR_QML_INC_ROOT "${CMAKE_CURRENT_SOURCE_DIR}")
+endif()
 target_include_directories(inspector_qml PRIVATE
-    emptystaves
-    general
-    general/appearance
-    general/playback
-    general/playback/internal
-    measures
-    notation
-    notation/accidentals
-    notation/ambituses
-    notation/articulations
-    notation/barlines
-    notation/beams
-    notation/bends
-    notation/brackets
-    notation/chordsymbols
-    notation/clefs
-    notation/dynamics
-    notation/expressions
-    notation/fermatas
-    notation/frames
-    notation/frames/fretframe
-    notation/fretdiagrams
-    notation/fretdiagrams/internal
-    notation/images
-    notation/instrumentname
-    notation/jumps
-    notation/keysignatures
-    notation/lines
-    notation/lyrics
-    notation/markers
-    notation/measurerepeats
-    notation/mmrests
-    notation/notes
-    notation/notes/beams
-    notation/notes/chords
-    notation/notes/hooks
-    notation/notes/noteheads
-    notation/notes/stems
-    notation/ornaments
-    notation/playcounttext
-    notation/rests
-    notation/rests/beams
-    notation/sectionbreaks
-    notation/spacers
-    notation/stafftype
-    notation/stringtunings
-    notation/symbols
-    notation/tempos
-    notation/timesignatures
-    notation/tremolobars
-    notation/tremolos
-    notation/tuplets
-    parts
-    score
-    score/internal
-    text
-    text/textstylepopup
-    types
+    ${INSPECTOR_QML_INC_ROOT}/emptystaves
+    ${INSPECTOR_QML_INC_ROOT}/general
+    ${INSPECTOR_QML_INC_ROOT}/general/appearance
+    ${INSPECTOR_QML_INC_ROOT}/general/playback
+    ${INSPECTOR_QML_INC_ROOT}/general/playback/internal
+    ${INSPECTOR_QML_INC_ROOT}/measures
+    ${INSPECTOR_QML_INC_ROOT}/notation
+    ${INSPECTOR_QML_INC_ROOT}/notation/accidentals
+    ${INSPECTOR_QML_INC_ROOT}/notation/ambituses
+    ${INSPECTOR_QML_INC_ROOT}/notation/articulations
+    ${INSPECTOR_QML_INC_ROOT}/notation/barlines
+    ${INSPECTOR_QML_INC_ROOT}/notation/beams
+    ${INSPECTOR_QML_INC_ROOT}/notation/bends
+    ${INSPECTOR_QML_INC_ROOT}/notation/brackets
+    ${INSPECTOR_QML_INC_ROOT}/notation/chordsymbols
+    ${INSPECTOR_QML_INC_ROOT}/notation/clefs
+    ${INSPECTOR_QML_INC_ROOT}/notation/dynamics
+    ${INSPECTOR_QML_INC_ROOT}/notation/expressions
+    ${INSPECTOR_QML_INC_ROOT}/notation/fermatas
+    ${INSPECTOR_QML_INC_ROOT}/notation/frames
+    ${INSPECTOR_QML_INC_ROOT}/notation/frames/fretframe
+    ${INSPECTOR_QML_INC_ROOT}/notation/fretdiagrams
+    ${INSPECTOR_QML_INC_ROOT}/notation/fretdiagrams/internal
+    ${INSPECTOR_QML_INC_ROOT}/notation/images
+    ${INSPECTOR_QML_INC_ROOT}/notation/instrumentname
+    ${INSPECTOR_QML_INC_ROOT}/notation/jumps
+    ${INSPECTOR_QML_INC_ROOT}/notation/keysignatures
+    ${INSPECTOR_QML_INC_ROOT}/notation/lines
+    ${INSPECTOR_QML_INC_ROOT}/notation/lyrics
+    ${INSPECTOR_QML_INC_ROOT}/notation/markers
+    ${INSPECTOR_QML_INC_ROOT}/notation/measurerepeats
+    ${INSPECTOR_QML_INC_ROOT}/notation/mmrests
+    ${INSPECTOR_QML_INC_ROOT}/notation/notes
+    ${INSPECTOR_QML_INC_ROOT}/notation/notes/beams
+    ${INSPECTOR_QML_INC_ROOT}/notation/notes/chords
+    ${INSPECTOR_QML_INC_ROOT}/notation/notes/hooks
+    ${INSPECTOR_QML_INC_ROOT}/notation/notes/noteheads
+    ${INSPECTOR_QML_INC_ROOT}/notation/notes/stems
+    ${INSPECTOR_QML_INC_ROOT}/notation/ornaments
+    ${INSPECTOR_QML_INC_ROOT}/notation/playcounttext
+    ${INSPECTOR_QML_INC_ROOT}/notation/rests
+    ${INSPECTOR_QML_INC_ROOT}/notation/rests/beams
+    ${INSPECTOR_QML_INC_ROOT}/notation/sectionbreaks
+    ${INSPECTOR_QML_INC_ROOT}/notation/spacers
+    ${INSPECTOR_QML_INC_ROOT}/notation/stafftype
+    ${INSPECTOR_QML_INC_ROOT}/notation/stringtunings
+    ${INSPECTOR_QML_INC_ROOT}/notation/symbols
+    ${INSPECTOR_QML_INC_ROOT}/notation/tempos
+    ${INSPECTOR_QML_INC_ROOT}/notation/timesignatures
+    ${INSPECTOR_QML_INC_ROOT}/notation/tremolobars
+    ${INSPECTOR_QML_INC_ROOT}/notation/tremolos
+    ${INSPECTOR_QML_INC_ROOT}/notation/tuplets
+    ${INSPECTOR_QML_INC_ROOT}/parts
+    ${INSPECTOR_QML_INC_ROOT}/score
+    ${INSPECTOR_QML_INC_ROOT}/score/internal
+    ${INSPECTOR_QML_INC_ROOT}/text
+    ${INSPECTOR_QML_INC_ROOT}/text/textstylepopup
+    ${INSPECTOR_QML_INC_ROOT}/types
 )

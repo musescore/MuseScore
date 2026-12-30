@@ -98,7 +98,9 @@ bool QFontProvider::inFont(const Font& f, char32_t ucs4) const
     // *actual* font, not Qt's interpretation of the query. From QRawFont we can query the glyph index
     // of a character (zero if not in font) and the bounding rectangle of the actual glyph at that index.
     QRawFont qRawFont = QRawFont::fromFont(f.toQFont());
-    int glyphIndex = qRawFont.glyphIndexesForString(QString(QChar::fromUcs4(ucs4)))[0];
+    // Local patch: QChar::fromUcs4 returns char32_t on Qt 6.7; build the
+    // single-codepoint string via QString::fromUcs4 instead.
+    int glyphIndex = qRawFont.glyphIndexesForString(QString::fromUcs4(&ucs4, 1))[0];
     if (glyphIndex == 0) {
         return false;
     }

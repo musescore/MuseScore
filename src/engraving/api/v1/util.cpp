@@ -270,6 +270,7 @@ int FileIO::modifiedTime()
     return fileInfo.lastModified().toSecsSinceEpoch();
 }
 
+#ifndef QT_NO_PROCESS
 void MsProcess::start(const QString& command)
 {
     QT_WARNING_PUSH;
@@ -283,4 +284,5 @@ void MsProcess::startWithArgs(const QString& program, const QStringList& args)
 {
     QProcess::start(program, args, ReadWrite);
 }
+#endif // QT_NO_PROCESS
 }

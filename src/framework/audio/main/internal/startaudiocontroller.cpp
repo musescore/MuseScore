@@ -91,6 +91,8 @@ void StartAudioController::th_setupEngine()
 void StartAudioController::init()
 {
     m_rpcChannel->onMethod(rpc::Method::EngineRunning, [this](const rpc::Msg&) {
+        // Local patch (web/android): diagnostics for the wasm audio start handshake.
+        LOGI() << "audio: EngineRunning notification received";
         soundFontController()->loadSoundFonts();
 
         m_isEngineRunning.set(true);
@@ -271,11 +273,15 @@ void StartAudioController::startAudioProcessing(const IApplication::RunMode& mod
 
     AudioEngineConfig conf = configuration()->engineConfig();
     auto sendEngineInit = [this, activeSpec, conf]() {
+        // Local patch (web/android): diagnostics for the wasm audio start handshake.
+        LOGI() << "audio: sending EngineInit";
         m_rpcChannel->send(rpc::make_request(Method::EngineInit, RpcPacker::pack(activeSpec.output, conf)), [this](const Msg&) {
+            LOGI() << "audio: EngineInit response received (audio started)";
             m_isAudioStarted.set(true);
         });
     };
 
+    LOGI() << "audio: startAudioProcessing, engineRunning=" << m_isEngineRunning.val;
     if (m_isEngineRunning.val) {
         sendEngineInit();
     } else {

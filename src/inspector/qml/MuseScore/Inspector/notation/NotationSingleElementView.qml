@@ -22,6 +22,7 @@
 import QtQuick
 
 import "../common"
+import MuseScore.Inspector
 
 InspectorSectionView {
     id: root

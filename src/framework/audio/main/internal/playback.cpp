@@ -126,9 +126,12 @@ Promise<TrackSequenceId> Playback::addSequence()
         ONLY_AUDIO_MAIN_THREAD;
 
         auto sendAddSequence = [this, resolve]() {
+            // Local patch (web/android): diagnostics for the wasm audio start handshake.
+            LOGI() << "audio: sending AddSequence request";
             Msg msg = rpc::make_request(Method::AddSequence);
             channel()->send(msg, [this, resolve](const Msg& res) {
                 ONLY_AUDIO_MAIN_THREAD;
+                LOGI() << "audio: AddSequence response received";
                 TrackSequenceId seqId = 0;
                 IF_ASSERT_FAILED(RpcPacker::unpack(res.data, seqId)) {
                     return;
@@ -138,13 +141,14 @@ Promise<TrackSequenceId> Playback::addSequence()
             });
         };
 
-        LOGD() << "isAudioStarted: " << startAudioController()->isAudioStarted();
+        LOGI() << "audio: addSequence, isAudioStarted: " << startAudioController()->isAudioStarted();
         if (startAudioController()->isAudioStarted()) {
             sendAddSequence();
         } else {
+            LOGI() << "audio: addSequence pending until audio started (#" << m_pendingAddSequences.size() << ")";
             m_pendingAddSequences.push_back(sendAddSequence);
             startAudioController()->isAudioStartedChanged().onReceive(this, [this](bool arg) {
-                LOGD() << "isAudioStartedChanged: " << arg;
+                LOGI() << "audio: isAudioStartedChanged: " << arg;
                 if (arg) {
                     for (auto& f : m_pendingAddSequences) {
                         f();

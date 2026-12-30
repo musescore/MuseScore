@@ -114,7 +114,15 @@ const MuImpl = {
             soundFont: opt.soundFont,
 
             // called from cpp
-            onStartApp: this._onStartApp.bind(this)
+            onStartApp: this._onStartApp.bind(this),
+
+            // forward wasm-side diagnostics (qWarning/qDebug on stderr) to the
+            // page so the last action before a crash is visible without devtools
+            printErr: (...args) => {
+                const line = args.join(' ');
+                console.error('[wasm]', line);
+                if (typeof opt.onLog === 'function') opt.onLog(line);
+            },
         }
 
         setupRpc(this.Module);

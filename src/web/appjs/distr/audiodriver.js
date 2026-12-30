@@ -45,7 +45,11 @@ let AudioDriver = (function () {
                 console.log("[processor-main] create AudioWorkletNode for audio_worklet_processor")
 
             } catch (error) {
-                console.error(error)
+                // Local patch: MuseAudio.js (audioengine wasm) is not part of the
+                // main engine build and may be missing; degrade gracefully instead
+                // of crashing on processor.port below.
+                console.error("[audiodriver] audio setup failed, playback disabled:", error)
+                return
             }
 
             // driver (processor) -> main

@@ -155,9 +155,14 @@ void PdfWriter::preparePdfWriter(QPdfWriter& pdfWriter, const QString& title, co
     pdfWriter.setPageMargins(QMarginsF());
     pdfWriter.setPageLayout(QPageLayout(QPageSize(size, QPageSize::Inch), QPageLayout::Orientation::Portrait, QMarginsF()));
 
+#if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
+    // Local patch: setColorModel(QPdfWriter::ColorModel) only exists since
+    // Qt 6.8; the wasm toolchain here is Qt 6.7.3, so grayscale PDF export is
+    // simply not toggled there.
     if (configuration()->exportPdfWithGrayscale()) {
         pdfWriter.setColorModel(QPdfWriter::ColorModel::Grayscale);
     } else {
         pdfWriter.setColorModel(QPdfWriter::ColorModel::Auto);
     }
+#endif
 }

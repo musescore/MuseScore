@@ -25,7 +25,12 @@
 
 #include <memory>
 
-#include "modularity/imodulesetup.h"
+// Local patch: resolve the muse (new) IModuleSetup explicitly. The bare
+// "modularity/imodulesetup.h" can resolve to the vendored kors_modularity copy
+// in the app target's include path (ODR: new allocates sizeof=32 there, member
+// access uses the muse layout sizeof=36), which corrupts the adjacent module
+// object. The muse copy lives under framework/global, relative to this header.
+#include "../../framework/global/modularity/imodulesetup.h"
 
 namespace mu::appshell {
 class ApplicationActionController;

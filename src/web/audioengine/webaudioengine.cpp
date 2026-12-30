@@ -24,6 +24,7 @@
 #include "global/modularity/ioc.h"
 
 #include "global/runtime.h"
+#include "global/async/processevents.h"
 
 #include "audio/common/rpc/platform/web/webrpcchannel.h"
 
@@ -81,7 +82,7 @@ void WebAudioEngine::init()
     m_rpcChannel->setupOnEngine();
     ioc()->registerExport<IRpcChannel>(moduleName(), m_rpcChannel);
 
-    m_controller = std::make_shared<EngineController>(m_rpcChannel);
+    m_controller = std::make_shared<EngineController>(m_rpcChannel, modularity::globalCtx());
     m_controller->registerExports();
     m_controller->onStartRunning();
 
@@ -90,5 +91,11 @@ void WebAudioEngine::init()
 
 void WebAudioEngine::process(float* stream, unsigned samplesPerChannel)
 {
+    // Local patch: wasm runs the audio engine on a single AudioWorklet thread
+    // with no separate main/audio loop, so kors::async queues (used by
+    // Promise AsyncByPromise bodies and channel callbacks) are never pumped.
+    // Process them here, once per audio callback, so RPC promises resolve.
+    muse::async::processMessages();
+
     m_controller->process(stream, samplesPerChannel);
 }

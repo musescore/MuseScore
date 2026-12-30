@@ -22,6 +22,7 @@
 import QtQuick
 
 import Muse.UiComponents
+import MuseScore.Inspector
 
 InspectorPropertyView {
     id: root

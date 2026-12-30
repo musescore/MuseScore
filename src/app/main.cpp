@@ -31,6 +31,11 @@
 #include "internal/commandlineparser.h"
 #include "global/iapplication.h"
 
+#ifdef Q_OS_WASM
+// Local patch (web/android): embedded zh_CN translation catalogs.
+#include "web/i18n/embeddedtranslations.h"
+#endif
+
 #include "muse_framework_config.h"
 #include "app_config.h"
 
@@ -63,6 +68,11 @@ static void app_init_qrc()
 
 #ifdef Q_OS_WIN
     Q_INIT_RESOURCE(app_win);
+#endif
+
+#ifdef Q_OS_WASM
+    // Local patch (web/android): embedded zh_CN .qm catalogs (i18n.qrc).
+    Q_INIT_RESOURCE(i18n);
 #endif
 }
 
@@ -169,6 +179,17 @@ int main(int argc, char** argv)
 #else
     QCoreApplication* qapp = new QApplication(argc, argv);
 
+    // Local patch: Qt 6.7.3 wasm crashes at startup in the widgets platform
+    // menu path (QWidgetPlatformMenuItem::setRole -> QItemSelectionModel
+    // signal slot resolves to a null function pointer). The web UI is QML and
+    // never needs a native menubar, so disable native menus entirely.
+#ifdef Q_OS_WASM
+    QApplication::setAttribute(Qt::AA_DontUseNativeMenuBar);
+    // Install the embedded Simplified Chinese catalogs before any UI object
+    // (and before MuseScore creates TranslatableStrings/menus) is built.
+    mu::app::installEmbeddedTranslations();
+#endif
+
     fixSslBackend();
 
     CmdOptions opt;
@@ -182,12 +203,16 @@ int main(int argc, char** argv)
 
     app->setupNewContext();
 
+    #if QT_CONFIG(ssl)
     LOGI() << QString("SSL Info: supported: %1, build: %2, runtime: %3, active backend: %4, available backends: %5")
         .arg(QSslSocket::supportsSsl())
         .arg(QSslSocket::sslLibraryBuildVersionString())
         .arg(QSslSocket::sslLibraryVersionString())
         .arg(QSslSocket::activeBackend())
         .arg(QSslSocket::availableBackends().join(", "));
+#else
+    LOGI() << "SSL Info: not supported (Qt built without SSL)";
+#endif;
 
     // ====================================================
     // Run main loop
