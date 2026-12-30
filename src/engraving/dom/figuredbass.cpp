@@ -24,18 +24,13 @@
 
 #include "io/file.h"
 
-#include "editing/editerror.h"
-#include "editing/transaction/transaction.h"
 #include "rendering/iscorerenderer.h"
 #include "rw/xmlreader.h"
 #include "style/textstyle.h"
 
-#include "chord.h"
 #include "factory.h"
 #include "linkedobjects.h"
 #include "measure.h"
-#include "note.h"
-#include "rest.h"
 #include "score.h"
 #include "segment.h"
 
@@ -1222,53 +1217,5 @@ bool FiguredBass::parenthesesMode() const
         }
     }
     return false;
-}
-
-//---------------------------------------------------------
-//
-// METHODS BELONGING TO OTHER CLASSES
-//
-//    Work In Progress: kept here until the FiguredBass framework is reasonably set up;
-//    To be finally moved to their respective class implementation files.
-//
-//---------------------------------------------------------
-
-//---------------------------------------------------------
-//   Score::addFiguredBass
-//    called from Keyboard Accelerator & menus
-//---------------------------------------------------------
-
-FiguredBass* Score::addFiguredBass(Transaction& tx)
-{
-    EngravingItem* el = selection().element();
-    if (!el || (!(el->isNote()) && !(el->isRest()) && !(el->isFiguredBass()))) {
-        tx.fail(EditError::NO_NOTE_FIGUREDBASS_SELECTED);
-        return 0;
-    }
-
-    FiguredBass* fb;
-    bool bNew = true;
-    if (el->isNote()) {
-        ChordRest* cr = toNote(el)->chord();
-        fb = FiguredBass::addFiguredBassToSegment(cr->segment(), cr->staffIdx() * VOICES, Fraction(0, 1), &bNew);
-    } else if (el->isRest()) {
-        ChordRest* cr = toRest(el);
-        fb = FiguredBass::addFiguredBassToSegment(cr->segment(), cr->staffIdx() * VOICES, Fraction(0, 1), &bNew);
-    } else if (el->isFiguredBass()) {
-        fb = toFiguredBass(el);
-        bNew = false;
-    } else {
-        return 0;
-    }
-
-    if (fb == 0) {
-        return 0;
-    }
-
-    if (bNew) {
-        undoAddElement(fb);
-    }
-    select(fb, SelectType::SINGLE, 0);
-    return fb;
 }
 }

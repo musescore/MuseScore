@@ -168,6 +168,42 @@ ChordRest* Selection::cr() const
     return 0;
 }
 
+std::set<ChordRest*> Selection::chordRests() const
+{
+    std::set<ChordRest*> chordRests;
+    for (EngravingItem* e : m_el) {
+        if (e->isNote()) {
+            e = toNote(e)->chord();
+        }
+        if (e->isChordRest()) {
+            chordRests.insert(toChordRest(e));
+        }
+    }
+    return chordRests;
+}
+
+std::pair<ChordRest*, ChordRest*> Selection::earliestAndLatestChordRests() const
+{
+    ChordRest* earliest = nullptr;
+    ChordRest* latest = nullptr;
+    for (EngravingItem* e : m_el) {
+        if (e->isNote()) {
+            e = toNote(e)->chord();
+        }
+        if (!e->isChordRest()) {
+            continue;
+        }
+        ChordRest* cr = toChordRest(e);
+        if (!earliest || earliest->tick() > cr->tick()) {
+            earliest = cr;
+        }
+        if (!latest || latest->tick() < cr->tick()) {
+            latest = cr;
+        }
+    }
+    return { earliest, latest };
+}
+
 ChordRest* Selection::currentCR() const
 {
     // no selection yet - start at very beginning, not first cr

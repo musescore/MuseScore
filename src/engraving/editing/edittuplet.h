@@ -24,29 +24,56 @@
 
 #include <vector>
 
-#include "global/types/ret.h"
-
-#include "../dom/tuplet.h"
+#include "../types/types.h"
 
 namespace mu::engraving {
+class ChordRest;
 class Fraction;
 class Score;
+class Segment;
+class TDuration;
 class Transaction;
+class Tuplet;
 
 class EditTuplet
 {
 public:
-    // Tuplets on the selected chords/rests that use their durations as the subdivision (3:2 on a quarter: 3 quarters
-    // in the time of 2). Tuplets that don't fit are left out, and so are measure rests; fails with
-    // EditError::NO_SPACE_FOR_TUPLET if none does
-    static muse::Ret checkAddTupletsWithSelectedDurations(const Score* score, const Fraction& ratio);
-
-    // Divides each selected chord/rest into a tuplet (3:2 on a quarter: 3 eighths in the time of a quarter). Keeps a range
-    // selection, otherwise selects the start of the first tuplet. Returns the tuplets in score order
-    // With TupletSelectedDuration::SUBDIVISION, call checkAddTupletsWithSelectedDurations() first, so that a message
-    // shows if no tuplet fits
+    /// Divides each selected chord/rest into a tuplet (3:2 on a quarter: 3 eighths in the time of a quarter), or with
+    /// TupletSelectedDuration::SUBDIVISION, uses its duration as the subdivision (3 quarters in the time of 2); then
+    /// tuplets that don't fit are left out, and so are measure rests. Keeps a range selection, otherwise selects the
+    /// start of the first tuplet. Returns the tuplets in score order. Fails the transaction, changing nothing, if a
+    /// selected chord/rest is too short to divide, or if no subdivision tuplet fits
     static std::vector<Tuplet*> addTuplets(Transaction& tx, Score* score, const Fraction& ratio, TupletNumberType numberType,
                                            TupletBracketType bracketType, bool autoBaseLen,
                                            TupletSelectedDuration selectedDurationAs = TupletSelectedDuration::TUPLET_LENGTH);
+
+    /// Adds a tuplet at the input position, like addTuplets() does for the selection (in Insert input, inserting its time
+    /// first: NoteInput::insertTuplet()), and selects where input continues in it. Returns null if it can't; the
+    /// transaction then fails, unless there is no chord/rest to put the tuplet at, or only a multimeasure rest
+    static Tuplet* addTupletAtInputPosition(Transaction& tx, Score* score, const Fraction& ratio, TupletNumberType numberType,
+                                            TupletBracketType bracketType, bool autoBaseLen,
+                                            TupletSelectedDuration selectedDurationAs = TupletSelectedDuration::TUPLET_LENGTH);
+
+    /// Creates a tuplet of ratio.denominator() * baseLen, starting at destinationChordRest and replacing everything in that
+    /// time in its track. The tuplet can be longer or shorter than destinationChordRest, but must not cross a barline or
+    /// the end of a parent tuplet
+    static Tuplet* addTuplet(Transaction& tx, Score* score, ChordRest* destinationChordRest, const Fraction& ratio,
+                             const TDuration& baseLen, TupletNumberType numberType, TupletBracketType bracketType);
+    /// The same, with destinationChordRest's duration divided into ratio.denominator() parts as the base length
+    static Tuplet* addTuplet(Transaction& tx, Score* score, ChordRest* destinationChordRest, const Fraction& ratio,
+                             TupletNumberType numberType, TupletBracketType bracketType);
+
+    /// Whether addTuplet() can create a tuplet with this ratio and base length at chordRest
+    static bool canAddTuplet(const ChordRest* chordRest, const Fraction& ratio, const TDuration& baseLen);
+    /// The same at segment in track, where no chord/rest of the track may start: an empty voice, or inside a longer
+    /// chord/rest
+    static bool canAddTuplet(const Segment* segment, track_idx_t track, const Fraction& ratio, const TDuration& baseLen);
+    /// Where a tuplet of ratio.denominator() * baseLen that starts at chordRest ends
+    static Fraction tupletEndTick(const ChordRest* chordRest, const Fraction& ratio, const TDuration& baseLen);
+
+    /// Replaces chordRest with tuplet, which must be set up already, filling it with a copy of chordRest and rests
+    static void createTuplet(Transaction& tx, Score* score, ChordRest* chordRest, Tuplet* tuplet);
+    /// Removes tuplet with everything in it, optionally leaving a rest in its place
+    static void deleteTuplet(Transaction& tx, Score* score, Tuplet* tuplet, bool replaceWithRest);
 };
 }

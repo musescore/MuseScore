@@ -67,6 +67,7 @@
 #include "../dom/tuplet.h"
 #include "../dom/utils.h"
 
+#include "edittuplet.h"
 #include "navigation.h"
 
 #include "log.h"
@@ -440,7 +441,7 @@ Note* NoteInput::addPitch(Transaction& tx, Score* score, NoteVal& nval, bool add
     }
 
     if (is.beyondScore()) {
-        score->appendMeasures(1);
+        score->appendMeasures(tx, 1);
         is.moveToNextInputPos();
     }
 
@@ -910,7 +911,7 @@ static bool pendingTupletFits(const Score* score, const PendingTuplet& pending, 
     }
 
     // at a chord or rest, in an empty voice, or in a longer chord or rest that addTupletAtInput shortens
-    return score->canAddTuplet(is.segment(), is.track(), shape->ratio, shape->baseLen);
+    return EditTuplet::canAddTuplet(is.segment(), is.track(), shape->ratio, shape->baseLen);
 }
 
 //---------------------------------------------------------
@@ -1116,7 +1117,7 @@ static Tuplet* addTupletAtInput(Transaction& tx, Score* score, const PendingTupl
     }
 
     if (is.beyondScore()) {
-        score->appendMeasures(1);
+        score->appendMeasures(tx, 1);
         is.moveToNextInputPos();
     }
     // like addPitch: remove a measure repeat
@@ -1143,7 +1144,8 @@ static Tuplet* addTupletAtInput(Transaction& tx, Score* score, const PendingTupl
         }
     }
     ChordRest* cr = is.cr();
-    Tuplet* outer = cr ? score->addTuplet(tx, cr, shape->ratio, shape->baseLen, pending.numberType, pending.bracketType) : nullptr;
+    Tuplet* outer
+        = cr ? EditTuplet::addTuplet(tx, score, cr, shape->ratio, shape->baseLen, pending.numberType, pending.bracketType) : nullptr;
     if (!outer || outer->elements().empty()) {
         // the transaction rolls back, which can delete the segment the input position is on
         is = inputStateBeforeAdd;
@@ -1155,8 +1157,9 @@ static Tuplet* addTupletAtInput(Transaction& tx, Score* score, const PendingTupl
     for (const PendingTuplet& nested : pending.nested) {
         ChordRest* first = toChordRest(tuplet->elements().front());
         const std::optional<PendingTupletShape> nestedShape = pendingTupletShape(nested, *nested.duration);
-        Tuplet* inner = nestedShape && score->canAddTuplet(first, nestedShape->ratio, nestedShape->baseLen)
-                        ? score->addTuplet(tx, first, nestedShape->ratio, nestedShape->baseLen, nested.numberType, nested.bracketType)
+        Tuplet* inner = nestedShape && EditTuplet::canAddTuplet(first, nestedShape->ratio, nestedShape->baseLen)
+                        ? EditTuplet::addTuplet(tx, score, first, nestedShape->ratio, nestedShape->baseLen, nested.numberType,
+                                                nested.bracketType)
                         : nullptr;
         if (!inner || inner->elements().empty()) {
             tx.fail(EditError::NO_SPACE_FOR_TUPLET);
@@ -1284,7 +1287,7 @@ Ret NoteInput::putNote(Transaction& tx, Score* score, const Position& p, bool re
     // a tuplet waiting here adds the measure itself, below
     const bool pendingTupletHere = is.pendingTupletHere() && p.beyondScore == is.beyondScore();
     if (p.beyondScore && !pendingTupletHere) {
-        score->appendMeasures(1);
+        score->appendMeasures(tx, 1);
         is.moveToNextInputPos();
     }
 
@@ -1958,7 +1961,7 @@ bool NoteInput::noteValueChangeAllowed(const Score* score)
         return true;
     }
 
-    for (const ChordRest* cr : score->getSelectedChordRests()) {
+    for (const ChordRest* cr : score->selection().chordRests()) {
         if (cr->isChord() && toChord(cr)->isTrillCueNote()) {
             return false;
         }
@@ -2063,7 +2066,7 @@ void NoteInput::setDuration(Transaction& tx, Score* score, DurationType duration
                 is.moveToNextInputPos();
             } else {
                 if (is.beyondScore()) {
-                    score->appendMeasures(1);
+                    score->appendMeasures(tx, 1);
                     is.moveToNextInputPos();
                 }
                 ChordRest* cr = is.cr();
@@ -2128,7 +2131,7 @@ void NoteInput::toggleRest(Transaction& /*tx*/, Score* score)
         is.setDuration(DurationType::V_QUARTER);
         is.setRest(true);
     } else {
-        for (ChordRest* cr : score->getSelectedChordRests()) {
+        for (ChordRest* cr : score->selection().chordRests()) {
             if (!cr->isRest()) {
                 score->setNoteRest(cr->segment(), cr->track(), NoteVal(), cr->durationTypeTicks(), DirectionV::AUTO, false,
                                    is.articulationIds());
@@ -2425,7 +2428,7 @@ void NoteInput::realtimeAdvance(Transaction& tx, Score* score, bool allowTranspo
 
     ChordRest* prevCR = toChordRest(is.cr());
     if (is.beyondScore()) {
-        score->appendMeasures(1);
+        score->appendMeasures(tx, 1);
     }
 
     is.moveToNextInputPos();

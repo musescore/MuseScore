@@ -164,7 +164,7 @@ muse::Ret EditTie::cmdAddTie(Score* score, bool addToChord)
                     break;
                 }
             } else if (is.beyondScore()) {
-                score->appendMeasures(1);
+                score->appendMeasures(tx, 1);
                 is.moveToNextInputPos();
             }
             is.setLastSegment(is.segment());

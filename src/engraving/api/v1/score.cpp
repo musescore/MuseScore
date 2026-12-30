@@ -57,6 +57,11 @@ Cursor* Score::newCursor()
     return new Cursor(score());
 }
 
+void Score::appendMeasures(int n)
+{
+    score()->appendMeasures(score()->transactionManager()->currentOrDummyTransaction(), n);
+}
+
 void Score::addText(const QString& type, const QString& txt)
 {
     static const QMetaEnum meta = QMetaEnum::fromType<enums::TextStyleType>();

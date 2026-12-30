@@ -91,6 +91,7 @@
 #include "editspanner.h"
 #include "editstaff.h"
 #include "editsystemlocks.h"
+#include "edittuplet.h"
 #include "mscoreview.h"
 #include "navigation.h"
 #include "transaction/transaction.h"
@@ -1015,7 +1016,7 @@ Segment* Score::setNoteRest(Segment* segment, track_idx_t track, NoteVal nval, F
         }
 
         if (tick >= score()->endTick()) {
-            appendMeasures(1);
+            appendMeasures(transactionManager()->currentOrDummyTransaction(), 1);
         }
         Segment* nseg = tick2segment(tick, false, SegmentType::ChordRest);
         if (!nseg) {
@@ -1204,7 +1205,7 @@ Fraction Score::makeGap(Segment* segment, track_idx_t track, const Fraction& _sd
 
             // now delete the full tuplet
             td = ltuplet->ticks();
-            cmdDeleteTuplet(ltuplet, false);
+            EditTuplet::deleteTuplet(transactionManager()->currentOrDummyTransaction(), this, ltuplet, false);
         } else {
             if (seg != firstSegment || !keepChord) {
                 undoRemoveElement(cr);
@@ -1467,7 +1468,7 @@ void Score::changeCRlen(ChordRest* cr, const Fraction& dstF, bool fillWithRest)
     }
 
     //keep selected element if any
-    EngravingItem* selElement = selection().isSingle() ? getSelectedElement() : 0;
+    EngravingItem* selElement = selection().isSingle() ? selection().element() : 0;
 
     track_idx_t track = cr->track();
     Tuplet* tuplet = cr->tuplet();
@@ -1616,7 +1617,7 @@ void Score::changeCRlen(ChordRest* cr, const Fraction& dstF, bool fillWithRest)
         const Measure* m  = cr1->measure();
         if (m->nextMeasure() == 0) {
             if (f.isNotZero()) {
-                appendMeasures(1);
+                appendMeasures(transactionManager()->currentOrDummyTransaction(), 1);
             }
         }
         const Measure* m1 = m->nextMeasure();

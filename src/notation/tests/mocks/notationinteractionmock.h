@@ -172,7 +172,6 @@ public:
     MOCK_METHOD(void, toggleArticulationForSelection, (SymbolId), (override));
     MOCK_METHOD(void, toggleDotsForSelection, (int), (override));
     MOCK_METHOD(void, addGraceNotesToSelectedNotes, (GraceNoteType), (override));
-    MOCK_METHOD(bool, canAddTupletToSelectedChordRests, (), (const, override));
     MOCK_METHOD(void, addTupletToSelectedChordRests, (const TupletOptions&), (override));
     MOCK_METHOD(void, addBeamToSelectedChordRests, (BeamMode), (override));
     MOCK_METHOD(void, beamSelectedRange, (), (override));

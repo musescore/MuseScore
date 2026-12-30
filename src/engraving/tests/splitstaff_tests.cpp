@@ -23,6 +23,8 @@
 #include <gtest/gtest.h>
 
 #include "engraving/dom/masterscore.h"
+#include "engraving/editing/splitstaff.h"
+#include "engraving/editing/transaction/transaction.h"
 
 #include "utils/scorerw.h"
 #include "utils/scorecomp.h"
@@ -42,9 +44,9 @@ void Engraving_SplitStaffTests::splitstaff(const muse::io::path_t& filename, int
     MasterScore* score = ScoreRW::readScore(SPLITSTAFF_DATA_DIR + filename + ".mscx");
     ASSERT_TRUE(score);
 
-    score->startCmd(TranslatableString::untranslatable("Engraving split staff tests"));
-    score->splitStaff(staffIdx, 60);
-    score->endCmd();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving split staff tests"), [&](Transaction& tx) {
+        SplitStaff::splitStaff(tx, score, staffIdx, 60);
+    });
 
     EXPECT_TRUE(ScoreComp::saveCompareScore(score, filename + ".mscx",
                                             SPLITSTAFF_DATA_DIR + filename + "-ref.mscx"));

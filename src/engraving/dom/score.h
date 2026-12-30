@@ -78,7 +78,6 @@ class ChordRest;
 class Element;
 class EventsHolder;
 class Excerpt;
-class FiguredBass;
 class Harmony;
 class InstrumentTemplate;
 class InputState;
@@ -364,7 +363,6 @@ public:
     void undoChangeParent(EngravingItem* element, EngravingItem* parent, staff_idx_t _staff, bool changeLinksParents = true);
     void undoResetPlayCountTextSettings(BarLine* bl);
     void undoUpdatePlayCountText(Measure* m);
-    void undoChangeBarLineType(Transaction& tx, BarLine* bl, BarLineType barType, bool allStaves, bool replace = false);
 
     void updateInstrumentChangeTranspositions(KeySigEvent& key, Staff* staff, const Fraction& tick);
 
@@ -388,15 +386,6 @@ public:
     Rest* addRest(Segment* seg, track_idx_t track, TDuration d, Tuplet*);
     Chord* addChord(const Fraction& tick, TDuration d, Chord* oc, bool genTie, Tuplet* tuplet);
 
-    Tuplet* addTuplet(Transaction& tx, ChordRest* destinationChordRest, Fraction ratio, TupletNumberType numberType,
-                      TupletBracketType bracketType);
-    Tuplet* addTuplet(Transaction& tx, ChordRest* destinationChordRest, const Fraction& ratio, const TDuration& baseLen,
-                      TupletNumberType numberType, TupletBracketType bracketType);
-    bool canAddTuplet(const ChordRest* chordRest, const Fraction& ratio, const TDuration& baseLen) const;
-    bool canAddTuplet(const Segment* segment, track_idx_t track, const Fraction& ratio, const TDuration& baseLen) const;
-    Fraction tupletEndTick(const ChordRest* chordRest, const Fraction& ratio, const TDuration& baseLen) const;
-    void selectNewTuplet(Tuplet* tuplet);
-
     ChordRest* addClone(ChordRest* cr, const Fraction& tick, const TDuration& d);
     Rest* setRest(const Fraction& tick, track_idx_t track, const Fraction&, bool useDots, Tuplet* tuplet, bool useFullMeasureRest = true);
     std::vector<Rest*> setRests(const Fraction& tick, track_idx_t track, const Fraction& l, bool useDots, Tuplet* tuplet,
@@ -418,7 +407,7 @@ public:
     void restoreInitialKeySigAndTimeSig();
     void reconnectSlurs(MeasureBase* mbStart, MeasureBase* mbLast);
     void cmdDeleteSelection(Transaction& tx);
-    std::vector<ChordRest*> deleteRange(Segment* segStart, Segment* segEnd, track_idx_t trackStart, track_idx_t trackEnd,
+    std::vector<ChordRest*> deleteRange(Transaction& tx, Segment* segStart, Segment* segEnd, track_idx_t trackStart, track_idx_t trackEnd,
                                         const SelectionFilter& filter, bool selectionContainsMultiNoteChords);
     void cmdFullMeasureRest();
 
@@ -484,10 +473,6 @@ public:
     void setShowAnchors(const ShowAnchors& showAnchors);
     const ShowAnchors& showAnchors() const { return m_showAnchors; }
 
-    ChordRest* getSelectedChordRest() const;
-    std::set<ChordRest*> getSelectedChordRests() const;
-    void getSelectedStartEndChordRests(ChordRest*& cr1, ChordRest*& cr2) const;
-
     void select(EngravingItem* item, SelectType = SelectType::SINGLE, staff_idx_t staff = 0);
     void select(const std::vector<EngravingItem*>& items, SelectType = SelectType::SINGLE, staff_idx_t staff = 0);
     void selectSimilar(EngravingItem* e, bool sameStaff);
@@ -497,7 +482,6 @@ public:
     void deselect(EngravingItem* obj);
     void deselectAll() { m_selection.deselectAll(); }
     void updateSelection() { m_selection.update(); }
-    EngravingItem* getSelectedElement() const { return m_selection.element(); }
     const Selection& selection() const { return m_selection; }
     Selection& selection() { return m_selection; }
     const SelectionFilter& selectionFilter() const { return m_selectionFilter; }
@@ -620,8 +604,6 @@ public:
 
     bool getPosition(Position* pos, const PointF&, voice_idx_t voice) const;
 
-    void cmdDeleteTuplet(Tuplet*, bool replaceWithRest);
-
     void adjustKeySigs(track_idx_t sidx, track_idx_t eidx, KeyList km);
     KeyList keyList() const;
 
@@ -680,15 +662,12 @@ public:
 
     void scanElementsInRange(std::function<void(EngravingItem*)> func);
     int fileDivision() const { return m_fileDivision; }   ///< division of current loading *.msc file
-    void splitStaff(staff_idx_t staffIdx, int splitPoint);
-    FiguredBass* addFiguredBass(Transaction& tx);
     void expandVoice(Segment* s, track_idx_t track);
     void expandVoice();
 
     void cmdEnterRest(Transaction& tx, const TDuration& d);
     void enterRest(Transaction& tx, const TDuration& d, InputState* externalInputState = nullptr);
     void addInterval(int, const std::vector<Note*>&);
-    void cmdCreateTuplet(ChordRest*, Tuplet*);
 
     bool autoLayoutEnabled() const;
 
@@ -757,7 +736,7 @@ public:
 
     std::vector<Score*> scoreList();
 
-    void appendMeasures(int numMeasures);
+    void appendMeasures(Transaction& tx, int numMeasures);
 
     const std::multimap<int, Spanner*>& spanner() const { return m_spanner.map(); }
     SpannerMap& spannerMap() { return m_spanner; }
@@ -895,8 +874,9 @@ private:
     void deleteAnnotationsFromRange(Segment* segStart, Segment* segEnd, track_idx_t trackStart, track_idx_t trackEnd,
                                     const SelectionFilter& filter);
 
-    void deleteRangeAtTrack(std::vector<ChordRest*>& crsToSelect, const track_idx_t track, Segment* startSeg, const Fraction& endTick,
-                            Tuplet* currentTuplet, const SelectionFilter& filter, bool selectionContainsMultiNoteChords);
+    void deleteRangeAtTrack(Transaction& tx, std::vector<ChordRest*>& crsToSelect, const track_idx_t track, Segment* startSeg,
+                            const Fraction& endTick, Tuplet* currentTuplet, const SelectionFilter& filter,
+                            bool selectionContainsMultiNoteChords);
 
     muse::ID newStaffId() const;
     muse::ID newPartId() const;

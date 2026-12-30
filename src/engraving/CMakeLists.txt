@@ -112,6 +112,8 @@ target_sources(engraving PRIVATE
     editing/editaccidentalbrackets.h
     editing/editautomationpoints.cpp
     editing/editautomationpoints.h
+    editing/editbarline.cpp
+    editing/editbarline.h
     editing/editbeam.cpp
     editing/editbeam.h
     editing/editboxline.cpp
@@ -138,6 +140,8 @@ target_sources(engraving PRIVATE
     editing/editerror.h
     editing/editexcerpt.cpp
     editing/editexcerpt.h
+    editing/editfiguredbass.cpp
+    editing/editfiguredbass.h
     editing/editfretboarddiagram.cpp
     editing/editfretboarddiagram.h
     editing/edithairpin.cpp
@@ -225,6 +229,8 @@ target_sources(engraving PRIVATE
     editing/reset.h
     editing/splitjoinmeasure.cpp
     editing/splitjoinmeasure.h
+    editing/splitstaff.cpp
+    editing/splitstaff.h
     editing/staffconfig.h
     editing/textedit.cpp
     editing/textedit.h

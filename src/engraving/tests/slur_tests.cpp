@@ -32,6 +32,7 @@
 #include "engraving/dom/note.h"
 #include "engraving/dom/segment.h"
 #include "engraving/dom/slur.h"
+#include "engraving/editing/editbarline.h"
 #include "engraving/editing/editslur.h"
 #include "engraving/editing/edittie.h"
 #include "engraving/editing/noteinput.h"
@@ -378,7 +379,7 @@ TEST_F(Engraving_SlurTests, addOutgoingSlurToEndRepeat)
     ASSERT_TRUE(score);
     Measure* m1 = score->firstMeasure();
     score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving slur tests"), [&](Transaction& tx) {
-        score->undoChangeBarLineType(tx, endBarLine(m1), BarLineType::END_REPEAT, true);
+        EditBarLine::undoChangeBarLineType(tx, score, endBarLine(m1), BarLineType::END_REPEAT, true);
     });
     ASSERT_EQ(endBarLine(m1)->barLineType(), BarLineType::END_REPEAT);
 

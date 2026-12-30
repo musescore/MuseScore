@@ -94,6 +94,7 @@
 #include "engraving/editing/editboxline.h"
 #include "engraving/editing/editerror.h"
 #include "engraving/editing/editdynamic.h"
+#include "engraving/editing/editfiguredbass.h"
 #include "engraving/editing/edithairpin.h"
 #include "engraving/editing/editnote.h"
 #include "engraving/editing/editspanner.h"
@@ -2107,7 +2108,7 @@ bool NotationInteraction::dropRange(const ByteArray& data, const PointF& pos, bo
             Segment* sourceEndSegment = rangeEndSegment(score(), rdd.sourceTick + rdd.tickLength);
 
             if (sourceStartSegment && sourceEndSegment) {
-                score()->deleteRange(sourceStartSegment, sourceEndSegment,
+                score()->deleteRange(tx, sourceStartSegment, sourceEndSegment,
                                      engraving::staff2track(rdd.sourceStaffIdx),
                                      engraving::staff2track(rdd.sourceStaffIdx + rdd.numStaves),
                                      score()->selectionFilter(), score()->selection().rangeContainsMultiNoteChords());
@@ -3737,7 +3738,7 @@ void NotationInteraction::moveChordRestToStaff(MoveDirection dir)
 
 void NotationInteraction::swapChordRest(MoveDirection direction)
 {
-    ChordRest* cr = asChordRest(score()->getSelectedElement());
+    ChordRest* cr = asChordRest(score()->selection().element());
     if (!cr) {
         return;
     }
@@ -5171,7 +5172,7 @@ void NotationInteraction::repeatSelection()
 
     // If a list selection with no notes is a rest, convert to a range selection
     if (selection.isList()) {
-        ChordRest* cr = score()->getSelectedChordRest();
+        ChordRest* cr = score()->selection().cr();
         if (!cr) {
             showError(EditError::CANNOT_REPEAT_SELECTION);
             return;
@@ -5193,7 +5194,7 @@ void NotationInteraction::repeatSelection()
     const muse::Ret ret = transaction(TranslatableString("undoableAction", "Repeat selection"), [&](engraving::Transaction& tx) {
         if (endSegment && endSegment->segmentType() != SegmentType::ChordRest) {
             if (!endSegment->next1(SegmentType::ChordRest)) {
-                score()->appendMeasures(1);
+                score()->appendMeasures(tx, 1);
             }
             endSegment = endSegment->next1(SegmentType::ChordRest);
         }
@@ -5693,35 +5694,9 @@ void NotationInteraction::addGraceNotesToSelectedNotes(GraceNoteType type)
     apply();
 }
 
-bool NotationInteraction::canAddTupletToSelectedChordRests() const
-{
-    for (ChordRest* chordRest : score()->getSelectedChordRests()) {
-        if (chordRest->isGrace() || (chordRest->isChord() && toChord(chordRest)->isTrillCueNote())) {
-            continue;
-        }
-
-        if (chordRest->durationType() < mu::engraving::TDuration(mu::engraving::DurationType::V_512TH)
-            && chordRest->durationType() != mu::engraving::TDuration(mu::engraving::DurationType::V_MEASURE)) {
-            return false;
-        }
-    }
-
-    return true;
-}
-
 void NotationInteraction::addTupletToSelectedChordRests(const TupletOptions& options)
 {
     if (selection()->isNone()) {
-        return;
-    }
-
-    if (options.selectedDurationAs == TupletSelectedDuration::SUBDIVISION) {
-        if (Ret ret = EditTuplet::checkAddTupletsWithSelectedDurations(score(), options.ratio); !ret) {
-            showError(ret);
-            return;
-        }
-    } else if (!canAddTupletToSelectedChordRests()) {
-        showError(EditError::TUPLET_NOTE_VALUE_TOO_SHORT);
         return;
     }
 
@@ -6098,7 +6073,7 @@ void NotationInteraction::addIntervalToSelectedNotes(int interval)
 
     if (score()->selection().isRange()) {
         const bool hasMultiNoteChords = score()->selection().rangeContainsMultiNoteChords();
-        for (const ChordRest* chordRest : score()->getSelectedChordRests()) {
+        for (const ChordRest* chordRest : score()->selection().chordRests()) {
             if (!chordRest->isChord()) {
                 continue;
             }
@@ -6388,20 +6363,9 @@ void NotationInteraction::addImageToItem(const muse::io::path_t& imagePath, Engr
 
 void NotationInteraction::addFiguredBass()
 {
-    static const ElementTypeSet REQUIRED_TYPES {
-        ElementType::NOTE,
-        ElementType::FIGURED_BASS,
-        ElementType::REST
-    };
-
-    if (!m_selection->elementsSelected(REQUIRED_TYPES)) {
-        showError(EditError::NO_NOTE_FIGUREDBASS_SELECTED);
-        return;
-    }
-
     mu::engraving::FiguredBass* figuredBass = nullptr;
     transaction(TranslatableString("undoableAction", "Add figured bass"), [&](Transaction& tx) {
-        figuredBass = score()->addFiguredBass(tx);
+        figuredBass = EditFiguredBass::addFiguredBass(tx, score());
     });
     notifyAboutNotationChanged();
 

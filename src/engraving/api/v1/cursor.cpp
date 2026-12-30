@@ -42,6 +42,7 @@
 #include "engraving/dom/tuplet.h"
 
 #include "engraving/editing/edittimesig.h"
+#include "engraving/editing/edittuplet.h"
 #include "engraving/editing/noteinput.h"
 #include "engraving/editing/transaction/transaction.h"
 
@@ -645,9 +646,9 @@ void Cursor::addTuplet(Fraction* ratio, Fraction* duration)
         return;
     }
 
-    // check first: Score::addTuplet() shows a dialog when it can't, but the Cursor only logs;
+    // check first: EditTuplet::addTuplet() fails the transaction when it can't, but the Cursor only logs;
     // and before expandVoice(), so that a refused tuplet leaves no rests in an empty voice
-    if (!m_score->canAddTuplet(inputState().segment(), inputState().track(), fRatio, TDuration(baseLen))) {
+    if (!EditTuplet::canAddTuplet(inputState().segment(), inputState().track(), fRatio, TDuration(baseLen))) {
         LOGW("Cursor::addTuplet: cannot add tuplet for ratio %s and duration %s",
              qPrintable(fRatio.toString()), qPrintable(fDuration.toString()));
 
@@ -665,7 +666,7 @@ void Cursor::addTuplet(Fraction* ratio, Fraction* duration)
     const mu::engraving::MStyle& style = m_score->style();
     const auto numberType = mu::engraving::TupletNumberType(style.styleI(mu::engraving::Sid::tupletNumberType));
     const auto bracketType = mu::engraving::TupletBracketType(style.styleI(mu::engraving::Sid::tupletBracketType));
-    if (!m_score->addTuplet(tx, cr, fRatio, TDuration(baseLen), numberType, bracketType)) {
+    if (!EditTuplet::addTuplet(tx, m_score, cr, fRatio, TDuration(baseLen), numberType, bracketType)) {
         return;
     }
 
