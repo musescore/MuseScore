@@ -96,19 +96,27 @@ public:
 
 private:
 
+    muse::Ret togglePlay();
     muse::Ret play(const PlayCommand& command);
     muse::Ret pause(const PauseCommand& command);
+    muse::Ret stop();
     muse::Ret rewind(const RewindCommand& command);
+    muse::Ret toggleLoopPlayback();
     muse::Ret addLoop(const AddLoopCommand& command);
+    muse::Ret toggleMetronome();
+    muse::Ret toggleMidiInput();
     muse::Ret setMidiInputPitch(const SetMidiInputPitchCommand& command);
+    muse::Ret togglePlayRepeats();
+    muse::Ret togglePlayChordSymbols();
+    muse::Ret toggleHearPlaybackWhenEditing();
+    muse::Ret toggleAutomaticallyPan();
+    muse::Ret toggleCountIn();
     muse::Ret showPlaybackSetup();
+    muse::Ret reloadPlaybackCache();
 
     muse::Ret toggleMixerSection(const ToggleMixerSectionCommand& command);
     muse::Ret toggleAuxSend(const ToggleAuxSendCommand& command);
     muse::Ret toggleAuxChannel(const ToggleAuxChannelCommand& command);
-
-    template<muse::rcommand::TypedCommand C>
-    void registerCommand(muse::Ret (IPlaybackController::*)());
 
     template<muse::rcommand::TypedCommand C>
     void registerCommand(muse::Ret (PlaybackCommandsController::*)());

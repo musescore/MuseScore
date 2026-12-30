@@ -22,6 +22,8 @@
 
 #include "playbackcommandscontroller.h"
 
+#include <map>
+
 #include "audio/common/audiotypes.h"
 #include "notation/inotation.h"
 #include "notation/inotationinteraction.h"
@@ -30,35 +32,70 @@
 #include "../playbackcommands.h"
 #include "../playbackret.h"
 
+#include "log.h"
+
 using namespace muse;
 using namespace muse::rcommand;
 using namespace muse::audio;
 using namespace mu::notation;
 using namespace mu::playback;
 
+static Ret retFromCode(const RetCode& code)
+{
+    //! NOTE These are texts for an API/MCP and should not be translated.
+    //! If any text needs to be displayed in the GUI,
+    //! it must be created within the GUI layers based on the code.
+
+    static const std::map<RetCode, std::string> RET_API_TEXTS = {
+        { NotInitedCode, "Not initialized, try again later" },
+        { NotProjectOpenedCode, "No project is open; open a project first" },
+        { ProjectIsEmptyCode, "The project is empty; add some notes first" },
+        { ProjectIsNotLoadedCode, "The project is loading; try again later." },
+        { EditingElementCode, "Finish editing the element first" },
+        { NoSelectionCode, "Nothing is selected" },
+        { NotSupportedCode, "Not supported; try something else" },
+        { InternalErrorCode, "Internal error" },
+        { BadArgsCode, "Invalid arguments; check the arguments and try again" },
+    };
+
+    if (code) {
+        return make_ok();
+    }
+
+    auto it = RET_API_TEXTS.find(code);
+    if (it != RET_API_TEXTS.end()) {
+        return Ret(code, it->second);
+    }
+
+    LOGW() << "Unknown error code: " << code;
+    return Ret(code, "An unexpected error occurred");
+}
+
 void PlaybackCommandsController::init()
 {
-    registerCommand<TogglePlayCommand>(&IPlaybackController::togglePlay);
-    registerCommand<PlayCommand>(&PlaybackCommandsController::play);
-    registerCommand<PauseCommand>(&PlaybackCommandsController::pause);
-    registerCommand<StopCommand>(&IPlaybackController::stop);
-    registerCommand<RewindCommand>(&PlaybackCommandsController::rewind);
-    registerCommand<ToggleLoopCommand>(&IPlaybackController::toggleLoopPlayback);
-    registerCommand<AddLoopCommand>(&PlaybackCommandsController::addLoop);
-    registerCommand<ToggleMetronomeCommand>(&IPlaybackController::toggleMetronome);
-    registerCommand<ToggleMidiCommand>(&IPlaybackController::toggleMidiInput);
-    registerCommand<SetMidiInputPitchCommand>(&PlaybackCommandsController::setMidiInputPitch);
-    registerCommand<ToggleRepeatsCommand>(&IPlaybackController::togglePlayRepeats);
-    registerCommand<ToggleChordSymbolsCommand>(&IPlaybackController::togglePlayChordSymbols);
-    registerCommand<ToggleHearPlaybackWhenEditingCommand>(&IPlaybackController::toggleHearPlaybackWhenEditing);
-    registerCommand<TogglePanCommand>(&IPlaybackController::toggleAutomaticallyPan);
-    registerCommand<ToggleCountInCommand>(&IPlaybackController::toggleCountIn);
-    registerCommand<OpenPlaybackSetupCommand>(&PlaybackCommandsController::showPlaybackSetup);
-    registerCommand<ReloadPlaybackCacheCommand>(&IPlaybackController::reloadPlaybackCache);
+    using Controller = PlaybackCommandsController;
 
-    registerCommand<ToggleMixerSectionCommand>(&PlaybackCommandsController::toggleMixerSection);
-    registerCommand<ToggleAuxSendCommand>(&PlaybackCommandsController::toggleAuxSend);
-    registerCommand<ToggleAuxChannelCommand>(&PlaybackCommandsController::toggleAuxChannel);
+    registerCommand<TogglePlayCommand>(&Controller::togglePlay);
+    registerCommand<PlayCommand>(&Controller::play);
+    registerCommand<PauseCommand>(&Controller::pause);
+    registerCommand<StopCommand>(&Controller::stop);
+    registerCommand<RewindCommand>(&Controller::rewind);
+    registerCommand<ToggleLoopCommand>(&Controller::toggleLoopPlayback);
+    registerCommand<AddLoopCommand>(&Controller::addLoop);
+    registerCommand<ToggleMetronomeCommand>(&Controller::toggleMetronome);
+    registerCommand<ToggleMidiCommand>(&Controller::toggleMidiInput);
+    registerCommand<SetMidiInputPitchCommand>(&Controller::setMidiInputPitch);
+    registerCommand<ToggleRepeatsCommand>(&Controller::togglePlayRepeats);
+    registerCommand<ToggleChordSymbolsCommand>(&Controller::togglePlayChordSymbols);
+    registerCommand<ToggleHearPlaybackWhenEditingCommand>(&Controller::toggleHearPlaybackWhenEditing);
+    registerCommand<TogglePanCommand>(&Controller::toggleAutomaticallyPan);
+    registerCommand<ToggleCountInCommand>(&Controller::toggleCountIn);
+    registerCommand<OpenPlaybackSetupCommand>(&Controller::showPlaybackSetup);
+    registerCommand<ReloadPlaybackCacheCommand>(&Controller::reloadPlaybackCache);
+
+    registerCommand<ToggleMixerSectionCommand>(&Controller::toggleMixerSection);
+    registerCommand<ToggleAuxSendCommand>(&Controller::toggleAuxSend);
+    registerCommand<ToggleAuxChannelCommand>(&Controller::toggleAuxChannel);
 
     projectSession()->projectChanged().onNotify(this, [this]() {
         m_isPlayAllowedChanged.notify();
@@ -100,27 +137,10 @@ void PlaybackCommandsController::init()
 muse::Ret PlaybackCommandsController::isPlayAllowed() const
 {
     if (!projectSession()->project()) {
-        return Ret(NotProjectOpenedCode, "Project is not opened");
+        return retFromCode(NotProjectOpenedCode);
     }
 
-    const muse::RetCode code = playbackController()->isPlayAllowed();
-    if (code == NotInitedCode) {
-        return Ret(code, "Not initialized, try again later");
-    }
-
-    if (code == NotProjectOpenedCode) {
-        return Ret(code, "Project is not opened");
-    }
-
-    if (code == ProjectIsEmptyCode) {
-        return Ret(code, "Project is empty");
-    }
-
-    if (code == ProjectIsNotLoadedCode) {
-        return Ret(code, "Project is not loaded, try again later");
-    }
-
-    return code;
+    return retFromCode(playbackController()->isPlayAllowed());
 }
 
 muse::async::Notification PlaybackCommandsController::isPlayAllowedChanged() const
@@ -133,19 +153,19 @@ muse::Ret PlaybackCommandsController::isPlaySelectionAllowed() const
     const INotationPtr currNotation = projectSession()->currentNotation();
     const INotationInteractionPtr interaction = currNotation ? currNotation->interaction() : nullptr;
     if (!interaction) {
-        return Ret(NotProjectOpenedCode, "Project is not opened");
+        return retFromCode(NotProjectOpenedCode);
     }
 
     if (interaction->isEditingElement()) {
-        return Ret(EditingElementCode, "Finish editing the element first");
+        return retFromCode(EditingElementCode);
     }
 
     const INotationSelectionPtr selection = interaction->selection();
     if (!selection || selection->isNone()) {
-        return Ret(NoSelectionCode, "Nothing is selected");
+        return retFromCode(NoSelectionCode);
     }
 
-    return muse::OkCode;
+    return retFromCode(SuccessCode);
 }
 
 muse::async::Notification PlaybackCommandsController::isPlaySelectionAllowedChanged() const
@@ -263,59 +283,115 @@ muse::async::Notification PlaybackCommandsController::onlineSoundsChanged() cons
     return playbackController()->onlineSoundsChanged();
 }
 
+muse::Ret PlaybackCommandsController::togglePlay()
+{
+    return retFromCode(playbackController()->togglePlay());
+}
+
 muse::Ret PlaybackCommandsController::play(const PlayCommand& command)
 {
     if (command.selection) {
-        if (!commandsState()->commandState(PlaySelectionCommand::id).ret) {
-            return make_ret(Ret::Code::NotSupported);
+        muse::Ret ret = isPlaySelectionAllowed();
+        if (!ret) {
+            return ret;
         }
 
-        return playbackController()->playFromSelection(false);
+        return retFromCode(playbackController()->playFromSelection(false));
     }
 
-    return playbackController()->play(false);
+    return retFromCode(playbackController()->play(false));
 }
 
 muse::Ret PlaybackCommandsController::pause(const PauseCommand& command)
 {
-    return playbackController()->pause(command.select);
+    return retFromCode(playbackController()->pause(command.select));
+}
+
+muse::Ret PlaybackCommandsController::stop()
+{
+    return retFromCode(playbackController()->stop());
 }
 
 muse::Ret PlaybackCommandsController::rewind(const RewindCommand& command)
 {
-    return playbackController()->rewind(secs_t(command.position));
+    return retFromCode(playbackController()->rewind(secs_t(command.position)));
+}
+
+muse::Ret PlaybackCommandsController::toggleLoopPlayback()
+{
+    return retFromCode(playbackController()->toggleLoopPlayback());
 }
 
 muse::Ret PlaybackCommandsController::addLoop(const AddLoopCommand& command)
 {
     if (command.type == LoopBoundaryType::Unknown) {
-        return make_ret(Ret::Code::BadArgs);
+        return retFromCode(BadArgsCode);
     }
 
-    return playbackController()->addLoopBoundary(command.type);
+    return retFromCode(playbackController()->addLoopBoundary(command.type));
+}
+
+muse::Ret PlaybackCommandsController::toggleMetronome()
+{
+    return retFromCode(playbackController()->toggleMetronome());
+}
+
+muse::Ret PlaybackCommandsController::toggleMidiInput()
+{
+    return retFromCode(playbackController()->toggleMidiInput());
 }
 
 muse::Ret PlaybackCommandsController::setMidiInputPitch(const SetMidiInputPitchCommand& command)
 {
     bool useWrittenPitch = command.pitch == MidiInputPitch::Written;
-    return playbackController()->setMidiUseWrittenPitch(useWrittenPitch);
+    return retFromCode(playbackController()->setMidiUseWrittenPitch(useWrittenPitch));
+}
+
+muse::Ret PlaybackCommandsController::togglePlayRepeats()
+{
+    return retFromCode(playbackController()->togglePlayRepeats());
+}
+
+muse::Ret PlaybackCommandsController::togglePlayChordSymbols()
+{
+    return retFromCode(playbackController()->togglePlayChordSymbols());
+}
+
+muse::Ret PlaybackCommandsController::toggleHearPlaybackWhenEditing()
+{
+    return retFromCode(playbackController()->toggleHearPlaybackWhenEditing());
+}
+
+muse::Ret PlaybackCommandsController::toggleAutomaticallyPan()
+{
+    return retFromCode(playbackController()->toggleAutomaticallyPan());
+}
+
+muse::Ret PlaybackCommandsController::toggleCountIn()
+{
+    return retFromCode(playbackController()->toggleCountIn());
 }
 
 muse::Ret PlaybackCommandsController::showPlaybackSetup()
 {
     interactive()->open("musescore://playback/soundprofiles");
-    return make_ok();
+    return retFromCode(SuccessCode);
+}
+
+muse::Ret PlaybackCommandsController::reloadPlaybackCache()
+{
+    return retFromCode(playbackController()->reloadPlaybackCache());
 }
 
 muse::Ret PlaybackCommandsController::toggleMixerSection(const ToggleMixerSectionCommand& command)
 {
     if (command.section == MixerSectionType::Unknown) {
-        return make_ret(Ret::Code::BadArgs);
+        return retFromCode(BadArgsCode);
     }
 
     bool visible = configuration()->isMixerSectionVisible(command.section);
     configuration()->setMixerSectionVisible(command.section, !visible);
-    return make_ok();
+    return retFromCode(SuccessCode);
 }
 
 muse::Ret PlaybackCommandsController::toggleAuxSend(const ToggleAuxSendCommand& command)
@@ -323,7 +399,7 @@ muse::Ret PlaybackCommandsController::toggleAuxSend(const ToggleAuxSendCommand& 
     aux_channel_idx_t auxSendIndex = static_cast<aux_channel_idx_t>(command.auxSendIndex);
     bool visible = configuration()->isAuxSendVisible(auxSendIndex);
     configuration()->setAuxSendVisible(auxSendIndex, !visible);
-    return make_ok();
+    return retFromCode(SuccessCode);
 }
 
 muse::Ret PlaybackCommandsController::toggleAuxChannel(const ToggleAuxChannelCommand& command)
@@ -331,29 +407,13 @@ muse::Ret PlaybackCommandsController::toggleAuxChannel(const ToggleAuxChannelCom
     aux_channel_idx_t auxChannelIndex = static_cast<aux_channel_idx_t>(command.auxChannelIndex);
     bool visible = configuration()->isAuxChannelVisible(auxChannelIndex);
     configuration()->setAuxChannelVisible(auxChannelIndex, !visible);
-    return make_ok();
-}
-
-template<muse::rcommand::TypedCommand C>
-void PlaybackCommandsController::registerCommand(muse::Ret (IPlaybackController::* handler)())
-{
-    dispatcher()->onRequest<C>(this, [this, handler]() {
-        if (!commandsState()->commandState(C::id).ret) {
-            return muse::make_ret(Ret::Code::NotSupported);
-        }
-
-        return (playbackController().get()->*handler)();
-    });
+    return retFromCode(SuccessCode);
 }
 
 template<muse::rcommand::TypedCommand C>
 void PlaybackCommandsController::registerCommand(muse::Ret (PlaybackCommandsController::* handler)())
 {
     dispatcher()->onRequest<C>(this, [this, handler]() {
-        if (!commandsState()->commandState(C::id).ret) {
-            return muse::make_ret(Ret::Code::NotSupported);
-        }
-
         return (this->*handler)();
     });
 }
@@ -362,10 +422,6 @@ template<muse::rcommand::TypedCommand C>
 void PlaybackCommandsController::registerCommand(muse::Ret (PlaybackCommandsController::* handler)(const C&))
 {
     dispatcher()->onRequest<C>(this, [this, handler](const C& command) {
-        if (!commandsState()->commandState(C::id).ret) {
-            return muse::make_ret(Ret::Code::NotSupported);
-        }
-
         return (this->*handler)(command);
     });
 }

@@ -155,8 +155,8 @@ protected:
 
     std::vector<std::pair<Command, CommandState> > m_changes;
 
-    ControllerValue<Ret> m_isPlayAllowed { Ret(OkCode), {} };
-    ControllerValue<Ret> m_isPlaySelectionAllowed { Ret(OkCode), {} };
+    ControllerValue<Ret> m_isPlayAllowed { Ret(SuccessCode), {} };
+    ControllerValue<Ret> m_isPlaySelectionAllowed { Ret(SuccessCode), {} };
     ControllerValue<bool> m_isPlaying { false, {} };
     ControllerValue<bool> m_isLoopEnabled { false, {} };
     ControllerValue<bool> m_isMetronomeEnabled { false, {} };
@@ -223,7 +223,7 @@ TEST_F(PlaybackCommandsStateTests, PlaySelectionFollowsSelectionAllowance)
     EXPECT_TRUE(m_state->commandState(PlayCommand::id).enabled());
 
     // [WHEN] Selection playback becomes allowed
-    m_isPlaySelectionAllowed.value = Ret(OkCode);
+    m_isPlaySelectionAllowed.value = Ret(SuccessCode);
     state = m_state->commandState(PlaySelectionCommand::id);
 
     // [THEN] The command is enabled
@@ -300,7 +300,7 @@ TEST_F(PlaybackCommandsStateTests, PlayAllowanceChangeUpdatesEveryCommand)
 
     // [WHEN] Playback becomes allowed again
     m_changes.clear();
-    m_isPlayAllowed.set(Ret(OkCode));
+    m_isPlayAllowed.set(Ret(SuccessCode));
 
     // [THEN] Every command is reported as enabled
     changes = changesByCommand();

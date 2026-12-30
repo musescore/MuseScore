@@ -25,8 +25,6 @@
 #include "async/notifylist.h"
 #include "containers.h"
 #include "modularity/ioc.h"
-#include "log.h"
-#include "types/ret.h"
 
 #include "audio/common/audioutils.h"
 #include "audio/devtools/inputlag.h"
@@ -49,6 +47,8 @@
 #include "../playbacktypes.h"
 #include "../playbackret.h"
 #include "onlinesoundscontroller.h"
+
+#include "log.h"
 
 using namespace muse;
 using namespace muse::async;
@@ -211,7 +211,7 @@ muse::RetCode PlaybackController::isPlayAllowed() const
         return ProjectIsNotLoadedCode;
     }
 
-    return muse::OkCode;
+    return muse::SuccessCode;
 }
 
 Channel<muse::RetCode> PlaybackController::isPlayAllowedChanged() const
@@ -683,7 +683,7 @@ void PlaybackController::onSelectionChanged()
     updateSoloMuteStates();
 }
 
-muse::Ret PlaybackController::togglePlay()
+muse::RetCode PlaybackController::togglePlay()
 {
     if (isPlaying()) {
         return pause();
@@ -692,20 +692,21 @@ muse::Ret PlaybackController::togglePlay()
     return play();
 }
 
-muse::Ret PlaybackController::play(bool showErrors)
+muse::RetCode PlaybackController::play(bool showErrors)
 {
-    if (!isPlayAllowed()) {
+    const RetCode playAllowed = isPlayAllowed();
+    if (!playAllowed) {
         LOGW() << "playback not allowed";
-        return make_ret(Ret::Code::NotSupported);
+        return playAllowed;
     }
 
     IF_ASSERT_FAILED(currentPlayer()) {
-        return make_ret(Ret::Code::InternalError);
+        return InternalErrorCode;
     }
 
     if (showErrors && m_onlineSoundsController->shouldShowOnlineSoundsProcessingError(isPlaying())) {
         m_onlineSoundsController->showOnlineSoundsProcessingError([this]() { play(false /*showErrors*/); });
-        return make_ret(Ret::Code::NotSupported);
+        return NotSupportedCode; // TODO: Decide what needs to be returned
     }
 
     interaction()->endEditElement();
@@ -728,45 +729,47 @@ muse::Ret PlaybackController::play(bool showErrors)
         doPlay();
     }
 
-    return make_ok();
+    return SuccessCode;
 }
 
-muse::Ret PlaybackController::pause(bool select)
+muse::RetCode PlaybackController::pause(bool select)
 {
     if (isPlaying()) {
         doPause(select);
     }
 
-    return make_ok();
+    return SuccessCode;
 }
 
-muse::Ret PlaybackController::stop()
+muse::RetCode PlaybackController::stop()
 {
     doStop();
-    return make_ok();
+    return SuccessCode;
 }
 
-muse::Ret PlaybackController::rewind(muse::secs_t secs)
+muse::RetCode PlaybackController::rewind(muse::secs_t secs)
 {
-    if (!isPlayAllowed()) {
+    const RetCode playAllowed = isPlayAllowed();
+    if (!playAllowed) {
         LOGW() << "playback not allowed";
-        return make_ret(Ret::Code::NotSupported);
+        return playAllowed;
     }
 
     doRewind(secs);
-    return make_ok();
+    return SuccessCode;
 }
 
-muse::Ret PlaybackController::playFromSelection(bool showErrors)
+muse::RetCode PlaybackController::playFromSelection(bool showErrors)
 {
-    if (!isPlayAllowed()) {
+    const RetCode playAllowed = isPlayAllowed();
+    if (!playAllowed) {
         LOGW() << "playback not allowed";
-        return make_ret(Ret::Code::NotSupported);
+        return playAllowed;
     }
 
     if (showErrors && m_onlineSoundsController->shouldShowOnlineSoundsProcessingError(isPlaying())) {
         m_onlineSoundsController->showOnlineSoundsProcessingError([this]() { playFromSelection(false /*showErrors*/); });
-        return make_ret(Ret::Code::NotSupported);
+        return NotSupportedCode;
     }
 
     int startTick = 0;
@@ -792,7 +795,7 @@ muse::Ret PlaybackController::playFromSelection(bool showErrors)
 
     const RetVal<midi::tick_t> retval = notationPlayback()->playPositionTickByRawTick(startTick);
     if (!retval.ret) {
-        return retval.ret;
+        return retval.ret.code();
     }
 
     seek(playedTickToSecs(retval.val));
@@ -803,7 +806,7 @@ muse::Ret PlaybackController::playFromSelection(bool showErrors)
         doPlay();
     }
 
-    return make_ok();
+    return SuccessCode;
 }
 
 void PlaybackController::doPlay()
@@ -958,14 +961,14 @@ InstrumentTrackIdSet PlaybackController::instrumentTrackIdSetForRangePlayback() 
     return result;
 }
 
-muse::Ret PlaybackController::togglePlayRepeats()
+muse::RetCode PlaybackController::togglePlayRepeats()
 {
     bool playRepeatsEnabled = notationConfiguration()->isPlayRepeatsEnabled();
     notationConfiguration()->setIsPlayRepeatsEnabled(!playRepeatsEnabled);
-    return make_ok();
+    return SuccessCode;
 }
 
-muse::Ret PlaybackController::togglePlayChordSymbols()
+muse::RetCode PlaybackController::togglePlayChordSymbols()
 {
     bool playChordSymbolsEnabled = notationConfiguration()->isPlayChordSymbolsEnabled();
     notationConfiguration()->setIsPlayChordSymbolsEnabled(!playChordSymbolsEnabled);
@@ -984,17 +987,17 @@ muse::Ret PlaybackController::togglePlayChordSymbols()
         m_audibleInstrumentTrackIdsChanged.notify();
     }
 
-    return make_ok();
+    return SuccessCode;
 }
 
-muse::Ret PlaybackController::toggleAutomaticallyPan()
+muse::RetCode PlaybackController::toggleAutomaticallyPan()
 {
     bool panEnabled = notationConfiguration()->isAutomaticallyPanEnabled();
     notationConfiguration()->setIsAutomaticallyPanEnabled(!panEnabled);
-    return make_ok();
+    return SuccessCode;
 }
 
-muse::Ret PlaybackController::toggleMetronome()
+muse::RetCode PlaybackController::toggleMetronome()
 {
     bool metronomeEnabled = notationConfiguration()->isMetronomeEnabled();
     bool countInEnabled = notationConfiguration()->isCountInEnabled();
@@ -1003,10 +1006,10 @@ muse::Ret PlaybackController::toggleMetronome()
 
     setTrackActivity(notationPlayback()->metronomeTrackId(), !metronomeEnabled || countInEnabled);
 
-    return make_ok();
+    return SuccessCode;
 }
 
-muse::Ret PlaybackController::toggleCountIn()
+muse::RetCode PlaybackController::toggleCountIn()
 {
     bool metronomeEnabled = notationConfiguration()->isMetronomeEnabled();
     bool countInEnabled = notationConfiguration()->isCountInEnabled();
@@ -1015,32 +1018,32 @@ muse::Ret PlaybackController::toggleCountIn()
 
     setTrackActivity(notationPlayback()->metronomeTrackId(), metronomeEnabled || !countInEnabled);
 
-    return make_ok();
+    return SuccessCode;
 }
 
-muse::Ret PlaybackController::toggleMidiInput()
+muse::RetCode PlaybackController::toggleMidiInput()
 {
     bool wasMidiInputEnabled = notationConfiguration()->isMidiInputEnabled();
     notationConfiguration()->setIsMidiInputEnabled(!wasMidiInputEnabled);
-    return make_ok();
+    return SuccessCode;
 }
 
-muse::Ret PlaybackController::setMidiUseWrittenPitch(bool useWrittenPitch)
+muse::RetCode PlaybackController::setMidiUseWrittenPitch(bool useWrittenPitch)
 {
     notationConfiguration()->setMidiUseWrittenPitch(useWrittenPitch);
-    return make_ok();
+    return SuccessCode;
 }
 
-muse::Ret PlaybackController::toggleLoopPlayback()
+muse::RetCode PlaybackController::toggleLoopPlayback()
 {
     if (isLoopEnabled()) {
         disableLoop();
-        return make_ok();
+        return SuccessCode;
     }
 
     if (loopBoundariesSet() && !selection()->isRange()) {
         enableLoop();
-        return make_ok();
+        return SuccessCode;
     }
 
     int loopInTick = 0;
@@ -1062,27 +1065,27 @@ muse::Ret PlaybackController::toggleLoopPlayback()
     addLoopBoundaryToTick(LoopBoundaryType::LoopIn, loopInTick);
     addLoopBoundaryToTick(LoopBoundaryType::LoopOut, loopOutTick);
 
-    return make_ok();
+    return SuccessCode;
 }
 
-muse::Ret PlaybackController::toggleHearPlaybackWhenEditing()
+muse::RetCode PlaybackController::toggleHearPlaybackWhenEditing()
 {
     bool wasPlayNotesWhenEditing = configuration()->playNotesWhenEditing();
     configuration()->setPlayNotesWhenEditing(!wasPlayNotesWhenEditing);
-    return make_ok();
+    return SuccessCode;
 }
 
-muse::Ret PlaybackController::reloadPlaybackCache()
+muse::RetCode PlaybackController::reloadPlaybackCache()
 {
     INotationPlaybackPtr nPlayback = notationPlayback();
     if (nPlayback) {
         nPlayback->reload();
     }
 
-    return make_ok();
+    return SuccessCode;
 }
 
-muse::Ret PlaybackController::addLoopBoundary(LoopBoundaryType type)
+muse::RetCode PlaybackController::addLoopBoundary(LoopBoundaryType type)
 {
     if (isPlaying()) {
         addLoopBoundaryToTick(type, m_currentTick);
@@ -1090,7 +1093,7 @@ muse::Ret PlaybackController::addLoopBoundary(LoopBoundaryType type)
         addLoopBoundaryToTick(type, INotationPlayback::SelectedNoteTick);
     }
 
-    return make_ok();
+    return SuccessCode;
 }
 
 void PlaybackController::addLoopBoundaryToTick(LoopBoundaryType type, int tick)

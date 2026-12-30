@@ -90,11 +90,12 @@ std::optional<EditError> mu::engraving::editErrorFromRet(const muse::Ret& ret)
         return ret.data<std::optional<EditError> >(WARNING_KEY, std::nullopt);
     }
 
-    if (ret.code() < EDIT_ERROR_CODES_FIRST || ret.code() > EDIT_ERROR_CODES_LAST) {
+    const int code = ret.code().toInt();
+    if (code < EDIT_ERROR_CODES_FIRST || code > EDIT_ERROR_CODES_LAST) {
         return std::nullopt;
     }
 
-    const EditError error = static_cast<EditError>(ret.code());
+    const EditError error = static_cast<EditError>(code);
     if (editErrorToString(error).empty()) {
         return std::nullopt;
     }

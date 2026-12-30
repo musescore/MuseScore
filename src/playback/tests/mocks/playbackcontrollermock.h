@@ -43,30 +43,30 @@ public:
     MOCK_METHOD(muse::RetCode, isPlayAllowed, (), (const, override));
     MOCK_METHOD(muse::async::Channel<muse::RetCode>, isPlayAllowedChanged, (), (const, override));
 
-    MOCK_METHOD(muse::Ret, togglePlay, (), (override));
-    MOCK_METHOD(muse::Ret, play, (bool), (override));
-    MOCK_METHOD(muse::Ret, playFromSelection, (bool), (override));
-    MOCK_METHOD(muse::Ret, pause, (bool), (override));
-    MOCK_METHOD(muse::Ret, stop, (), (override));
-    MOCK_METHOD(muse::Ret, rewind, (muse::secs_t), (override));
+    MOCK_METHOD(muse::RetCode, togglePlay, (), (override));
+    MOCK_METHOD(muse::RetCode, play, (bool), (override));
+    MOCK_METHOD(muse::RetCode, playFromSelection, (bool), (override));
+    MOCK_METHOD(muse::RetCode, pause, (bool), (override));
+    MOCK_METHOD(muse::RetCode, stop, (), (override));
+    MOCK_METHOD(muse::RetCode, rewind, (muse::secs_t), (override));
 
     MOCK_METHOD(bool, isLoopEnabled, (), (const, override));
     MOCK_METHOD(muse::async::Channel<bool>, loopEnabledChanged, (), (const, override));
-    MOCK_METHOD(muse::Ret, toggleLoopPlayback, (), (override));
-    MOCK_METHOD(muse::Ret, addLoopBoundary, (LoopBoundaryType), (override));
+    MOCK_METHOD(muse::RetCode, toggleLoopPlayback, (), (override));
+    MOCK_METHOD(muse::RetCode, addLoopBoundary, (LoopBoundaryType), (override));
 
-    MOCK_METHOD(muse::Ret, toggleMetronome, (), (override));
+    MOCK_METHOD(muse::RetCode, toggleMetronome, (), (override));
 
-    MOCK_METHOD(muse::Ret, toggleMidiInput, (), (override));
-    MOCK_METHOD(muse::Ret, setMidiUseWrittenPitch, (bool), (override));
+    MOCK_METHOD(muse::RetCode, toggleMidiInput, (), (override));
+    MOCK_METHOD(muse::RetCode, setMidiUseWrittenPitch, (bool), (override));
 
-    MOCK_METHOD(muse::Ret, togglePlayRepeats, (), (override));
-    MOCK_METHOD(muse::Ret, togglePlayChordSymbols, (), (override));
-    MOCK_METHOD(muse::Ret, toggleAutomaticallyPan, (), (override));
-    MOCK_METHOD(muse::Ret, toggleCountIn, (), (override));
-    MOCK_METHOD(muse::Ret, toggleHearPlaybackWhenEditing, (), (override));
+    MOCK_METHOD(muse::RetCode, togglePlayRepeats, (), (override));
+    MOCK_METHOD(muse::RetCode, togglePlayChordSymbols, (), (override));
+    MOCK_METHOD(muse::RetCode, toggleAutomaticallyPan, (), (override));
+    MOCK_METHOD(muse::RetCode, toggleCountIn, (), (override));
+    MOCK_METHOD(muse::RetCode, toggleHearPlaybackWhenEditing, (), (override));
 
-    MOCK_METHOD(muse::Ret, reloadPlaybackCache, (), (override));
+    MOCK_METHOD(muse::RetCode, reloadPlaybackCache, (), (override));
 
     MOCK_METHOD(const InstrumentTrackIdMap&, instrumentTrackIdMap, (), (const, override));
     MOCK_METHOD(const engraving::InstrumentTrackIdSet&, audibleInstrumentTrackIds, (), (const, override));
