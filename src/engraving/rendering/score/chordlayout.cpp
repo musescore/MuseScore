@@ -3600,7 +3600,7 @@ void ChordLayout::crossMeasureSetup(Chord* chord, bool on, LayoutContext& ctx)
     if (chord->crossMeasure() == CrossMeasure::UNKNOWN) {
         CrossMeasure tempCross = CrossMeasure::NONE;      // assume no cross-measure modification
         // if chord has only one note and note is tied forward
-        if (chord->notes().size() == 1 && chord->notes().at(0)->tieFor()) {
+        if (chord->notes().size() == 1 && chord->notes().at(0)->tieForNonPartial()) {
             Chord* tiedChord = chord->notes().at(0)->tieFor()->endNote()->chord();
             // if tied note belongs to another measure and to a single-note chord
             if (tiedChord->measure() != chord->measure() && tiedChord->notes().size() == 1) {
