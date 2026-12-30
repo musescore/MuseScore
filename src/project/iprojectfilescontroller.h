@@ -28,6 +28,9 @@
 #include "io/path.h"
 
 #include "types/projecttypes.h"
+#include <QtGlobal>
+
+#include "inotationproject.h"
 
 class QUrl;
 
@@ -46,6 +49,14 @@ public:
     virtual bool saveProject(const muse::io::path_t& path = muse::io::path_t()) = 0;
     virtual bool saveProjectLocally(
         const muse::io::path_t& path = muse::io::path_t(), SaveMode saveMode = SaveMode::Save, bool createBackup = true) = 0;
+
+    // Local patch (web/android): multi-score tabs in the wasm single-window
+    // build. Close one score tab (asking to save it first when it has unsaved
+    // changes), close every tab except @p keep, or close them all. The default
+    // implementations do nothing so the desktop behaviour is unchanged.
+    virtual void closeProjectTab(const INotationProjectPtr& project) { (void)project; }
+    virtual void closeOtherProjectTabs(const INotationProjectPtr& keep) { (void)keep; }
+    virtual void closeAllProjectTabs() {}
 
     virtual const ProjectBeingDownloaded& projectBeingDownloaded() const = 0;
     virtual muse::async::Notification projectBeingDownloadedChanged() const = 0;

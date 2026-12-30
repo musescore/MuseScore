@@ -39,9 +39,6 @@ using namespace mu::project;
 using namespace muse::workspace;
 using namespace muse::actions;
 
-static const ActionCode TOGGLE_UNDO_HISTORY_PANEL_CODE = "toggle-undo-history-panel";
-static const QString VIEW_TOGGLE_UNDO_HISTORY_PANEL_ITEM_ID = "view/toggle-undo-history-panel";
-
 AppMenuModel::AppMenuModel(QObject* parent)
     : AbstractMenuModel(parent)
 {
@@ -53,6 +50,12 @@ void AppMenuModel::load()
 
     AbstractMenuModel::load();
 
+    // Local patch (web/android): the original desktop File menu is restored
+    // here. Items whose dialogs need a desktop file system or cloud account
+    // (Save As / cloud / publish / import / print / quit) are left out because
+    // the wasm integration has no backend for them; New / Open / Save / Export
+    // and Project properties are wired through the web shell (see
+    // ProjectActionsController / ExportDialogModel / WebInteractive patches).
     MenuItemList items {
         makeFileMenu(),
         makeEditMenu(),
@@ -61,10 +64,6 @@ void AppMenuModel::load()
         makeFormatMenu(),
         makeToolsMenu()
     };
-
-    if (globalConfiguration()->devModeEnabled()) {
-        items << makeDiagnosticsMenu();
-    }
 
     setItems(items);
 
@@ -92,16 +91,10 @@ void AppMenuModel::setupConnections()
 
 void AppMenuModel::onActionsStateChanges(const muse::actions::ActionCodeList& codes)
 {
+    // Local patch (web/android): the undo history panel item was removed from the
+    // menus (see makeEditMenu / makeViewMenu), so there is nothing menu-specific
+    // to update here anymore.
     AbstractMenuModel::onActionsStateChanges(codes);
-
-    if (muse::contains(codes, TOGGLE_UNDO_HISTORY_PANEL_CODE)) {
-        // Appears both in Edit and View menus; AbstractMenuModel::onActionsStateChanges()
-        // handles only one occurrence per action code
-        MenuItem& item = findItem(VIEW_TOGGLE_UNDO_HISTORY_PANEL_ITEM_ID);
-        if (item.isValid()) {
-            item.setState(uiActionsRegister()->actionState(TOGGLE_UNDO_HISTORY_PANEL_CODE));
-        }
-    }
 }
 
 MenuItem* AppMenuModel::makeMenuItem(const ActionCode& actionCode, MenuItemRole menuRole)
@@ -113,8 +106,21 @@ MenuItem* AppMenuModel::makeMenuItem(const ActionCode& actionCode, MenuItemRole 
 
 muse::uicomponents::MenuItem* AppMenuModel::makeFileMenu()
 {
+    // Local patch (web/android): the stock web build only offered "Save" here.
+    // Restore the original MuseScore File menu entries that make sense in the
+    // single-window wasm app: New (New Score wizard), Open (system file
+    // picker), Save (written to Downloads/MuseScore by the Android shell),
+    // Export (the original Export dialog) and Project properties.
     MenuItemList fileItems {
-        makeMenuItem("file-save")
+        makeMenuItem("file-new"),
+        makeMenuItem("file-open"),
+        makeSeparator(),
+        makeMenuItem("file-save"),
+        makeMenuItem("file-save-as"),
+        makeSeparator(),
+        makeMenuItem("file-export"),
+        makeSeparator(),
+        makeMenuItem("project-properties")
     };
 
     return makeMenu(TranslatableString("appshell/menu/file", "&File"), fileItems, "menu-file");
@@ -125,7 +131,10 @@ MenuItem* AppMenuModel::makeEditMenu()
     MenuItemList editItems {
         makeMenuItem("action://notation/undo"),
         makeMenuItem("action://notation/redo"),
-        makeMenuItem(TOGGLE_UNDO_HISTORY_PANEL_CODE),
+        // Local patch (web/android): the undo history panel is a dock panel that
+        // does not exist in the single-window web shell (its toggle action is not
+        // registered at runtime there), so leave the item out instead of showing
+        // a dead menu entry.
         makeSeparator(),
         makeMenuItem("action://notation/cut"),
         makeMenuItem("action://notation/copy"),
@@ -168,33 +177,46 @@ void AppMenuModel::updateUndoRedoItems()
 
 MenuItem* AppMenuModel::makeViewMenu()
 {
-    MenuItem* historyItem = makeMenuItem(TOGGLE_UNDO_HISTORY_PANEL_CODE);
-    historyItem->setId(VIEW_TOGGLE_UNDO_HISTORY_PANEL_ITEM_ID);
+    // Local patch (web/android): the desktop View menu toggles dock panels and
+    // toolbars that do not exist in the single-window web shell (their
+    // dispatcher actions are never registered there), and "dock-restore-default-
+    // layout" has no UiAction in the web app shell, which made makeMenuItem()
+    // return nullptr and broke the whole menu in QML. Keep the display option
+    // toggles, which are registered and work in the web build.
+    //
+    // The desktop app puts zoom and view-mode controls in a status bar that the
+    // web shell does not have, so offer them here instead. The actions are
+    // registered by NotationViewInputController; each item is only added when
+    // its UiAction exists (a null item would break the QML menu).
+    MenuItemList zoomItems;
+    for (const ActionCode& code : { ActionCode("zoomin"), ActionCode("zoomout"), ActionCode("zoom100"),
+                                    ActionCode("zoom-page-width"), ActionCode("zoom-whole-page"),
+                                    ActionCode("zoom-two-pages") }) {
+        if (MenuItem* item = makeMenuItem(code)) {
+            zoomItems << item;
+        }
+    }
 
     MenuItemList viewItems {
-        makeMenuItem("toggle-palettes"),
-        makeMenuItem("masterpalette"),
-        makeMenuItem("toggle-instruments"),
-        makeMenuItem("inspector"),
-        makeMenuItem("toggle-selection-filter"),
-        historyItem,
-        makeMenuItem("toggle-navigator"),
-        makeMenuItem("toggle-braille-panel"),
-        makeMenuItem("toggle-timeline"),
-        makeMenuItem("toggle-piano-keyboard"),
-        makeMenuItem("toggle-percussion-panel"),
-        makeSeparator(),
-        makeMenu(TranslatableString("appshell/menu/view", "&Toolbars"), makeToolbarsItems(), "menu-toolbars")
+        makeMenu(TranslatableString("appshell/menu/view", "&Show"), makeShowItems(), "menu-show")
     };
 
-#ifdef MUSE_MODULE_WORKSPACE
-    viewItems << makeMenu(TranslatableString("appshell/menu/view", "W&orkspaces"), m_workspacesMenuModel->items(), "menu-workspaces"),
-#endif
+    if (!zoomItems.isEmpty()) {
+        viewItems << makeSeparator()
+                  << makeMenu(TranslatableString("preferences", "Zoom"), zoomItems, "menu-zoom");
+    }
 
-    viewItems << makeSeparator()
-              << makeMenu(TranslatableString("appshell/menu/view", "&Show"), makeShowItems(), "menu-show")
-              << makeSeparator()
-              << makeMenuItem("dock-restore-default-layout");
+    MenuItemList viewModeItems;
+    for (const ActionCode& code : { ActionCode("view-mode-page"), ActionCode("view-mode-continuous"),
+                                    ActionCode("view-mode-single") }) {
+        if (MenuItem* item = makeMenuItem(code)) {
+            viewModeItems << item;
+        }
+    }
+    if (!viewModeItems.isEmpty()) {
+        viewItems << makeSeparator();
+        viewItems << viewModeItems;
+    }
 
     return makeMenu(TranslatableString("appshell/menu/view", "&View"), viewItems, "menu-view");
 }

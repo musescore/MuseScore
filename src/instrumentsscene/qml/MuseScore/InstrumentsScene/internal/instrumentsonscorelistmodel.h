@@ -52,6 +52,11 @@ public:
     int currentOrderIndex() const;
 
     Q_INVOKABLE void load();
+
+    // Local patch (web/android): New Score wizard seeding (a default piano
+    // part instead of the currently open project's instruments).
+    Q_INVOKABLE void loadForNewScore();
+
     Q_INVOKABLE void addInstruments(const QStringList& instrumentIdList);
 
     Q_INVOKABLE QVariant currentOrder() const;

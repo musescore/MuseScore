@@ -101,6 +101,11 @@ void PopupView::initCloseController()
     m_closeController->setCanClose(!m_closePolicies.testFlag(ClosePolicy::NoAutoClose));
 
     m_closeController->closeNotification().onNotify(this, [this]() {
+        // Local patch (wasm/android): remember that this close comes from the
+        // close controller (press outside / app state change), not from
+        // keyboard navigation; StyledMenu uses it to close the parent menu
+        // without jumping to the next top-level menu.
+        m_closedByOutsidePress = true;
         close(true);
     });
 }
@@ -117,6 +122,11 @@ void PopupView::setParentItem(QQuickItem* parent)
 void PopupView::beforeOpen()
 {
     WindowView::beforeOpen();
+
+    if (m_closedByOutsidePress) {
+        m_closedByOutsidePress = false;
+        emit closedByOutsidePressChanged();
+    }
 
     if (!m_closeController) {
         initCloseController();
@@ -145,6 +155,11 @@ bool PopupView::eventFilter(QObject* watched, QEvent* event)
     }
 
     return WindowView::eventFilter(watched, event);
+}
+
+bool PopupView::closedByOutsidePress() const
+{
+    return m_closedByOutsidePress;
 }
 
 PopupView::ClosePolicies PopupView::closePolicies() const

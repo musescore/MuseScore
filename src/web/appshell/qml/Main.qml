@@ -50,6 +50,10 @@ AppWindow {
         anchors.right: parent.right
     }
 
+    // Local patch (web/android): the web demo shipped a "Notation | Dev" tab
+    // bar (the Dev tab was a drag-and-drop test page). Drop both so the
+    // layout matches the desktop app: menu bar, playback toolbar, notation
+    // page.
     Item {
         id: contentItem
         anchors.top: appMenuBar.bottom
@@ -57,42 +61,20 @@ AppWindow {
         anchors.right: parent.right
         anchors.bottom: parent.bottom
 
-        StyledTabBar {
-            id: bar
-            anchors.left: parent.left
-            anchors.margins: 16
-            width: 300
-
-            StyledTabButton {
-                text: "Notation"
-            }
-            StyledTabButton {
-                text: "Dev"
-            }
-        }
-
         PlaybackToolBar {
-            anchors.left: bar.right
-            anchors.right: parent.right
-            anchors.leftMargin: 16
-        }
-
-        StackLayout {
-            anchors.top: bar.bottom
-            anchors.topMargin: 8
-            anchors.bottom: parent.bottom
+            id: playbackToolBar
+            anchors.top: parent.top
             anchors.left: parent.left
             anchors.right: parent.right
-            currentIndex: bar.currentIndex
+            anchors.leftMargin: Math.round(8 * ui.theme.uiScale)
+        }
 
-            NotationFrame {
-
-            }
-
-            DevFrame {
-
-            }
-
+        NotationFrame {
+            anchors.top: playbackToolBar.bottom
+            anchors.topMargin: Math.round(4 * ui.theme.uiScale)
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
         }
     }
 }

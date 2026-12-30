@@ -115,7 +115,15 @@ ListView {
     delegate: FlatButton {
         id: radioButtonDelegate
 
-        property var item: model ? model.itemRole : null
+        // Local patch: the stock web delegate read `model.itemRole`, but
+        // AbstractMenuModel::roleNames() exposes the role as "item" (and has
+        // no itemRole() accessor), so item was always undefined and opening
+        // any menu threw "Cannot read property 'subitems' of undefined" at
+        // menuLoader.open(item.item.subitems). Use the same required-property
+        // binding as the desktop platform AppMenuBar.
+        required property MenuItem item
+        required property int index
+
         property string menuId: Boolean(item) ? item.id : ""
         property string title: Boolean(item) ? item.title : ""
         property string titleWithMnemonicUnderline: Boolean(item) ? item.titleWithMnemonicUnderline : ""
@@ -127,7 +135,8 @@ ListView {
 
         buttonType: FlatButton.TextOnly
         isNarrow: true
-        margins: 8
+        // Local patch (web/android): scale the menu bar item with the UI font.
+        margins: Math.round(8 * ui.theme.uiScale)
         drawFocusBorderInsideRect: true
 
         transparent: !isMenuOpened
@@ -180,17 +189,34 @@ ListView {
             color: radioButtonDelegate.normalColor
         }
 
+        // Local patch (web/android): timestamp of the last hover-open of this
+        // top-level menu, see onClicked below.
+        property double hoverOpenTime: 0
+
         mouseArea.onHoveredChanged: {
             if (!mouseArea.containsMouse) {
                 return
             }
 
             if (menuLoader.isMenuOpened && menuLoader.parent !== this) {
+                // Local patch (web/android): remember when the hover switched
+                // the menu to this button.
+                radioButtonDelegate.hoverOpenTime = Date.now()
                 appMenuModel.openMenu(radioButtonDelegate.menuId, true)
             }
         }
 
         onClicked: {
+            // Local patch (web/android): on a touch screen the press first
+            // synthesizes a hover event, which opens this menu, and the
+            // release then delivers the click, which used to toggle the menu
+            // right back closed (switching top-level menus needed two taps).
+            // A click arriving shortly after the hover-open is the same tap:
+            // keep the menu open instead of closing it.
+            if (menuLoader.isMenuOpened && menuLoader.parent === radioButtonDelegate
+                && (Date.now() - radioButtonDelegate.hoverOpenTime) < 700) {
+                return
+            }
             appMenuModel.openMenu(radioButtonDelegate.menuId, false)
         }
     }

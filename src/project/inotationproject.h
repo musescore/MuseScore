@@ -63,6 +63,10 @@ public:
     virtual void markAsUnsaved() = 0;
 
     virtual muse::ValNt<bool> needSave() const = 0;
+
+    // Local patch (web/android): lets the shell clear the "unsaved" flag on an
+    // untouched default blank score (deferred view-state updates flag it).
+    virtual void setNeedSave(bool needSave) = 0;
     virtual muse::Ret canSave() const = 0;
 
     virtual bool needAutoSave() const = 0;

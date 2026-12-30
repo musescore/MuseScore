@@ -1,0 +1,7 @@
+<RCC>
+    <qresource prefix="/i18n">
+        <file alias="musescore_zh_CN.qm">musescore_zh_CN.qm</file>
+        <file alias="instruments_zh_CN.qm">instruments_zh_CN.qm</file>
+        <file alias="NotoSansSC-Regular.otf">NotoSansSC-Regular.otf</file>
+    </qresource>
+</RCC>

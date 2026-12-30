@@ -49,6 +49,20 @@ bool NewScoreModel::createScore(const QVariant& info)
 {
     ProjectCreateOptions options = parseOptions(info.toMap());
 
+#ifdef Q_OS_WASM
+    // Local patch (web/android): never create an empty score if the wizard
+    // somehow returned no instruments (defence in depth).
+    if (options.templatePath.empty() && options.scoreOptions.parts.empty()) {
+        PartInstrument defaultPart;
+        defaultPart.instrumentTemplate = instrumentsRepository()->instrumentTemplate(muse::String("piano"));
+        defaultPart.isExistingPart = false;
+        defaultPart.isSoloist = false;
+        if (defaultPart.instrumentTemplate.isValid()) {
+            options.scoreOptions.parts << defaultPart;
+        }
+    }
+#endif
+
     auto project = notationCreator()->newProject(iocContext());
     Ret ret = project->createNew(options);
 
