@@ -105,6 +105,13 @@ struct DrawPixmap {
     PointF offset;  // used only for Tiled mode
 };
 
+enum class DrawKind {
+    Path,
+    Polygon,
+    Text,
+    Pixmap
+};
+
 struct DrawData
 {
     static const int CANVAS_DPI = 360;
@@ -145,6 +152,31 @@ struct DrawData
         std::vector<DrawPixmap> pixmaps;
 
         bool empty() const { return paths.empty() && polygons.empty() && texts.empty() && pixmaps.empty(); }
+
+        bool hasKindPaintedAfter(DrawKind kind) const
+        {
+            switch (kind) {
+            case DrawKind::Path:
+                if (!polygons.empty()) {
+                    return true;
+                }
+                [[fallthrough]];
+            case DrawKind::Polygon:
+                if (!texts.empty()) {
+                    return true;
+                }
+                [[fallthrough]];
+            case DrawKind::Text:
+                if (!pixmaps.empty()) {
+                    return true;
+                }
+                [[fallthrough]];
+            case DrawKind::Pixmap:
+                break;
+            }
+
+            return false;
+        }
     };
 
     struct Item {

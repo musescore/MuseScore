@@ -104,7 +104,12 @@ private:
     DrawData::Item& editableItem();
 
     const DrawData::Data& currentData() const;
-    DrawData::Data& editableData();
+    DrawData::Data& editableData(DrawKind kind);
+
+    void addPath(DrawPath path);
+    void addPolygon(DrawPolygon polygon);
+    void addText(DrawText text);
+    void addPixmap(DrawPixmap pixmap);
 
     const DrawData::State& currentState() const;
     DrawData::State& editableState();

@@ -22,12 +22,26 @@
 #include <gtest/gtest.h>
 
 #include <memory>
+#include <string>
+#include <vector>
 
 #include "draw/bufferedpaintprovider.h"
 #include "draw/painter.h"
+#include "draw/utils/drawdatapaint.h"
 
 using namespace muse;
 using namespace muse::draw;
+
+class PaintCallsLog : public BufferedPaintProvider
+{
+public:
+    using BufferedPaintProvider::drawText;
+
+    void drawPath(const PainterPath&) override { calls.push_back("drawPath"); }
+    void drawText(const PointF&, const String&) override { calls.push_back("drawText"); }
+
+    std::vector<std::string> calls;
+};
 
 class Draw_BufferedPaintProviderTests : public ::testing::Test
 {
@@ -95,4 +109,22 @@ TEST_F(Draw_BufferedPaintProviderTests, Objects_EachDrawingHasTheCurrentState)
     const DrawData::Item& child = parent.chilren.back();
     EXPECT_EQ(drawData->states.at(child.datas.back().state).pen, childPen);
     EXPECT_EQ(drawData->states.at(parent.datas.back().state).pen, childPen);
+}
+
+TEST_F(Draw_BufferedPaintProviderTests, Order_PathAfterTextIsKept)
+{
+    auto recorder = std::make_shared<BufferedPaintProvider>();
+    Painter recorderPainter(recorder, "test");
+
+    PainterPath path;
+    path.addRect(RectF(0.0, 0.0, 10.0, 10.0));
+
+    recorderPainter.drawText(PointF(1.0, 2.0), u"text");
+    recorderPainter.drawPath(path);
+
+    auto callsLog = std::make_shared<PaintCallsLog>();
+    Painter painter(callsLog, "test");
+    DrawDataPaint::paint(&painter, recorder->drawData());
+
+    EXPECT_EQ(callsLog->calls, (std::vector<std::string> { "drawText", "drawPath" }));
 }
