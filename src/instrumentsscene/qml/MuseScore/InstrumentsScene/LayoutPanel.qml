@@ -87,13 +87,15 @@ Rectangle {
         spacing: 8
 
         StyledTextLabel {
+            id: scoreNameLabel
+
             Layout.fillWidth: true
             Layout.leftMargin: contentColumn.sideMargin
             Layout.rightMargin: contentColumn.sideMargin
 
-            text: treeModel.isMasterScore ? qsTrc("layoutpanel", "Main score")
-                                          //: %1 is the name of a part
-                                          : qsTrc("layoutpanel", "Part: %1").arg(treeModel.scoreName)
+            visible: !scoreNameLabel.isEmpty
+
+            text: treeModel.scoreName
             font: ui.theme.bodyBoldFont
             horizontalAlignment: Text.AlignLeft
         }
@@ -116,7 +118,7 @@ Rectangle {
             isRemovingAvailable: treeModel.isRemovingAvailable
             isHideEmptyStavesEnabled: treeModel.isHideEmptyStavesEnabled
             isStaveSharingEnabled: treeModel.isStaveSharingEnabled
-            isStaveSharingAvailable: treeModel.isMasterScore
+            isStaveSharingAvailable: treeModel.isStaveSharingAvailable
             selectedItemsType: treeModel.selectedItemsType
 
             onAddInstrumentRequested: {

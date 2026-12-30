@@ -1446,6 +1446,11 @@ bool LayoutPanelTreeModel::isStaveSharingEnabled() const
     return m_isStaveSharingEnabled;
 }
 
+bool LayoutPanelTreeModel::isStaveSharingAvailable() const
+{
+    return isMasterScore();
+}
+
 bool LayoutPanelTreeModel::isHideEmptyStavesEnabled() const
 {
     return m_isHideEmptyStavesEnabled;
@@ -1453,7 +1458,16 @@ bool LayoutPanelTreeModel::isHideEmptyStavesEnabled() const
 
 QString LayoutPanelTreeModel::scoreName() const
 {
-    return m_notation ? m_notation->name().toQString() : QString();
+    if (!m_notation) {
+        return QString();
+    }
+
+    if (isMasterScore()) {
+        return muse::qtrc("layoutpanel", "Main score");
+    }
+
+    //: %1 is the name of a part
+    return muse::qtrc("layoutpanel", "Part: %1").arg(m_notation->name().toQString());
 }
 
 bool LayoutPanelTreeModel::hasHiddenOtherInstruments() const
