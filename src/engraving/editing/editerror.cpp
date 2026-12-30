@@ -22,9 +22,21 @@
 
 #include "editerror.h"
 
+#include <cctype>
+
 using namespace mu::engraving;
 
-static const std::string WARNING_KEY = "editWarning";
+static const std::string EDIT_ERROR_KEY = "editError";
+
+static muse::RetCode editErrorToRetCode(EditError error)
+{
+    std::string key = editErrorToString(error);
+    for (char& c : key) {
+        c = c == '_' ? '-' : static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    }
+
+    return muse::RetCode("engraving", key);
+}
 
 std::string mu::engraving::editErrorToString(EditError error)
 {
@@ -74,31 +86,19 @@ std::string mu::engraving::editErrorToString(EditError error)
 
 muse::Ret mu::engraving::make_ret(EditError error)
 {
-    return muse::Ret(static_cast<int>(error), editErrorToString(error));
+    muse::Ret ret(editErrorToRetCode(error), editErrorToString(error));
+    ret.setData(EDIT_ERROR_KEY, std::optional<EditError>(error));
+    return ret;
 }
 
 muse::Ret mu::engraving::make_ok_with_warning(EditError warning)
 {
     muse::Ret ret = muse::make_ok();
-    ret.setData(WARNING_KEY, std::optional<EditError>(warning));
+    ret.setData(EDIT_ERROR_KEY, std::optional<EditError>(warning));
     return ret;
 }
 
 std::optional<EditError> mu::engraving::editErrorFromRet(const muse::Ret& ret)
 {
-    if (ret.success()) {
-        return ret.data<std::optional<EditError> >(WARNING_KEY, std::nullopt);
-    }
-
-    const int code = ret.code().toInt();
-    if (code < EDIT_ERROR_CODES_FIRST || code > EDIT_ERROR_CODES_LAST) {
-        return std::nullopt;
-    }
-
-    const EditError error = static_cast<EditError>(code);
-    if (editErrorToString(error).empty()) {
-        return std::nullopt;
-    }
-
-    return error;
+    return ret.data<std::optional<EditError> >(EDIT_ERROR_KEY, std::nullopt);
 }
