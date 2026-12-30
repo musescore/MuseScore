@@ -1276,7 +1276,7 @@ bool NotationSceneInputController::isTripleClickPending() const
 void NotationSceneInputController::dragEnterEvent(DragDropEvent& event)
 {
     //! NOTE Another drop would replace the one that waits for the user's answer
-    if (m_readonly || m_pendingDrop) {
+    if (m_readonly || m_pendingDrop || isAutomationMode()) {
         event.ignore();
         return;
     }
