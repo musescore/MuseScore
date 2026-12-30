@@ -276,7 +276,7 @@ gain_t PlaybackConfiguration::defaultAuxSendValue(aux_channel_idx_t index, Audio
     constexpr gain_t DEFAULT_VALUE = 0.30f;
 
     if (sourceType == AudioSourceType::MuseSampler) {
-        if (index == REVERB_CHANNEL_IDX) {
+        if (index == REVERB_CHANNEL_IDX && musesamplerInfo()) {
             float lvl = musesamplerInfo()->defaultReverbLevel(instrumentSoundId);
             return muse::RealIsNull(lvl) ? DEFAULT_VALUE : lvl;
         }

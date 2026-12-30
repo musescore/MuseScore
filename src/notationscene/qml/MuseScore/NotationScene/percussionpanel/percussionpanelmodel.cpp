@@ -616,6 +616,10 @@ Drumset PercussionPanelModel::museSamplerDefaultDrumset() const
         return Drumset();
     }
 
+    if (!museSampler()) {
+        return Drumset();
+    }
+
     const muse::audio::AudioResourceMeta& resourceMeta = audioSettings()->trackInputParams(currentTrackId()).resourceMeta;
 
     const int instrumentId = muse::audio::intAttribute(resourceMeta, u"museUID");
