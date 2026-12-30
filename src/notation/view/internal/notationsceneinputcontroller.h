@@ -158,6 +158,7 @@ private:
     bool isTripleClickPending() const;
     std::chrono::steady_clock::time_point m_lastDoubleClickTime;
     MouseButtons m_pressedButtons;
+    muse::PointF m_lastHoverPos;
 
     struct MouseDownInfo {
         enum DragAction {
