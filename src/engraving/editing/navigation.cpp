@@ -46,6 +46,9 @@
 #include "../dom/tapping.h"
 #include "../style/style.h"
 
+#include "../automation/automationdata.h"
+#include "../automation/automationregion.h"
+
 #include "mscoreview.h"
 
 namespace mu::engraving {
@@ -1704,5 +1707,256 @@ EngravingItem* Navigation::selectMove(Score* score, const String& cmd)
         score->select(el, SelectType::RANGE, el->staffIdx());
     }
     return el;
+}
+
+static bool isStaffShownInSystem(const Score* score, const System* system, staff_idx_t staffIdx)
+{
+    const Staff* staff = score->staff(staffIdx);
+    const SysStaff* sysStaff = system->staff(staffIdx);
+    return staff && sysStaff && staff->show() && sysStaff->show();
+}
+
+static std::optional<AutomationRegion> shownAutomationPointRegion(const Score* score, staff_idx_t staffIdx, utick_t tick)
+{
+    const std::optional<AutomationRegion> region = AutomationRegion::regionAt(score, tick);
+    if (!region || !isStaffShownInSystem(score, region->system, staffIdx) || !region->xAtTick(tick)) {
+        return std::nullopt;
+    }
+    return region;
+}
+
+static AutomationPointKey firstPointKeyAt(const AutomationCurveKey& curveKey, const AutomationCurve& curve, utick_t tick)
+{
+    return AutomationPointKey { curveKey, tick, !isBothPoint(curve, tick) };
+}
+
+static staff_idx_t staffIdxOfCurve(const AutomationCurveKeyList& staffCurveKeys, const AutomationCurveKey& key)
+{
+    return key.isValid() ? muse::indexOf(staffCurveKeys, key) : muse::nidx;
+}
+
+static std::optional<AutomationRegion> shownAutomationPointRegion(const Score* score, const AutomationCurveKeyList& staffCurveKeys,
+                                                                  const AutomationPointKey& ref)
+{
+    const staff_idx_t staffIdx = staffIdxOfCurve(staffCurveKeys, ref.curveKey);
+    return staffIdx != muse::nidx ? shownAutomationPointRegion(score, staffIdx, ref.tick) : std::nullopt;
+}
+
+//! NOTE: Orders points top to bottom - by system, then staff, then tick, with a point's in value before its out value
+static bool isAutomationPointBefore(const AutomationCurveKeyList& staffCurveKeys, const AutomationPointKey& a,
+                                    const AutomationRegion& aRegion, const AutomationPointKey& b, const AutomationRegion& bRegion)
+{
+    const int aSystemIdx = aRegion.system->first()->measureBaseIndex();
+    const int bSystemIdx = bRegion.system->first()->measureBaseIndex();
+    if (aSystemIdx != bSystemIdx) {
+        return aSystemIdx < bSystemIdx;
+    }
+
+    const staff_idx_t aStaffIdx = staffIdxOfCurve(staffCurveKeys, a.curveKey);
+    const staff_idx_t bStaffIdx = staffIdxOfCurve(staffCurveKeys, b.curveKey);
+    if (aStaffIdx != bStaffIdx) {
+        return aStaffIdx < bStaffIdx;
+    }
+
+    if (a.tick != b.tick) {
+        return a.tick < b.tick;
+    }
+
+    return a.inValue && !b.inValue;
+}
+
+static std::optional<AutomationPointKey> closestAutomationPointInRegion(const AutomationCurve& curve, const AutomationCurveKey& key,
+                                                                        const AutomationRegion& region, utick_t fromTick,
+                                                                        utick_t toTick)
+{
+    std::optional<AutomationPointKey> closest;
+    utick_t closestDistance = std::numeric_limits<utick_t>::max();
+
+    for (auto it = curve.lower_bound(region.startTick()); it != curve.end() && it->first <= region.lastTick(); ++it) {
+        if (!region.xAtTick(it->first)) {
+            continue;
+        }
+
+        const utick_t distance = std::max({ 0, fromTick - it->first, it->first - toTick });
+        if (distance < closestDistance) {
+            closest = firstPointKeyAt(key, curve, it->first);
+            closestDistance = distance;
+        }
+    }
+
+    return closest;
+}
+
+static std::optional<AutomationPointKey> automationPointInColumn(const Score* score, const AutomationCurveKeyList& staffCurveKeys,
+                                                                 const std::vector<AutomationPointKey>& selection, bool up, bool toEnd)
+{
+    const AutomationDataConstPtr data = score ? score->automationData() : nullptr;
+    if (!data) {
+        return std::nullopt;
+    }
+
+    std::optional<AutomationPointKey> fromPoint;
+    std::optional<AutomationRegion> fromRegion;
+    for (const AutomationPointKey& ref : selection) {
+        const std::optional<AutomationRegion> region = shownAutomationPointRegion(score, staffCurveKeys, ref);
+        if (!region) {
+            continue;
+        }
+
+        if (!fromPoint) {
+            fromPoint = ref;
+            fromRegion = region;
+            continue;
+        }
+
+        if (up) {
+            if (!isAutomationPointBefore(staffCurveKeys, ref, *region, *fromPoint, *fromRegion)) {
+                continue;
+            }
+        } else if (!isAutomationPointBefore(staffCurveKeys, *fromPoint, *fromRegion, ref, *region)) {
+            continue;
+        }
+
+        fromPoint = ref;
+        fromRegion = region;
+    }
+
+    if (!fromPoint) {
+        return std::nullopt;
+    }
+
+    const staff_idx_t fromStaffIdx = staffIdxOfCurve(staffCurveKeys, fromPoint->curveKey);
+
+    utick_t fromTick = fromPoint->tick;
+    utick_t toTick = fromPoint->tick;
+    for (const AutomationPointKey& ref : selection) {
+        if (staffIdxOfCurve(staffCurveKeys, ref.curveKey) == fromStaffIdx
+            && shownAutomationPointRegion(score, staffCurveKeys, ref) == fromRegion) {
+            fromTick = std::min(fromTick, ref.tick);
+            toTick = std::max(toTick, ref.tick);
+        }
+    }
+
+    const System* system = fromRegion->system;
+    const auto nextStaffIdx = [system, up](staff_idx_t staffIdx) {
+        return up ? system->prevVisibleStaff(staffIdx) : system->nextVisibleStaff(staffIdx);
+    };
+
+    std::optional<AutomationPointKey> target;
+    for (staff_idx_t staffIdx = nextStaffIdx(fromStaffIdx); staffIdx != muse::nidx; staffIdx = nextStaffIdx(staffIdx)) {
+        const AutomationCurveKey key = muse::value(staffCurveKeys, staffIdx);
+        if (!key.isValid()) {
+            continue;
+        }
+
+        const std::optional<AutomationPointKey> closest = closestAutomationPointInRegion(data->curve(key), key, *fromRegion, fromTick,
+                                                                                         toTick);
+        if (!closest) {
+            continue;
+        }
+
+        target = closest;
+        if (!toEnd) {
+            break;
+        }
+    }
+
+    return target;
+}
+
+std::optional<AutomationPointKey> Navigation::firstAutomationPoint(const Score* score,
+                                                                   const AutomationCurveKeyList& staffCurveKeys)
+{
+    const AutomationDataConstPtr data = score ? score->automationData() : nullptr;
+    if (!data) {
+        return std::nullopt;
+    }
+
+    for (const System* system : score->systems()) {
+        const std::vector<AutomationRegion> regions = AutomationRegion::regions(system);
+        for (staff_idx_t staffIdx = system->firstVisibleStaff(); staffIdx != muse::nidx; staffIdx = system->nextVisibleStaff(staffIdx)) {
+            const AutomationCurveKey key = muse::value(staffCurveKeys, staffIdx);
+            if (!key.isValid()) {
+                continue;
+            }
+
+            const AutomationCurve& curve = data->curve(key);
+            for (const AutomationRegion& region : regions) {
+                for (auto it = curve.lower_bound(region.startTick()); it != curve.end() && it->first <= region.lastTick(); ++it) {
+                    if (region.xAtTick(it->first)) {
+                        return firstPointKeyAt(key, curve, it->first);
+                    }
+                }
+            }
+        }
+    }
+
+    return std::nullopt;
+}
+
+std::optional<AutomationPointKey> Navigation::nextAutomationPoint(const Score* score, const AutomationCurveKeyList& staffCurveKeys,
+                                                                  const AutomationPointKey& from)
+{
+    const AutomationDataConstPtr data = score ? score->automationData() : nullptr;
+    const staff_idx_t staffIdx = staffIdxOfCurve(staffCurveKeys, from.curveKey);
+    if (!data || staffIdx == muse::nidx) {
+        return std::nullopt;
+    }
+
+    const AutomationCurve& curve = data->curve(from.curveKey);
+
+    if (from.inValue && curve.contains(from.tick) && !isBothPoint(curve, from.tick)
+        && shownAutomationPointRegion(score, staffIdx, from.tick)) {
+        return AutomationPointKey { from.curveKey, from.tick, false };
+    }
+
+    for (auto it = curve.upper_bound(from.tick); it != curve.end(); ++it) {
+        if (shownAutomationPointRegion(score, staffIdx, it->first)) {
+            return firstPointKeyAt(from.curveKey, curve, it->first);
+        }
+    }
+
+    return std::nullopt;
+}
+
+std::optional<AutomationPointKey> Navigation::prevAutomationPoint(const Score* score, const AutomationCurveKeyList& staffCurveKeys,
+                                                                  const AutomationPointKey& from)
+{
+    const AutomationDataConstPtr data = score ? score->automationData() : nullptr;
+    const staff_idx_t staffIdx = staffIdxOfCurve(staffCurveKeys, from.curveKey);
+    if (!data || staffIdx == muse::nidx) {
+        return std::nullopt;
+    }
+
+    const AutomationCurve& curve = data->curve(from.curveKey);
+
+    if (!from.inValue && curve.contains(from.tick) && !isBothPoint(curve, from.tick)
+        && shownAutomationPointRegion(score, staffIdx, from.tick)) {
+        return AutomationPointKey { from.curveKey, from.tick, true };
+    }
+
+    auto it = curve.lower_bound(from.tick);
+    while (it != curve.begin()) {
+        --it;
+        if (shownAutomationPointRegion(score, staffIdx, it->first)) {
+            return AutomationPointKey { from.curveKey, it->first, false };
+        }
+    }
+
+    return std::nullopt;
+}
+
+std::optional<AutomationPointKey> Navigation::automationPointAbove(const Score* score,
+                                                                   const AutomationCurveKeyList& staffCurveKeys,
+                                                                   const std::vector<AutomationPointKey>& selection, bool toTop)
+{
+    return automationPointInColumn(score, staffCurveKeys, selection, /*up*/ true, toTop);
+}
+
+std::optional<AutomationPointKey> Navigation::automationPointBelow(const Score* score,
+                                                                   const AutomationCurveKeyList& staffCurveKeys,
+                                                                   const std::vector<AutomationPointKey>& selection, bool toBottom)
+{
+    return automationPointInColumn(score, staffCurveKeys, selection, /*up*/ false, toBottom);
 }
 }

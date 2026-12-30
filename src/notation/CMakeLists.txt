@@ -180,6 +180,8 @@ target_sources(notation PRIVATE
     internal/notationcommandsstate.cpp
     internal/notationcommandsstate.h
 
+    utilities/notationautomationdisplaymapping.cpp
+    utilities/notationautomationdisplaymapping.h
     utilities/offsetutilities.h
     utilities/scorerangeutilities.cpp
     utilities/scorerangeutilities.h

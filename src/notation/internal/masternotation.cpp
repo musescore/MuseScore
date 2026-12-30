@@ -89,7 +89,7 @@ MasterNotation::MasterNotation(project::INotationProject* project, const muse::m
     m_notationPlayback = std::make_shared<NotationPlaybackStub>();
 #endif
 
-    m_notationAutomation = std::make_shared<NotationAutomation>(undoStack());
+    m_notationAutomation = std::make_shared<NotationAutomation>(project, undoStack(), iocCtx);
 
     async::NotifyList<const Part*> partList = m_parts->partList();
 

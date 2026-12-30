@@ -23,6 +23,7 @@
 #pragma once
 
 #include "../types/types.h"
+#include "../automation/automationtypes.h"
 
 namespace mu::engraving {
 class ChordRest;
@@ -60,5 +61,15 @@ public:
     static ChordRest* upStaff(ChordRest* cr);
     static ChordRest* downStaff(Score* score, ChordRest* cr);
     static ChordRest* topStaff(Score* score, ChordRest* cr = nullptr);
+
+    static std::optional<AutomationPointKey> firstAutomationPoint(const Score* score, const AutomationCurveKeyList& staffCurveKeys);
+    static std::optional<AutomationPointKey> nextAutomationPoint(const Score* score, const AutomationCurveKeyList& staffCurveKeys,
+                                                                 const AutomationPointKey& from);
+    static std::optional<AutomationPointKey> prevAutomationPoint(const Score* score, const AutomationCurveKeyList& staffCurveKeys,
+                                                                 const AutomationPointKey& from);
+    static std::optional<AutomationPointKey> automationPointAbove(const Score* score, const AutomationCurveKeyList& staffCurveKeys,
+                                                                  const std::vector<AutomationPointKey>& selection, bool toTop = false);
+    static std::optional<AutomationPointKey> automationPointBelow(const Score* score, const AutomationCurveKeyList& staffCurveKeys,
+                                                                  const std::vector<AutomationPointKey>& selection, bool toBottom = false);
 };
 }

@@ -28,10 +28,10 @@
 #include "draw/types/geometry.h"
 #include "global/containers.h"
 
+#include "engraving/automation/automationregion.h"
 #include "engraving/types/types.h"
 
 namespace mu::engraving {
-class Measure;
 class System;
 }
 
@@ -76,15 +76,12 @@ struct PointData {
 struct PolylineData {
     muse::uicomponents::PolylinePlot* polyline = nullptr;
     std::vector<PointData> pointsData;
-    //! NOTE: Horizontal boxes can break up the staves of a system, so a polyline covers a "region" - a run
-    //! of measures bounded by horizontal boxes and/or the system itself...
-    const mu::engraving::Measure* startMeasure = nullptr;
-    const mu::engraving::Measure* endMeasure = nullptr;
+    mu::engraving::AutomationRegion region;
 
     PolylineData() = default;
     PolylineData(muse::uicomponents::PolylinePlot* polyline, const std::vector<PointData>& pointsData,
-                 const mu::engraving::Measure* startMeasure, const mu::engraving::Measure* endMeasure)
-        : polyline(polyline), pointsData(pointsData), startMeasure(startMeasure), endMeasure(endMeasure) {}
+                 const mu::engraving::AutomationRegion& region)
+        : polyline(polyline), pointsData(pointsData), region(region) {}
 };
 
 using PolylineMap = std::map<PolylineKey, PolylineData>;

@@ -30,7 +30,8 @@
 #include "engraving/dom/sig.h"
 #include "engraving/dom/staff.h"
 
-#include "notationautomationdisplaymapping.h"
+#include "notation/utilities/notationautomationdisplaymapping.h"
+
 #include "notationautomationutils.h"
 
 using namespace muse;

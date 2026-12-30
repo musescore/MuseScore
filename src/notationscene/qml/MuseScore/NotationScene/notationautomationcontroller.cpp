@@ -23,9 +23,6 @@
 #include "notationautomationcontroller.h"
 
 #include "automation/notationautomationaccessibility.h"
-#include "automation/notationautomationdisplaymapping.h"
-#include "automation/notationautomationnavigation.h"
-#include "automation/notationautomationutils.h"
 
 #include <algorithm>
 #include <cmath>
@@ -37,6 +34,7 @@
 
 #include "engraving/iengravingconfiguration.h" // IWYU pragma: keep
 #include "engraving/automation/automationdata.h"
+#include "engraving/automation/automationregion.h"
 #include "engraving/dom/masterscore.h"
 #include "engraving/dom/measure.h"
 #include "engraving/dom/part.h"
@@ -51,6 +49,7 @@
 #include "notation/inotationautomation.h"
 #include "notation/inotationinteraction.h" // IWYU pragma: keep
 #include "notation/inotationelements.h" // IWYU pragma: keep
+#include "notation/utilities/notationautomationdisplaymapping.h"
 
 #include "project/inotationproject.h" // IWYU pragma: keep
 #include "project/iprojectaudiosettings.h"
@@ -68,7 +67,6 @@ using namespace mu::engraving;
 using namespace muse::uicomponents;
 
 using SetPoint = mu::engraving::AutomationPointEdit::SetPoint;
-using MovePoint = mu::engraving::AutomationPointEdit::MovePoint;
 using ErasePoint = mu::engraving::AutomationPointEdit::ErasePoint;
 
 constexpr static qreal POLYLINE_LINE_WIDTH = 1.5;
@@ -85,10 +83,6 @@ constexpr static int POLYLINE_EDITED_AREA_ALPHA = 102;
 
 // Space between top of staff and automation widget
 constexpr static qreal AUTOMATION_WIDGET_STAFF_DISTANCE = 12;
-
-constexpr static int NUDGE_MORE_UNITS = 10;
-constexpr static double NUDGE_POSITION_SPATIUMS = 0.1;
-constexpr static double NUDGE_POSITION_MORE_SPATIUMS = 1.0;
 
 static bool polylinePointIndexIsValid(const PolylinePlot* polyline, int pointIdx)
 {
@@ -109,26 +103,22 @@ static QVector<QPointF> toQPointFs(const std::vector<PointData>& pointsData)
     return points;
 }
 
-static AutomationCurveKey curveKeyFor(AutomationLane lane, const Staff* staff)
+//! NOTE: A "both" point is shown as a single BOTH point, which matches either its in or out value
+static int pointIndexOf(const std::vector<PointData>& pointsData, const mu::engraving::AutomationPointKey& ref)
 {
-    const AutomationType type = automationTypeOf(lane);
+    for (int i = 0; i < static_cast<int>(pointsData.size()); ++i) {
+        const PointData& pointData = pointsData.at(i);
+        if (pointData.tick != ref.tick || pointData.isPending) {
+            continue;
+        }
 
-    switch (lane) {
-    case AutomationLane::Dynamics:
-        return AutomationCurveKey::staff(type, staff->id());
-    case AutomationLane::Tempo:
-    case AutomationLane::MasterVolume:
-    case AutomationLane::MasterPan:
-        return AutomationCurveKey::global(type);
-    case AutomationLane::Volume:
-    case AutomationLane::Pan: {
-        const Part* part = staff->part();
-        const InstrumentTrackId trackId { part->id(), part->instrumentId() };
-        return AutomationCurveKey::instrument(type, trackId);
-    }
+        const bool inValue = pointData.pointType == PointData::PointType::IN;
+        if (pointData.pointType == PointData::PointType::BOTH || inValue == ref.inValue) {
+            return i;
+        }
     }
 
-    return AutomationCurveKey();
+    return -1;
 }
 
 static int tickOfPointBefore(const AutomationCurve& curve, int tick)
@@ -174,17 +164,6 @@ static double curveValueBetween(const AutomationCurve& curve, int tickBefore, in
     return static_cast<double>(muse::mpe::evaluateAt(pointAfter.value, pointBefore.value.outValue, ratio));
 }
 
-static staff_idx_t firstVisibleStaffIdx(const Score* score)
-{
-    for (staff_idx_t i = 0; i < score->nstaves(); ++i) {
-        if (score->staff(i)->show()) {
-            return i;
-        }
-    }
-
-    return muse::nidx;
-}
-
 //! NOTE: Editing automation points records the score itself as the changed object, but only automation data changes (and that
 //! is applied through the automation data's own changes). Instrument and score scoped curves have no staff, so such an edit
 //! never has a valid boundary...
@@ -222,21 +201,6 @@ static bool isStructuralChange(const mu::engraving::ScoreChanges& changes)
     return false;
 }
 
-static std::optional<std::pair<qreal, qreal> > pointXRange(const PolylineKey& key, const PolylineData& data)
-{
-    const muse::RectF regionRect = NotationAutomationUtils::regionCanvasRect(key.system, key.staffIdx, data.startMeasure,
-                                                                             data.endMeasure);
-    const Segment* firstSeg = data.startMeasure->first(SegmentType::Duration);
-    const Segment* lastSeg = data.endMeasure->last(SegmentType::Duration);
-    IF_ASSERT_FAILED(regionRect.isValid() && firstSeg && lastSeg) {
-        return std::nullopt;
-    }
-
-    const qreal minX = (firstSeg->canvasX() - regionRect.x()) / regionRect.width();
-    const qreal maxX = (lastSeg->canvasX() + lastSeg->width() - regionRect.x()) / regionRect.width();
-    return std::make_pair(minX, maxX);
-}
-
 NotationAutomationController::NotationAutomationController(QQuickItem* linesParent, const muse::modularity::ContextPtr& iocCtx)
     : muse::Contextable(iocCtx), m_linesParent(linesParent)
 {
@@ -252,7 +216,6 @@ void NotationAutomationController::init()
 
     automation()->automationModeEnabledChanged().onNotify(this, [this]() {
         if (!automation()->isAutomationModeEnabled()) {
-            clearSelectedPoints();
             hideValueTooltip();
             releaseAccessibleFocus(/*restoreScoreFocus*/ true);
         }
@@ -277,6 +240,11 @@ void NotationAutomationController::init()
             automation()->setAutomationModeEnabled(false);
         }
         m_currentlyEditedPolyline = nullptr;
+    }, Asyncable::Mode::SetReplace /* FIXME */);
+
+    automation()->selectedPointsChanged().onNotify(this, [this]() {
+        hideValueTooltip();
+        applySelectedPoints();
     }, Asyncable::Mode::SetReplace /* FIXME */);
 
     notationConfiguration()->currentAutomationLaneChanged().onNotify(this, [this]() {
@@ -307,36 +275,6 @@ void NotationAutomationController::init()
     }, Asyncable::Mode::SetReplace /* FIXME */);
 }
 
-void NotationAutomationController::setActionFuncs(const INotationAutomationPtr& notationAutomation)
-{
-    IF_ASSERT_FAILED(notationAutomation) {
-        return;
-    }
-
-    notationAutomation->setNavigateFunc([this](MoveDirection direction, bool toTopBottom) {
-        navigate(direction, toTopBottom);
-    });
-
-    notationAutomation->setNudgeFunc([this](MoveDirection direction, bool more) {
-        nudge(direction, more);
-    });
-
-    notationAutomation->setDeleteSelectedFunc([this](MoveDirection selectDirection) {
-        deleteSelectedPoints(selectDirection);
-    });
-}
-
-void NotationAutomationController::resetActionFuncs(const INotationAutomationPtr& notationAutomation)
-{
-    if (!notationAutomation) {
-        return;
-    }
-
-    notationAutomation->setNavigateFunc(nullptr);
-    notationAutomation->setNudgeFunc(nullptr);
-    notationAutomation->setDeleteSelectedFunc(nullptr);
-}
-
 void NotationAutomationController::buildAndAddPolylinesForSystem(const System* system)
 {
     IF_ASSERT_FAILED(system && m_linesParent && score()) {
@@ -360,64 +298,33 @@ void NotationAutomationController::buildAndAddPolylinesForStaff(const System* sy
     IF_ASSERT_FAILED(staff) {
         return;
     }
-    if (!staff->isPrimaryStaff()) {
+
+    if (!currentCurveKey(staff).isValid()) {
         return;
     }
 
-    const AutomationCurveKey curveKey = currentCurveKey(staff);
-    if (curveKey.isGlobal() && staffIdx != firstVisibleStaffIdx(score())) {
-        // Score-scoped automation is only drawn on the score's first staff
-        return;
-    }
-
-    if (curveKey.trackId().has_value() && !staff->isTop()) {
-        // Instrument-scoped automation is only drawn on the instrument's first staff
-        return;
-    }
-
-    const Measure* startMeasure = nullptr;
-    const Measure* endMeasure = nullptr;
-    for (const MeasureBase* mb : system->measures()) {
-        if (mb->isMeasure()) {
-            if (!startMeasure) {
-                startMeasure = toMeasure(mb);
-            }
-            endMeasure = toMeasure(mb);
-        } else if (mb->isHBox() && startMeasure) {
-            // Horizontal boxes end the current region - anything after them belongs to the next one...
-            buildAndAddPolylineForStaffRegion(system, staff, startMeasure, endMeasure);
-            startMeasure = nullptr;
-            endMeasure = nullptr;
-        }
-    }
-
-    if (startMeasure) {
-        buildAndAddPolylineForStaffRegion(system, staff, startMeasure, endMeasure);
+    for (const AutomationRegion& region : AutomationRegion::regions(system)) {
+        buildAndAddPolylineForStaffRegion(staff, region);
     }
 }
 
-void NotationAutomationController::buildAndAddPolylineForStaffRegion(const System* system, const Staff* staff,
-                                                                     const Measure* startMeasure, const Measure* endMeasure)
+void NotationAutomationController::buildAndAddPolylineForStaffRegion(const Staff* staff, const AutomationRegion& region)
 {
-    IF_ASSERT_FAILED(score() && system && staff && startMeasure && endMeasure && m_linesParent) {
+    IF_ASSERT_FAILED(score() && staff && region.isValid() && m_linesParent) {
         return;
     }
 
     const staff_idx_t staffIdx = staff->idx();
-    const muse::RectF regionRect = NotationAutomationUtils::regionCanvasRect(system, staffIdx, startMeasure, endMeasure);
-    IF_ASSERT_FAILED(regionRect.isValid()) {
+    IF_ASSERT_FAILED(region.canvasRect(staffIdx).isValid()) {
         return;
     }
 
-    const int startTick = startMeasure->tick().ticks();
-    const int endTick = NotationAutomationUtils::regionLastTick(endMeasure);
-
     PolylinePlot* polyline = new PolylinePlot(m_linesParent);
 
-    const std::vector<PointData> pointsData = pointsDataInStaffRegion(staff, regionRect, startTick, endTick);
+    const std::vector<PointData> pointsData = pointsDataInStaffRegion(staff, region);
 
-    const PolylineKey key(system, staffIdx, startTick);
-    const bool inserted = m_polylinesDataMap.emplace(key, PolylineData(polyline, pointsData, startMeasure, endMeasure)).second;
+    const PolylineKey key(region.system, staffIdx, region.startTick());
+    const bool inserted = m_polylinesDataMap.emplace(key, PolylineData(polyline, pointsData, region)).second;
     IF_ASSERT_FAILED(inserted) {
         delete polyline;
         return;
@@ -451,7 +358,7 @@ void NotationAutomationController::buildAndAddPolylineForStaffRegion(const Syste
 
         // Points can't be dragged past the region's first/last segments (TODO: we shouldn't need to enforce it like this,
         // the polyline should start end at the first/last segments)...
-        const std::optional<std::pair<qreal, qreal> > xRange = pointXRange(key, data);
+        const std::optional<std::pair<double, double> > xRange = data.region.pointXRange();
         IF_ASSERT_FAILED(xRange) {
             return;
         }
@@ -479,16 +386,24 @@ void NotationAutomationController::buildAndAddPolylineForStaffRegion(const Syste
 
             if (oldPointData.isPending) {
                 // Not in the model yet - add it where it was dropped
-                requestAddPoint(key, clampedX, y, /*useCurveValue*/ false);
+                const std::optional<mu::engraving::AutomationPointKey> added = requestAddPoint(key, clampedX, y, /*useCurveValue*/ false);
                 rebuildPolylinePoints(key);
+                if (added) {
+                    selectPoints({ *added });
+                }
                 return;
             }
 
-            if (!requestEditPoint(oldPointData, key, clampedX, y)) {
+            const std::optional<mu::engraving::AutomationPointKey> edited = requestEditPoint(oldPointData, key, clampedX, y);
+            if (!edited) {
                 // Edit was rejected - snap the point back to where it actually is instead of
                 // leaving the live-drag preview stuck at the rejected position
                 setPreviewPoint(oldPointData.pointF.toQPointF());
+                return;
             }
+
+            rebuildPolylinePoints(key);
+            selectPoints({ *edited });
             return;
         }
 
@@ -503,8 +418,11 @@ void NotationAutomationController::buildAndAddPolylineForStaffRegion(const Syste
         if (completed) {
             m_editedPointDataChannel.send(QPointF(), QString());
             m_currentlyEditedPolyline = nullptr;
-            requestAddPoint(key, x, y, /*useCurveValue*/ true);
+            const std::optional<mu::engraving::AutomationPointKey> added = requestAddPoint(key, x, y, /*useCurveValue*/ true);
             rebuildPolylinePoints(key);
+            if (added) {
+                selectPoints({ *added });
+            }
             return;
         }
 
@@ -513,8 +431,8 @@ void NotationAutomationController::buildAndAddPolylineForStaffRegion(const Syste
             return;
         }
 
-        const int tick = NotationAutomationUtils::tickFromXInPolyline(key, data, x);
-        if (tick == -1) {
+        const std::optional<int> tick = data.region.tickAtX(x);
+        if (!tick) {
             return;
         }
 
@@ -523,10 +441,10 @@ void NotationAutomationController::buildAndAddPolylineForStaffRegion(const Syste
         std::vector<PointData> pointsData = data.pointsData;
 
         int insertIdx = 0;
-        while (insertIdx < static_cast<int>(pointsData.size()) && pointsData.at(insertIdx).tick < tick) {
+        while (insertIdx < static_cast<int>(pointsData.size()) && pointsData.at(insertIdx).tick < *tick) {
             ++insertIdx;
         }
-        pointsData.insert(pointsData.begin() + insertIdx, PointData(-1, tick, { x, y }, PointData::PointType::BOTH, /*isPending*/ true));
+        pointsData.insert(pointsData.begin() + insertIdx, PointData(-1, *tick, { x, y }, PointData::PointType::BOTH, /*isPending*/ true));
         setPolylinePointsData(key, pointsData);
 
         QVector<QPointF> points = polyline->points();
@@ -552,21 +470,18 @@ void NotationAutomationController::buildAndAddPolylineForStaffRegion(const Syste
         requestRemovePoint(pointsData.at(pointIdx), key);
     });
 
-    QObject::connect(polyline, &muse::uicomponents::PolylinePlot::selectedPointsChanged, [this, polyline]() {
-        hideValueTooltip();
-
-        // Only one polyline holds the selection at a time (e.g. clicking a point deselects the points of the others)
-        if (polyline->hasSelectedPoints()) {
-            clearSelectedPoints(polyline);
+    QObject::connect(polyline, &muse::uicomponents::PolylinePlot::selectedPointsChanged, [this, key]() {
+        if (!m_applyingSelection) {
+            onPolylineSelectionChanged(key);
         }
     });
 }
 
-std::vector<PointData> NotationAutomationController::pointsDataInStaffRegion(
-    const mu::engraving::Staff* staff, const muse::RectF& regionRect, int startTick, int endTick) const
+std::vector<PointData> NotationAutomationController::pointsDataInStaffRegion(const mu::engraving::Staff* staff,
+                                                                             const AutomationRegion& region) const
 {
     std::vector<PointData> points;
-    IF_ASSERT_FAILED(staff && score() && automationData() && regionRect.isValid()) {
+    IF_ASSERT_FAILED(staff && automationData() && region.isValid()) {
         return points;
     }
 
@@ -579,25 +494,15 @@ std::vector<PointData> NotationAutomationController::pointsDataInStaffRegion(
     // Start at the first point >= startTick rather than curve.begin() - resolvedInValue() only ever
     // looks backward via std::prev(it), which works on any valid iterator, not just one reached by
     // walking from the beginning
-    for (auto it = curve.lower_bound(startTick); it != curve.end() && it->first <= endTick; ++it) {
+    for (auto it = curve.lower_bound(region.startTick()); it != curve.end() && it->first <= region.lastTick(); ++it) {
         const int tick = it->first;
         const bool isMuseSampler = isMuseSamplerDynamics(staff, tick);
 
-        const Fraction frac = Fraction::fromTicks(tick);
-        const Segment* seg = score()->tick2leftSegmentMM(frac);
-        if (!seg) { //! FIXME: fix automation curve on measure repeats
+        const std::optional<double> x = region.xAtTick(tick);
+        if (!x) { //! FIXME: fix automation curve on measure repeats
             continue;
         }
-
-        // The point's tick may not exactly match that of a segment. For this reason we can only calculate the x position
-        // of our points based on a "tickRatio". This ratio is based on the "tick difference" between the point tick and
-        // the segment's tick, and the duration of the segment (in ticks)...
-        const int tickDiff = tick - seg->tick().ticks();
-        const double tickRatio = static_cast<double>(tickDiff) / seg->ticks().ticks();
-        const double pointXInSeg = tickRatio * seg->width(); // The point's x relative to the segment
-
-        const double segXInRegion = seg->canvasX() - regionRect.x(); // The segment's x relative to the region
-        const double pointXInRegion = (segXInRegion + pointXInSeg) / regionRect.width();
+        const double pointXInRegion = *x;
 
         // Point in/out values are rescaled to the display range - higher value == lower Y...
         const mu::engraving::AutomationPoint& autoPoint = it->second;
@@ -709,8 +614,8 @@ void NotationAutomationController::applyPolylineColorsUnderLine(PolylinePlot* po
 
     //! NOTE: The first and last segments run to/from the points just outside the region (if any), which can be in other polylines...
     const AutomationCurve& curve = automationData()->curve(currentCurveKey(staff));
-    const int tickBeforeRegion = tickOfPointBefore(curve, data.startMeasure->tick().ticks());
-    const int tickAfterRegion = tickOfPointAfter(curve, NotationAutomationUtils::regionLastTick(data.endMeasure));
+    const int tickBeforeRegion = tickOfPointBefore(curve, data.region.startTick());
+    const int tickAfterRegion = tickOfPointAfter(curve, data.region.lastTick());
 
     QVector<QColor> colorsUnderLine;
     colorsUnderLine.reserve(pointsData.size() + 1); // +1 for the "trailing color" (see below)
@@ -748,9 +653,9 @@ void NotationAutomationController::applyPolylineEdgeValues(PolylinePlot* polylin
 
     //! NOTE: The curve carries on beyond the region, so the line at the region's edges is taken from the points either side
     //! of them (which may belong to other polylines) rather than from the points inside the region...
-    const int startTick = data.startMeasure->tick().ticks();
-    const int lastTick = NotationAutomationUtils::regionLastTick(data.endMeasure);
-    const int endTick = data.endMeasure->endTick().ticks();
+    const int startTick = data.region.startTick();
+    const int lastTick = data.region.lastTick();
+    const int endTick = data.region.endMeasure->endTick().ticks();
 
     if (curve.empty()) {
         polyline->setLeftEdgeValue(polyline->defaultValue());
@@ -812,8 +717,7 @@ void NotationAutomationController::updatePolylinesGeometry()
             continue;
         }
 
-        const muse::RectF regionRect = NotationAutomationUtils::regionCanvasRect(key.system, key.staffIdx, data.startMeasure,
-                                                                                 data.endMeasure);
+        const muse::RectF regionRect = data.region.canvasRect(key.staffIdx);
         const bool shown = visible && regionRect.isValid();
         polyline->setVisible(shown);
         if (!shown) {
@@ -987,8 +891,8 @@ void NotationAutomationController::processPendingChanges()
             continue;
         }
 
-        const int regionStartTick = data.startMeasure->tick().ticks();
-        const int regionEndTick = data.endMeasure->endTick().ticks();
+        const int regionStartTick = data.region.startTick();
+        const int regionEndTick = data.region.endMeasure->endTick().ticks();
         if (scoreState.boundary) {
             const TickStaffRange& range = *scoreState.boundary;
             if (staff->idx() < range.staffIdxFrom || staff->idx() > range.staffIdxTo) {
@@ -1024,16 +928,22 @@ void NotationAutomationController::rebuildAllPolylines()
 {
     // TODO: More efficient if we don't clear/recreate the polylines every time...
     deleteAllPolylines();
+    m_staffCurveKeys.clear();
 
     if (!score()) {
         // Happens on close...
         return;
     }
 
+    if (const INotationAutomationPtr notationAutomation = automation()) {
+        m_staffCurveKeys = notationAutomation->staffCurveKeys(score());
+    }
+
     for (const System* system : score()->systems()) {
         buildAndAddPolylinesForSystem(system);
     }
 
+    applySelectedPoints();
     updatePolylinesGeometry();
 }
 
@@ -1046,22 +956,24 @@ void NotationAutomationController::rebuildPolylinePoints(const PolylineKey& key)
     }
 
     const Staff* staff = score() ? score()->staff(key.staffIdx) : nullptr;
-    const muse::RectF regionRect = staff ? NotationAutomationUtils::regionCanvasRect(key.system, key.staffIdx, data.startMeasure,
-                                                                                     data.endMeasure) : muse::RectF();
-    IF_ASSERT_FAILED(staff && regionRect.isValid()) {
+    IF_ASSERT_FAILED(staff && data.region.canvasRect(key.staffIdx).isValid()) {
         return;
     }
 
     //! NOTE: A polyline only holds the points inside its own region. Whatever lies outside it (which can still affect
     //! the polyline) is covered by the edge values...
-    const std::vector<PointData> pointsData = pointsDataInStaffRegion(staff, regionRect, data.startMeasure->tick().ticks(),
-                                                                      NotationAutomationUtils::regionLastTick(data.endMeasure));
+    const std::vector<PointData> pointsData = pointsDataInStaffRegion(staff, data.region);
     setPolylinePointsData(key, pointsData);
 
     polyline->setPoints(toQPointFs(pointsData));
 
     applyPolylineEdgeValues(polyline, key);
     applyPolylineColorsUnderLine(polyline, key);
+
+    if (const INotationAutomationPtr notationAutomation = automation()) {
+        applySelectedPoints(notationAutomation->selectedPoints(), key, polylineData(key));
+    }
+
     polyline->update();
 }
 
@@ -1122,139 +1034,71 @@ void NotationAutomationController::applyAutomationChanges(const mu::engraving::A
     updatePolylinesGeometry();
 }
 
-static mu::engraving::AutomationPoint pointWithValue(const mu::engraving::AutomationPoint& existingPoint, PointData::PointType pointType,
-                                                     mu::engraving::real_t newValue)
-{
-    mu::engraving::AutomationPoint editedPoint = existingPoint;
-    const mu::engraving::AutomationPoint::Ease preservedEase
-        = mu::engraving::ease(editedPoint).value_or(mu::engraving::AutomationPoint::Ease::none());
-    if (pointType == PointData::PointType::IN) {
-        // The user explicitly chose this arrival value; it no longer follows whatever precedes it
-        editedPoint.value.inValue = mu::engraving::AutomationPoint::ExplicitArrival { newValue, preservedEase };
-    } else if (pointType == PointData::PointType::BOTH) {
-        editedPoint.value.outValue = newValue;
-        editedPoint.value.inValue = mu::engraving::AutomationPoint::ExplicitArrival { editedPoint.value.outValue, preservedEase };
-    } else {
-        editedPoint.value.outValue = newValue;
-    }
-    editedPoint.generated = false;
-
-    return editedPoint;
-}
-
-//! NOTE: Moving an IN/OUT point to another tick leaves a flat BOTH point behind at the old tick, and puts the moved value
-//! in a new BOTH point at the new tick
-static mu::engraving::AutomationPointEdits splitPointEdits(const mu::engraving::AutomationPoint& existingPoint,
-                                                           mu::engraving::real_t existingInValue, PointData::PointType pointType,
-                                                           int oldTick, int newTick, mu::engraving::real_t newValue)
-{
-    // oldTick becomes a flat BOTH point, so its inValue is frozen to outValue at edit time (it no
-    // longer live-tracks outValue if it's edited again later)
-    const mu::engraving::AutomationPoint::Ease originalEase
-        = mu::engraving::ease(existingPoint).value_or(mu::engraving::AutomationPoint::Ease::none());
-
-    mu::engraving::AutomationPoint updatedOldPoint = existingPoint;
-    if (pointType == PointData::PointType::OUT) {
-        updatedOldPoint.value.outValue = existingInValue;
-    }
-    updatedOldPoint.value.inValue = mu::engraving::AutomationPoint::ExplicitArrival { updatedOldPoint.value.outValue, originalEase };
-    updatedOldPoint.generated = false;
-
-    mu::engraving::AutomationPoint newPoint;
-    newPoint.value.outValue = newValue;
-    newPoint.value.inValue = mu::engraving::AutomationPoint::ExplicitArrival { newPoint.value.outValue, originalEase };
-    newPoint.itemId = existingPoint.itemId;
-
-    return {
-        { oldTick, SetPoint { updatedOldPoint } },
-        { newTick, SetPoint { newPoint } }
-    };
-}
-
-bool NotationAutomationController::requestEditPoint(const PointData& oldPointData, const PolylineKey& key, qreal x, qreal y)
+std::optional<mu::engraving::AutomationPointKey> NotationAutomationController::requestEditPoint(const PointData& oldPointData,
+                                                                                                const PolylineKey& key, qreal x, qreal y)
 {
     // STEP 1 - Check that all of our parameters are valid...
     const PointData::PointType pointType = oldPointData.pointType;
     IF_ASSERT_FAILED(key.isValid() && pointType != PointData::PointType::UNKNOWN) {
-        return false;
+        return std::nullopt;
     }
     const Staff* staff = score() ? score()->staff(key.staffIdx) : nullptr;
     IF_ASSERT_FAILED(staff) {
-        return false;
+        return std::nullopt;
     }
 
     const PolylineData data = polylineData(key);
     IF_ASSERT_FAILED(data.polyline) {
-        return false;
+        return std::nullopt;
     }
 
     // STEP 2 - Determine the new tick value based on the x parameter...
-    const int resolvedTick = NotationAutomationUtils::tickFromXInPolyline(key, data, x);
-    const int newTick = resolvedTick != -1 ? resolvedTick : oldPointData.tick;
-    const bool tickChanged = newTick != oldPointData.tick;
+    const int newTick = data.region.tickAtX(x).value_or(oldPointData.tick);
 
     // STEP 3 - Fetch the point being edited...
-    const mu::engraving::AutomationCurveKey curveKey = currentCurveKey(staff);
+    const mu::engraving::AutomationPointKey ref = pointKey(key, oldPointData);
 
-    const mu::engraving::AutomationCurve& curve = automationData()->curve(curveKey);
-    const auto existingIt = curve.find(oldPointData.tick);
-    IF_ASSERT_FAILED(existingIt != curve.end()) {
-        return false;
-    }
-    const mu::engraving::AutomationPoint& existingPoint = existingIt->second;
-    const mu::engraving::real_t existingInValue = mu::engraving::resolveInValue(curve, existingIt);
+    const mu::engraving::AutomationCurve& curve = automationData()->curve(ref.curveKey);
 
     //! NOTE: Point in/out values are rescaled to the display range - higher value == lower Y...
-    const mu::engraving::real_t referenceValue = pointType == PointData::PointType::IN ? existingInValue : existingPoint.value.outValue;
+    const std::optional<mu::engraving::real_t> referenceValue = mu::engraving::pointInOutValue(curve, oldPointData.tick, ref.inValue);
+    IF_ASSERT_FAILED(referenceValue) {
+        return std::nullopt;
+    }
     const bool isMuseSampler = isMuseSamplerDynamics(staff, newTick);
     const mu::engraving::real_t newValue = NotationAutomationDisplayMapping::fromDisplay(currentAutomationType(), isMuseSampler, 1.0 - y,
-                                                                                         referenceValue);
+                                                                                         *referenceValue);
 
     // STEP 4 - Update the point's value, and move it to the new tick if necessary...
+    mu::engraving::AutomationPointEdits edits = mu::engraving::pointEdits(curve, ref, newTick, newValue);
+    editAutomationPoints(ref.curveKey, edits);
 
-    //! NOTE: Moving a BOTH point is the simplest case - we can update its value then simply change the tick.
-    //! Moving IN/OUT points is slightly more complex. In this case we need to set the in/out values to be
-    //! equal at oldTick (effectively converting the original point to a BOTH point) and create a new point
-    //! at newTick...
-
-    if (!tickChanged || pointType == PointData::PointType::BOTH) {
-        mu::engraving::AutomationPointEdits edits {
-            { newTick, MovePoint { pointWithValue(existingPoint, pointType, newValue), oldPointData.tick } }
-        };
-
-        editAutomationPoints(curveKey, edits);
-
-        return true;
-    }
-
-    mu::engraving::AutomationPointEdits edits = splitPointEdits(existingPoint, existingInValue, pointType, oldPointData.tick, newTick,
-                                                                newValue);
-
-    editAutomationPoints(curveKey, edits);
-
-    return true;
+    //! NOTE: A point that has been moved to another tick is a "both" point
+    const bool inValue = newTick == ref.tick && ref.inValue;
+    return mu::engraving::AutomationPointKey { ref.curveKey, newTick, inValue };
 }
 
-bool NotationAutomationController::requestAddPoint(const PolylineKey& key, qreal x, qreal y, bool useCurveValue)
+std::optional<mu::engraving::AutomationPointKey> NotationAutomationController::requestAddPoint(const PolylineKey& key, qreal x, qreal y,
+                                                                                               bool useCurveValue)
 {
     IF_ASSERT_FAILED(key.isValid()) {
-        return false;
+        return std::nullopt;
     }
 
     const Staff* staff = score() ? score()->staff(key.staffIdx) : nullptr;
     IF_ASSERT_FAILED(staff) {
-        return false;
+        return std::nullopt;
     }
 
     const PolylineData data = polylineData(key);
     IF_ASSERT_FAILED(data.polyline) {
-        return false;
+        return std::nullopt;
     }
 
-    //! NOTE: No need to clamp x here - tickFromXInPolyline can't resolve to a tick outside the region...
-    const int newTick = NotationAutomationUtils::tickFromXInPolyline(key, data, x);
-    if (newTick == -1) {
-        return false;
+    //! NOTE: No need to clamp x here - tickAtX can't resolve to a tick outside the region...
+    const std::optional<int> newTick = data.region.tickAtX(x);
+    if (!newTick) {
+        return std::nullopt;
     }
 
     const mu::engraving::AutomationCurveKey curveKey = currentCurveKey(staff);
@@ -1262,9 +1106,9 @@ bool NotationAutomationController::requestAddPoint(const PolylineKey& key, qreal
 
     //! A click lands on the drawn line, which may be clamped, so keep the curve's own value. A dragged point
     //! is placed wherever the user dropped it, so its y is used instead...
-    const std::optional<muse::real_t> curveValue = useCurveValue ? mu::engraving::evaluateCurveAt(curve, newTick) : std::nullopt;
+    const std::optional<muse::real_t> curveValue = useCurveValue ? mu::engraving::evaluateCurveAt(curve, *newTick) : std::nullopt;
 
-    const bool isMuseSampler = isMuseSamplerDynamics(staff, newTick);
+    const bool isMuseSampler = isMuseSamplerDynamics(staff, *newTick);
 
     mu::engraving::AutomationPoint newPoint;
     newPoint.value.outValue = curveValue ? *curveValue
@@ -1274,12 +1118,12 @@ bool NotationAutomationController::requestAddPoint(const PolylineKey& key, qreal
     newPoint.generated = false;
 
     mu::engraving::AutomationPointEdits edits {
-        { newTick, SetPoint { newPoint } }
+        { *newTick, SetPoint { newPoint } }
     };
 
     editAutomationPoints(curveKey, edits);
 
-    return true;
+    return mu::engraving::AutomationPointKey { curveKey, *newTick, false };
 }
 
 bool NotationAutomationController::requestRemovePoint(const PointData& pointData, const PolylineKey& key)
@@ -1444,449 +1288,256 @@ bool NotationAutomationController::selectPointAtPosition(const QPointF& viewPos)
             continue;
         }
 
-        selectPoint({ key, pointIdx });
+        selectPoints({ pointKey(key, data.pointsData.at(pointIdx)) });
         return true;
     }
 
     return false;
 }
 
-void NotationAutomationController::navigate(MoveDirection direction, bool toTopBottom)
+void NotationAutomationController::onActionFinished(const AutomationActionResult& result)
 {
-    if (!m_linesParent || !m_linesParent->isVisible() || m_currentlyEditedPolyline) {
+    using Action = AutomationActionResult::Action;
+    using Status = AutomationActionResult::Status;
+
+    if (!m_linesParent || !m_linesParent->isVisible()) {
         return;
     }
 
-    const std::vector<NotationAutomationNavigation::Target> selection = selectedPoints();
-    const std::optional<NotationAutomationNavigation::Target> target = NotationAutomationNavigation::findTarget(m_polylinesDataMap,
-                                                                                                                selection, direction,
-                                                                                                                toTopBottom);
-    if (!target) {
-        announce(NotationAutomationAccessibility::noTargetDescription(direction, !selection.empty()));
+    //! NOTE: The polylines follow changes to the automation data asynchronously, so they're brought up to date first
+    processPendingChanges();
+
+    switch (result.status) {
+    case Status::Done:
+        break;
+    case Status::NoTarget:
+        announce(NotationAutomationAccessibility::noTargetDescription(result.direction, !result.previousSelection.empty()));
         return;
-    }
-
-    const staff_idx_t staffIdx = target->key.staffIdx;
-    const bool staffChanged = std::none_of(selection.begin(), selection.end(), [staffIdx](const NotationAutomationNavigation::Target& s) {
-        return s.key.staffIdx == staffIdx;
-    });
-
-    hideValueTooltip();
-    selectPoint(target.value());
-    showPoint(target.value());
-    announcePoint(target.value(), staffChanged);
-}
-
-void NotationAutomationController::nudge(MoveDirection direction, bool more)
-{
-    if (direction == MoveDirection::Up || direction == MoveDirection::Down) {
-        nudgeValue(direction, more);
-    } else {
-        nudgePosition(direction, more);
-    }
-}
-
-void NotationAutomationController::nudgeValue(MoveDirection direction, bool more)
-{
-    if (!m_linesParent || !m_linesParent->isVisible() || m_currentlyEditedPolyline) {
-        return;
-    }
-
-    const std::vector<NotationAutomationNavigation::Target> selection = selectedPoints();
-    if (selection.empty()) {
+    case Status::NoSelection:
         announce(NotationAutomationAccessibility::noSelectionDescription());
         return;
-    }
-
-    //! NOTE: Selecting points in one polyline deselects those in the others
-    const PolylineKey key = selection.front().key;
-    const Staff* staff = score() ? score()->staff(key.staffIdx) : nullptr;
-    const PolylineData data = polylineData(key);
-    IF_ASSERT_FAILED(staff && automationData() && data.polyline) {
+    case Status::NotAllowed:
+        announce(result.action == Action::Delete ? NotationAutomationAccessibility::cannotDeleteDescription()
+                 : NotationAutomationAccessibility::cannotMoveDescription());
         return;
     }
 
-    const AutomationType type = currentAutomationType();
-    const int units = (direction == MoveDirection::Up ? 1 : -1) * (more ? NUDGE_MORE_UNITS : 1);
-    const mu::engraving::AutomationCurveKey curveKey = currentCurveKey(staff);
-    const mu::engraving::AutomationCurve& curve = automationData()->curve(curveKey);
+    const std::vector<mu::engraving::AutomationPointKey> selection = automation() ? automation()->selectedPoints()
+                                                                     : std::vector<mu::engraving::AutomationPointKey>();
+    int pointIdx = -1;
+    const std::optional<PolylineKey> polylineKey = selection.empty() ? std::nullopt : findPolylinePoint(selection.front(), pointIdx);
 
-    std::map<int, mu::engraving::AutomationPoint> editedPoints;
-    std::optional<NotationAutomationAccessibility::PointInfo> announcedInfo;
-
-    for (const NotationAutomationNavigation::Target& target : selection) {
-        if (!(target.key == key)) {
-            continue;
+    switch (result.action) {
+    case Action::Navigate: {
+        if (!polylineKey) {
+            return;
         }
 
-        const PointData& pointData = data.pointsData.at(target.pointIdx);
-        const auto curveIt = curve.find(pointData.tick);
-        const std::optional<muse::real_t> value = pointValue(key, pointData);
-        if (curveIt == curve.end() || !value || pointData.pointType == PointData::PointType::UNKNOWN) {
-            continue;
-        }
+        const mu::engraving::AutomationCurveKey& curveKey = selection.front().curveKey;
+        const bool scopeChanged = std::none_of(result.previousSelection.begin(), result.previousSelection.end(),
+                                               [&curveKey](const mu::engraving::AutomationPointKey& ref) {
+                return ref.curveKey == curveKey;
+            });
 
-        const muse::real_t newValue
-            = NotationAutomationDisplayMapping::nudged(type, isMuseSamplerDynamics(staff, pointData.tick), *value, units);
+        showPoint(*polylineKey, pointIdx);
+        announcePoint(*polylineKey, pointIdx, scopeChanged);
+        break;
+    }
+    case Action::NudgeValue: {
+        int selectedPointIdx = -1;
+        if (const std::optional<PolylineKey> selectedPolylineKey = firstSelectedPolylinePoint(selectedPointIdx)) {
+            const PolylineData data = polylineData(*selectedPolylineKey);
+            const PointData& pointData = data.pointsData.at(selectedPointIdx);
 
-        if (!announcedInfo) {
             NotationAutomationAccessibility::PointInfo info;
             info.lane = notationConfiguration()->currentAutomationLane();
             info.pointType = pointData.pointType;
-            info.value = newValue;
-            announcedInfo = info;
+            info.value = pointValue(*selectedPolylineKey, pointData);
+            announce(NotationAutomationAccessibility::valueDescription(info));
         }
 
-        if (newValue == *value) {
-            continue;
-        }
-
-        //! NOTE: An IN and an OUT point can share a tick, in which case both changes go into one point
-        const auto editedIt = editedPoints.find(pointData.tick);
-        const mu::engraving::AutomationPoint& basePoint = editedIt != editedPoints.end() ? editedIt->second : curveIt->second;
-        editedPoints[pointData.tick] = pointWithValue(basePoint, pointData.pointType, newValue);
+        showValueTooltip();
+        break;
     }
-
-    if (!editedPoints.empty()) {
-        mu::engraving::AutomationPointEdits edits;
-        for (const auto& [tick, point] : editedPoints) {
-            edits.push_back({ tick, MovePoint { point, tick } });
+    case Action::NudgePosition: {
+        if (polylineKey) {
+            showPoint(*polylineKey, pointIdx);
         }
 
-        editAutomationPoints(curveKey, edits);
-
-        std::vector<std::pair<int, PointData::PointType> > selectionAfter;
-        for (const NotationAutomationNavigation::Target& target : selection) {
-            if (target.key == key) {
-                const PointData& pointData = data.pointsData.at(target.pointIdx);
-                selectionAfter.emplace_back(pointData.tick, pointData.pointType);
-            }
+        if (!selection.empty()) {
+            NotationAutomationAccessibility::PointInfo info;
+            info.staff = staffOfCurve(selection.front().curveKey);
+            info.tick = selection.front().tick;
+            announce(NotationAutomationAccessibility::positionDescription(info));
         }
-        reselectPointsAfterEdit(key, selectionAfter);
-    }
 
-    if (announcedInfo) {
-        announce(NotationAutomationAccessibility::valueDescription(*announcedInfo));
+        showValueTooltip();
+        break;
     }
+    case Action::Delete: {
+        if (!polylineKey) {
+            announce(NotationAutomationAccessibility::deletedDescription());
+            return;
+        }
 
-    showValueTooltip();
+        showPoint(*polylineKey, pointIdx);
+        announcePoint(*polylineKey, pointIdx, /*includeScope*/ false, NotationAutomationAccessibility::deletedDescription());
+        break;
+    }
+    }
 }
 
-void NotationAutomationController::deleteSelectedPoints(MoveDirection selectDirection)
+mu::engraving::AutomationPointKey NotationAutomationController::pointKey(const PolylineKey& key, const PointData& pointData) const
 {
-    if (!m_linesParent || !m_linesParent->isVisible() || m_currentlyEditedPolyline) {
-        return;
-    }
-
-    const std::vector<NotationAutomationNavigation::Target> selection = selectedPoints();
-    if (selection.empty()) {
-        announce(NotationAutomationAccessibility::noSelectionDescription());
-        return;
-    }
-
-    //! NOTE: Selecting points in one polyline deselects those in the others
-    const PolylineKey key = selection.front().key;
     const Staff* staff = score() ? score()->staff(key.staffIdx) : nullptr;
-    const PolylineData data = polylineData(key);
-    IF_ASSERT_FAILED(staff && data.polyline) {
-        return;
-    }
-
-    //! NOTE: As with removing a point by mouse, points generated by the score or tied to one of its items can't be deleted.
-    //! Deleting an IN or OUT point removes the whole point at that tick...
-    mu::engraving::AutomationPointEdits edits;
-    std::set<int> deletedTicks;
-    for (const NotationAutomationNavigation::Target& target : selection) {
-        if (!(target.key == key)) {
-            continue;
-        }
-
-        const int tick = data.pointsData.at(target.pointIdx).tick;
-        const mu::engraving::AutomationPoint* automationPoint = automationPointAt(key, tick);
-        if (!automationPoint || automationPoint->generated || automationPoint->itemId.has_value()) {
-            continue;
-        }
-
-        if (deletedTicks.insert(tick).second) {
-            edits.push_back({ tick, ErasePoint {} });
-        }
-    }
-
-    if (edits.empty()) {
-        announce(NotationAutomationAccessibility::cannotDeleteDescription());
-        return;
-    }
-
-    //! NOTE: The point to select afterwards is the nearest one (along the staff) that isn't being deleted. It's found before
-    //! deleting, while the polylines still match the selection...
-    const auto tickOf = [this](const NotationAutomationNavigation::Target& target) {
-        return m_polylinesDataMap.at(target.key).pointsData.at(target.pointIdx).tick;
-    };
-
-    std::optional<NotationAutomationNavigation::Target> neighbour
-        = NotationAutomationNavigation::findTarget(m_polylinesDataMap, selection, selectDirection, /*toTopBottom*/ false);
-    while (neighbour && deletedTicks.find(tickOf(*neighbour)) != deletedTicks.end()) {
-        const std::optional<NotationAutomationNavigation::Target> next
-            = NotationAutomationNavigation::findTarget(m_polylinesDataMap, { *neighbour }, selectDirection, /*toTopBottom*/ false);
-        neighbour.reset();
-        if (next) {
-            neighbour.emplace(*next);
-        }
-    }
-
-    std::optional<std::pair<int, PointData::PointType> > neighbourInRegion;
-    if (neighbour && neighbour->key == key) {
-        const PointData& neighbourData = data.pointsData.at(neighbour->pointIdx);
-        neighbourInRegion.emplace(neighbourData.tick, neighbourData.pointType);
-    }
-
-    editAutomationPoints(currentCurveKey(staff), edits);
-
-    hideValueTooltip();
-
-    std::vector<std::pair<int, PointData::PointType> > pointsToSelect;
-    if (neighbourInRegion) {
-        pointsToSelect.push_back(*neighbourInRegion);
-    }
-    const std::vector<int> selectedIndices = reselectPointsAfterEdit(key, pointsToSelect);
-
-    //! NOTE: A neighbour in another polyline keeps its index, as none of its points were deleted
-    std::optional<NotationAutomationNavigation::Target> selectedTarget;
-    if (neighbourInRegion && !selectedIndices.empty()) {
-        selectedTarget.emplace(NotationAutomationNavigation::Target { key, selectedIndices.front() });
-    } else if (neighbour && !neighbourInRegion) {
-        selectedTarget.emplace(*neighbour);
-        selectPoint(*selectedTarget);
-    }
-
-    if (!selectedTarget) {
-        announce(NotationAutomationAccessibility::deletedDescription());
-        return;
-    }
-
-    showPoint(*selectedTarget);
-    announcePoint(*selectedTarget, /*includeScope*/ false, NotationAutomationAccessibility::deletedDescription());
+    const bool inValue = pointData.pointType == PointData::PointType::IN;
+    return mu::engraving::AutomationPointKey { currentCurveKey(staff), pointData.tick, inValue };
 }
 
-//! NOTE: An edit can change the number and order of the polyline's points (e.g. an IN and OUT point becoming one BOTH point,
-//! or a point moving past another), so the selection is restored by tick, preferring a point of the same type
-std::vector<int> NotationAutomationController::reselectPointsAfterEdit(
-    const PolylineKey& key, const std::vector<std::pair<int, PointData::PointType> >& points)
+bool NotationAutomationController::isInPolyline(const mu::engraving::AutomationPointKey& ref, const PolylineKey& key,
+                                                const PolylineData& data) const
 {
-    rebuildPolylinePoints(key);
-
-    const PolylineData data = polylineData(key);
-    IF_ASSERT_FAILED(data.polyline) {
-        return {};
-    }
-
-    std::vector<int> selectedIndices;
-    for (const auto& [tick, pointType] : points) {
-        int pointIdx = -1;
-        for (int i = 0; i < static_cast<int>(data.pointsData.size()); ++i) {
-            if (data.pointsData.at(i).tick != tick) {
-                continue;
-            }
-            if (data.pointsData.at(i).pointType == pointType) {
-                pointIdx = i;
-                break;
-            }
-            if (pointIdx == -1) {
-                pointIdx = i;
-            }
-        }
-
-        if (pointIdx != -1) {
-            selectedIndices.push_back(pointIdx);
-        }
-    }
-
-    clearSelectedPoints(data.polyline);
-    data.polyline->setSelectedPointsIndices(QVector<int>(selectedIndices.begin(), selectedIndices.end()));
-
-    return selectedIndices;
-}
-
-void NotationAutomationController::nudgePosition(MoveDirection direction, bool more)
-{
-    if (!m_linesParent || !m_linesParent->isVisible() || m_currentlyEditedPolyline) {
-        return;
-    }
-
-    const std::vector<NotationAutomationNavigation::Target> selection = selectedPoints();
-    if (selection.empty()) {
-        announce(NotationAutomationAccessibility::noSelectionDescription());
-        return;
-    }
-
-    //! NOTE: Selecting points in one polyline deselects those in the others
-    const PolylineKey key = selection.front().key;
     const Staff* staff = score() ? score()->staff(key.staffIdx) : nullptr;
-    const PolylineData data = polylineData(key);
-    IF_ASSERT_FAILED(staff && automationData() && data.polyline) {
-        return;
-    }
-
-    const std::optional<std::pair<qreal, qreal> > xRange = pointXRange(key, data);
-    const muse::RectF regionRect = NotationAutomationUtils::regionCanvasRect(key.system, key.staffIdx, data.startMeasure,
-                                                                             data.endMeasure);
-    IF_ASSERT_FAILED(xRange && regionRect.isValid()) {
-        return;
-    }
-
-    const bool towardsEnd = direction == MoveDirection::Right;
-    const double distanceInSpatiums = more ? NUDGE_POSITION_MORE_SPATIUMS : NUDGE_POSITION_SPATIUMS;
-    const mu::engraving::AutomationCurveKey curveKey = currentCurveKey(staff);
-    const mu::engraving::AutomationCurve& curve = automationData()->curve(curveKey);
-
-    mu::engraving::AutomationPointEdits edits;
-    std::vector<std::pair<int, PointData::PointType> > selectionAfter;
-    std::set<int> handledTicks;
-    std::optional<int> announcedTick;
-
-    //! NOTE: Moving the points furthest along the direction of travel first keeps them from landing on each other
-    for (size_t i = 0; i < selection.size(); ++i) {
-        const NotationAutomationNavigation::Target& target = selection.at(towardsEnd ? selection.size() - 1 - i : i);
-        if (!(target.key == key)) {
-            continue;
-        }
-
-        const PointData& pointData = data.pointsData.at(target.pointIdx);
-        const int oldTick = pointData.tick;
-        const auto curveIt = curve.find(oldTick);
-        if (curveIt == curve.end() || pointData.pointType == PointData::PointType::UNKNOWN || !handledTicks.insert(oldTick).second) {
-            continue;
-        }
-
-        //! NOTE: As when dragging, points generated by the score or tied to one of its items can't be moved
-        const mu::engraving::AutomationPoint& existingPoint = curveIt->second;
-        const bool restricted = existingPoint.generated || existingPoint.itemId.has_value();
-
-        int newTick = oldTick;
-        if (!restricted) {
-            const double spatium = staff->spatium(Fraction::fromTicks(oldTick));
-            const double deltaX = (towardsEnd ? 1.0 : -1.0) * distanceInSpatiums * spatium / regionRect.width();
-            double newX = pointData.pointF.x();
-            while (towardsEnd ? newX < xRange->second : newX > xRange->first) {
-                newX = std::clamp(newX + deltaX, xRange->first, xRange->second);
-
-                const int resolvedTick = NotationAutomationUtils::tickFromXInPolyline(key, data, newX);
-                if (resolvedTick != -1 && (towardsEnd ? resolvedTick > oldTick : resolvedTick < oldTick)) {
-                    newTick = resolvedTick;
-                    break;
-                }
-            }
-        }
-
-        const std::optional<muse::real_t> value = pointValue(key, pointData);
-        if (newTick == oldTick || !value) {
-            selectionAfter.emplace_back(oldTick, pointData.pointType);
-            continue;
-        }
-
-        if (pointData.pointType == PointData::PointType::BOTH) {
-            edits.push_back({ newTick, MovePoint { pointWithValue(existingPoint, pointData.pointType, *value), oldTick } });
-        } else {
-            const mu::engraving::AutomationPointEdits splitEdits
-                = splitPointEdits(existingPoint, mu::engraving::resolveInValue(curve, curveIt), pointData.pointType, oldTick, newTick,
-                                  *value);
-            edits.insert(edits.end(), splitEdits.begin(), splitEdits.end());
-        }
-
-        selectionAfter.emplace_back(newTick, PointData::PointType::BOTH);
-        if (!announcedTick) {
-            announcedTick = newTick;
-        }
-    }
-
-    if (edits.empty()) {
-        announce(NotationAutomationAccessibility::cannotMoveDescription());
-        return;
-    }
-
-    editAutomationPoints(curveKey, edits);
-
-    const std::vector<int> selectedIndices = reselectPointsAfterEdit(key, selectionAfter);
-    if (!selectedIndices.empty()) {
-        showPoint({ key, selectedIndices.front() });
-    }
-
-    NotationAutomationAccessibility::PointInfo info;
-    info.staff = staff;
-    info.tick = announcedTick.value_or(0);
-    announce(NotationAutomationAccessibility::positionDescription(info));
-
-    showValueTooltip();
+    return data.region.contains(ref.tick) && currentCurveKey(staff) == ref.curveKey;
 }
 
-std::vector<NotationAutomationNavigation::Target> NotationAutomationController::selectedPoints() const
+std::optional<PolylineKey> NotationAutomationController::findPolylinePoint(const mu::engraving::AutomationPointKey& ref,
+                                                                           int& pointIdx) const
 {
-    std::vector<NotationAutomationNavigation::Target> selected;
+    for (const auto& [key, data] : m_polylinesDataMap) {
+        if (!isInPolyline(ref, key, data)) {
+            continue;
+        }
 
+        const int idx = pointIndexOf(data.pointsData, ref);
+        if (idx != -1) {
+            pointIdx = idx;
+            return key;
+        }
+    }
+
+    return std::nullopt;
+}
+
+std::optional<PolylineKey> NotationAutomationController::firstSelectedPolylinePoint(int& pointIdx) const
+{
     for (const auto& [key, data] : m_polylinesDataMap) {
         if (!data.polyline || !data.polyline->hasSelectedPoints()) {
             continue;
         }
 
-        for (const int pointIdx : data.polyline->selectedPointsIndices()) {
-            if (pointIdx < static_cast<int>(data.pointsData.size())) {
-                selected.push_back({ key, pointIdx });
+        for (const int idx : data.polyline->selectedPointsIndices()) {
+            if (idx < static_cast<int>(data.pointsData.size())) {
+                pointIdx = idx;
+                return key;
             }
         }
     }
 
-    return selected;
+    return std::nullopt;
 }
 
-void NotationAutomationController::selectPoint(const NotationAutomationNavigation::Target& target)
+const Staff* NotationAutomationController::staffOfCurve(const mu::engraving::AutomationCurveKey& key) const
 {
-    PolylinePlot* polyline = m_polylinesDataMap.at(target.key).polyline;
-    IF_ASSERT_FAILED(polyline) {
+    return score() && key.isValid() ? score()->staff(muse::indexOf(m_staffCurveKeys, key)) : nullptr;
+}
+
+void NotationAutomationController::selectPoints(const std::vector<mu::engraving::AutomationPointKey>& points)
+{
+    if (const INotationAutomationPtr notationAutomation = automation()) {
+        notationAutomation->setSelectedPoints(points);
+    }
+}
+
+//! NOTE: Only one polyline holds the selection at a time (e.g. clicking a point deselects the points of the others)
+void NotationAutomationController::onPolylineSelectionChanged(const PolylineKey& key)
+{
+    const INotationAutomationPtr notationAutomation = automation();
+    const PolylineData data = polylineData(key);
+    if (!notationAutomation || !data.polyline) {
         return;
     }
-    clearSelectedPoints(polyline);
-    polyline->setSelectedPointsIndices({ target.pointIdx });
+
+    std::vector<mu::engraving::AutomationPointKey> selection;
+    if (data.polyline->hasSelectedPoints()) {
+        for (const int pointIdx : data.polyline->selectedPointsIndices()) {
+            if (pointIdx < static_cast<int>(data.pointsData.size()) && !data.pointsData.at(pointIdx).isPending) {
+                selection.push_back(pointKey(key, data.pointsData.at(pointIdx)));
+            }
+        }
+    } else {
+        selection = notationAutomation->selectedPoints();
+        muse::remove_if(selection, [this, &key, &data](const mu::engraving::AutomationPointKey& ref) {
+            return isInPolyline(ref, key, data);
+        });
+    }
+
+    //! NOTE: The polyline already shows this selection (and may hold a point that isn't in the model yet)
+    m_selectionSourcePolyline = data.polyline;
+    notationAutomation->setSelectedPoints(selection);
+    m_selectionSourcePolyline = nullptr;
 }
 
-void NotationAutomationController::clearSelectedPoints(const PolylinePlot* except)
+void NotationAutomationController::applySelectedPoints()
 {
-    for (const auto& entry : m_polylinesDataMap) {
-        PolylinePlot* polyline = entry.second.polyline;
-        if (polyline && polyline != except) {
-            polyline->clearSelectedPoints();
-        }
+    const INotationAutomationPtr notationAutomation = automation();
+    const std::vector<mu::engraving::AutomationPointKey> selection = notationAutomation ? notationAutomation->selectedPoints()
+                                                                     : std::vector<mu::engraving::AutomationPointKey>();
+
+    for (const auto& [key, data] : m_polylinesDataMap) {
+        applySelectedPoints(selection, key, data);
     }
 }
 
-void NotationAutomationController::showPoint(const NotationAutomationNavigation::Target& target)
+void NotationAutomationController::applySelectedPoints(const std::vector<mu::engraving::AutomationPointKey>& selection,
+                                                       const PolylineKey& key, const PolylineData& data)
 {
-    const PolylineKey& key = target.key;
-    const PolylineData& data = m_polylinesDataMap.at(key);
+    if (!data.polyline || data.polyline == m_selectionSourcePolyline) {
+        return;
+    }
 
-    const muse::RectF regionRect = NotationAutomationUtils::regionCanvasRect(key.system, key.staffIdx, data.startMeasure,
-                                                                             data.endMeasure);
-    IF_ASSERT_FAILED(regionRect.isValid() && target.pointIdx >= 0 && target.pointIdx < static_cast<int>(data.pointsData.size())) {
+    QVector<int> indices;
+    for (const mu::engraving::AutomationPointKey& ref : selection) {
+        if (!isInPolyline(ref, key, data)) {
+            continue;
+        }
+
+        const int pointIdx = pointIndexOf(data.pointsData, ref);
+        if (pointIdx != -1 && !indices.contains(pointIdx)) {
+            indices.push_back(pointIdx);
+        }
+    }
+
+    m_applyingSelection = true;
+    data.polyline->setSelectedPointsIndices(indices);
+    m_applyingSelection = false;
+}
+
+void NotationAutomationController::showPoint(const PolylineKey& key, int pointIdx)
+{
+    const PolylineData data = polylineData(key);
+
+    const muse::RectF regionRect = data.region.canvasRect(key.staffIdx);
+    IF_ASSERT_FAILED(regionRect.isValid() && pointIdx >= 0 && pointIdx < static_cast<int>(data.pointsData.size())) {
         return;
     }
 
     // Points are positioned relative to their region - show a staff-high square around the point
-    const double x = regionRect.x() + data.pointsData.at(target.pointIdx).pointF.x() * regionRect.width();
+    const double x = regionRect.x() + data.pointsData.at(pointIdx).pointF.x() * regionRect.width();
     const double size = regionRect.height();
     m_showRectRequested.send(muse::RectF(x - size / 2.0, regionRect.y(), size, size));
 }
 
-void NotationAutomationController::announcePoint(const NotationAutomationNavigation::Target& target, bool includeScope,
-                                                 const muse::String& prefix)
+void NotationAutomationController::announcePoint(const PolylineKey& key, int pointIdx, bool includeScope, const muse::String& prefix)
 {
-    const PolylineKey& key = target.key;
-    const PolylineData& data = m_polylinesDataMap.at(key);
+    const PolylineData data = polylineData(key);
 
     const Staff* staff = score() ? score()->staff(key.staffIdx) : nullptr;
-    IF_ASSERT_FAILED(staff && target.pointIdx >= 0 && target.pointIdx < static_cast<int>(data.pointsData.size())) {
+    IF_ASSERT_FAILED(staff && pointIdx >= 0 && pointIdx < static_cast<int>(data.pointsData.size())) {
         return;
     }
 
-    const PointData& pointData = data.pointsData.at(target.pointIdx);
+    const PointData& pointData = data.pointsData.at(pointIdx);
 
     NotationAutomationAccessibility::PointInfo info;
     info.lane = notationConfiguration()->currentAutomationLane();
@@ -1940,20 +1591,20 @@ void NotationAutomationController::announce(const muse::String& announcement)
 //! NOTE: The tooltip stays on the first selected point until the selection changes (see hideValueTooltip)
 void NotationAutomationController::showValueTooltip()
 {
-    const std::vector<NotationAutomationNavigation::Target> selection = selectedPoints();
-    if (selection.empty()) {
+    int pointIdx = -1;
+    const std::optional<PolylineKey> key = firstSelectedPolylinePoint(pointIdx);
+    if (!key) {
         hideValueTooltip();
         return;
     }
 
-    const NotationAutomationNavigation::Target& target = selection.front();
-    const PolylineData data = polylineData(target.key);
+    const PolylineData data = polylineData(*key);
     IF_ASSERT_FAILED(data.polyline && m_linesParent) {
         return;
     }
 
-    const PointData& pointData = data.pointsData.at(target.pointIdx);
-    const std::optional<muse::real_t> value = pointValue(target.key, pointData);
+    const PointData& pointData = data.pointsData.at(pointIdx);
+    const std::optional<muse::real_t> value = pointValue(*key, pointData);
     if (!value) {
         hideValueTooltip();
         return;
@@ -1982,9 +1633,9 @@ void NotationAutomationController::announceSelectedPoint()
         return;
     }
 
-    const std::vector<NotationAutomationNavigation::Target> selection = selectedPoints();
-    if (!selection.empty()) {
-        announcePoint(selection.front(), true);
+    int pointIdx = -1;
+    if (const std::optional<PolylineKey> key = firstSelectedPolylinePoint(pointIdx)) {
+        announcePoint(*key, pointIdx, true);
     }
 }
 
@@ -2036,7 +1687,7 @@ AutomationType NotationAutomationController::currentAutomationType() const
 
 AutomationCurveKey NotationAutomationController::currentCurveKey(const Staff* staff) const
 {
-    return curveKeyFor(notationConfiguration()->currentAutomationLane(), staff);
+    return staff ? muse::value(m_staffCurveKeys, staff->idx()) : AutomationCurveKey();
 }
 
 INotationAutomationPtr NotationAutomationController::automation() const

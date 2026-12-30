@@ -37,14 +37,18 @@ public:
     MOCK_METHOD(AutomationDataConstPtr, automationData, (), (const, override));
     MOCK_METHOD(void, editPoints, (const AutomationCurveKey& key, AutomationPointEdits & edits), (override));
 
+    MOCK_METHOD(AutomationCurveKeyList, staffCurveKeys, (const mu::engraving::Score* score), (const, override));
+
+    MOCK_METHOD(std::vector<AutomationPointKey>, selectedPoints, (), (const, override));
+    MOCK_METHOD(void, setSelectedPoints, (const std::vector<AutomationPointKey>& points), (override));
+    MOCK_METHOD(muse::async::Notification, selectedPointsChanged, (), (const, override));
+
     MOCK_METHOD(muse::async::Notification, resetEditStateRequested, (), (const, override));
 
     MOCK_METHOD(muse::Ret, navigate, (MoveDirection direction, bool toTopBottom), (override));
     MOCK_METHOD(muse::Ret, nudge, (MoveDirection direction, bool more), (override));
     MOCK_METHOD(muse::Ret, deleteSelected, (MoveDirection selectDirection), (override));
 
-    MOCK_METHOD(void, setNavigateFunc, ((const std::function<void(MoveDirection, bool)>&)), (override));
-    MOCK_METHOD(void, setNudgeFunc, ((const std::function<void(MoveDirection, bool)>&)), (override));
-    MOCK_METHOD(void, setDeleteSelectedFunc, ((const std::function<void(MoveDirection)>&)), (override));
+    MOCK_METHOD(muse::async::Channel<AutomationActionResult>, actionFinished, (), (const, override));
 };
 }
