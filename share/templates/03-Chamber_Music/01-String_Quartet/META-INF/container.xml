@@ -3,8 +3,5 @@
   <rootfiles>
     <rootfile full-path="score_style.mss"/>
     <rootfile full-path="01-String_Quartet.mscx"/>
-    <rootfile full-path="Thumbnails/thumbnail.png"/>
-    <rootfile full-path="audiosettings.json"/>
-    <rootfile full-path="viewsettings.json"/>
     </rootfiles>
   </container>
