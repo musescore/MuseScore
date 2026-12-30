@@ -30,6 +30,7 @@
 #include <string>
 #include <vector>
 
+#include "global/io/dir.h"
 #include "global/io/file.h"
 #include "global/serialization/json.h"
 
@@ -301,11 +302,15 @@ TEST_P(Engraving_StyleFilesTests, storesDefaultsToo)
 
 TEST_P(Engraving_StyleFilesTests, documentedStylesDifferFromDefault)
 {
+    // The defaults of these depend on the user's region
+    static const std::set<std::string> PAGE_STYLES { "pageWidth", "pageHeight", "pagePrintableWidth" };
+
     const std::set<std::string> documented = documentedStyles()[GetParam()];
     const std::set<std::string> deviating = readDeviatingStyles(m_filePath);
 
     for (const std::string& tag : documented) {
-        EXPECT_TRUE(deviating.count(tag)) << tag << " is in deviations.json, but the style file uses the default";
+        EXPECT_TRUE(deviating.count(tag) || PAGE_STYLES.count(tag))
+            << tag << " is in deviations.json, but the style file uses the default";
     }
 }
 
@@ -313,6 +318,15 @@ INSTANTIATE_TEST_SUITE_P(StyleFiles, Engraving_StyleFilesTests, ::testing::Value
                          [](const ::testing::TestParamInfo<std::string>& info) {
     return testName(info.param.substr(0, info.param.find_last_of('.')));
 });
+
+TEST(Engraving_TemplatesDeviationsTests, allStyleFilesAreDocumented)
+{
+    const std::vector<std::string> documented = styleFiles();
+    const RetVal<io::paths_t> files = io::Dir::scanFiles(STYLES_DIR, { "*.mss" });
+    ASSERT_TRUE(files.ret);
+
+    EXPECT_EQ(files.val.size(), documented.size()) << "Every file in share/styles needs its styles in deviations.json";
+}
 
 // The jazz templates and MuseJazz.mss have the same look
 TEST(Engraving_TemplatesDeviationsTests, jazzTemplatesMatchMuseJazz)

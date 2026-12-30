@@ -38,7 +38,7 @@ ENGRAVING_DIR = TEMPLATES_DIR.parents[1] / 'src' / 'engraving'
 STYLE_FILE = 'score_style.mss'
 UNNEEDED_FILES = ['audiosettings.json', 'automation.json', 'viewsettings.json', 'Thumbnails/thumbnail.png']
 
-# These depend on the user's region, so they never belong in a template or style file
+# The defaults of these depend on the user's region, so they aren't compared
 PAGE_STYLES = {'pageWidth', 'pageHeight', 'pagePrintableWidth'}
 
 # Style files leave the page as it is, unless deviations.json lists these
@@ -132,7 +132,8 @@ def compare_styles(path, defaults, wanted):
     styles = read_styles(path)
     differing = {tag for tag, value in styles.items() if value != defaults.get(tag)} - PAGE_STYLES
     warnings = [f'{tag} is reset to its default: it is not in deviations.json' for tag in sorted(differing - wanted)]
-    warnings += [f'{tag} equals its default: remove it from deviations.json' for tag in sorted(wanted - differing)]
+    warnings += [f'{tag} equals its default: remove it from deviations.json'
+                 for tag in sorted(wanted - differing - PAGE_STYLES)]
     return warnings
 
 
