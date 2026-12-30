@@ -55,6 +55,17 @@ FocusableItem {
             navigationRowStart: root.navigationRowStart
         }
 
+        CheckBoxPropertyView {
+            id: avoidRehearsalMarks
+
+            navigationName: "Avoid rehearsal marks"
+            navigationPanel: root.navigationPanel
+            navigationRowStart: placementSection.navigationRowEnd + 1
+
+            titleText: qsTrc("propertiespanel", "Avoid rehearsal marks")
+            propertyItem: root.model ? root.model.avoidRehearsalMarks : null
+        }
+
         SeparatorLine {
             anchors.margins: -12
         }
@@ -71,7 +82,7 @@ FocusableItem {
             propertyItem: root.model ? root.model.snapAfter : null
 
             navigation.panel: root.navigationPanel
-            navigation.row: placementSection.navigationRowEnd + 1
+            navigation.row: avoidRehearsalMarks.navigationRowEnd + 1
         }
     }
 }

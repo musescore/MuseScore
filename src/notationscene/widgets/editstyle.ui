@@ -10714,6 +10714,26 @@
              </property>
             </widget>
            </item>
+           <item row="4" column="0" colspan="2">
+            <widget class="QCheckBox" name="tempoTextAvoidRehearsalMarks">
+             <property name="text">
+              <string>Avoid rehearsal marks</string>
+             </property>
+            </widget>
+           </item>
+           <item row="4" column="2">
+            <widget class="QToolButton" name="resetTempoTextAvoidRehearsalMarks">
+             <property name="toolTip">
+              <string>Reset to default</string>
+             </property>
+             <property name="accessibleName">
+              <string>Reset 'Avoid rehearsal marks' value</string>
+             </property>
+             <property name="text">
+              <string notr="true"/>
+             </property>
+            </widget>
+           </item>
            <item row="1" column="1">
             <widget class="mu::notation::OffsetSelect" name="tempoTextPosAbove" native="true">
              <property name="focusPolicy">
@@ -14522,6 +14542,8 @@ followed by dashes</string>
   <tabstop>resetTempoTextPosBelow</tabstop>
   <tabstop>tempoTextMinDistance</tabstop>
   <tabstop>resetTempoTextMinDistance</tabstop>
+  <tabstop>tempoTextAvoidRehearsalMarks</tabstop>
+  <tabstop>resetTempoTextAvoidRehearsalMarks</tabstop>
   <tabstop>scrollArea_lyrics</tabstop>
   <tabstop>editLyricsTextStyleButton</tabstop>
   <tabstop>lyricsPlacement</tabstop>

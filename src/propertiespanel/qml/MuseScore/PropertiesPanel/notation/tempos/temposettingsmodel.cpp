@@ -21,6 +21,10 @@
  */
 #include "temposettingsmodel.h"
 
+#include <algorithm>
+
+#include "engraving/dom/tempotext.h"
+
 #include "dataformatter.h"
 
 #include "translation.h"
@@ -66,6 +70,7 @@ void TempoSettingsModel::createProperties()
     });
 
     m_tempo = buildPropertyItem(mu::engraving::Pid::TEMPO);
+    m_avoidRehearsalMarks = buildPropertyItem(mu::engraving::Pid::TEMPO_AVOID_REHEARSAL_MARKS);
 }
 
 void TempoSettingsModel::requestElements()
@@ -77,6 +82,17 @@ void TempoSettingsModel::loadProperties()
 {
     loadPropertyItem(m_isFollowText);
     loadPropertyItem(m_tempo, formatDoubleFunc);
+    loadPropertyItem(m_avoidRehearsalMarks);
+
+    m_avoidRehearsalMarks->setIsVisible(std::any_of(m_elementList.cbegin(), m_elementList.cend(),
+                                                    [](const mu::engraving::EngravingItem* item) {
+        return toTempoText(item)->rehearsalMarkOnSameSide();
+    }));
+}
+
+void TempoSettingsModel::onNotationChanged(const mu::engraving::PropertyIdSet&, const mu::engraving::StyleIdSet&)
+{
+    loadProperties();
 }
 
 PropertyItem* TempoSettingsModel::isFollowText() const
@@ -87,4 +103,9 @@ PropertyItem* TempoSettingsModel::isFollowText() const
 PropertyItem* TempoSettingsModel::tempo() const
 {
     return m_tempo;
+}
+
+PropertyItem* TempoSettingsModel::avoidRehearsalMarks() const
+{
+    return m_avoidRehearsalMarks;
 }

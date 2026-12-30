@@ -54,6 +54,7 @@ Column {
     }
 
     SpinBoxPropertyView {
+        id: overrideTempo
         titleText: qsTrc("propertiespanel", "Override written tempo")
         propertyItem: root.model ? root.model.tempo : null
         enabled: root.model ? !root.model.isEmpty && !followWrittenTempoCheckbox.checked : false
@@ -63,5 +64,14 @@ Column {
         navigationName: "Override"
         navigationPanel: root.navigationPanel
         navigationRowStart: followWrittenTempoCheckbox.navigation.row + 1
+    }
+
+    CheckBoxPropertyView {
+        navigationName: "Avoid rehearsal marks"
+        navigationPanel: root.navigationPanel
+        navigationRowStart: overrideTempo.navigationRowEnd + 1
+
+        titleText: qsTrc("propertiespanel", "Avoid rehearsal marks")
+        propertyItem: root.model ? root.model.avoidRehearsalMarks : null
     }
 }
