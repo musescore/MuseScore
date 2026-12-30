@@ -303,18 +303,23 @@ bool GradualTempoChange::adjustForRehearsalMark(bool start) const
     }
 
     const RehearsalMark* rehearsalMark = rehearsalMarkOnSameSide(start);
-    if (!rehearsalMark) {
+    if (!rehearsalMark || !rehearsalMark->autoplace()) {
         return false;
     }
 
     double staffHeight = staff() && placeBelow() ? staff()->staffHeight(tick()) : 0.0;
-    double tempoChangePos = staffHeight + defaultPos().y() + (autoplace() ? absoluteFromSpatium(minDistance()) : 0.0);
+    double tempoChangePos = staffHeight + defaultPos().y() + absoluteFromSpatium(minDistance());
     RectF rehearsalMarkBbox = rehearsalMark ? rehearsalMark->ldata()->bbox().translated(rehearsalMark->pos()) : RectF();
 
     const bool collision = muse::RealIsEqualOrMore(rehearsalMarkBbox.bottom(), tempoChangePos) && muse::RealIsEqualOrLess(
         rehearsalMarkBbox.top(), tempoChangePos);
+    if (!collision) {
+        return false;
+    }
 
-    return collision;
+    // Autoplace is set on each segment of the line
+    const SpannerSegment* lineSegment = start ? frontSegment() : backSegment();
+    return lineSegment->autoplace();
 }
 
 PointF GradualTempoChange::linePos(Grip grip, System** system) const

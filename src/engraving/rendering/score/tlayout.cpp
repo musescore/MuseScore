@@ -2929,6 +2929,10 @@ void TLayout::manageTempoChangeSnapping(GradualTempoChangeSegment* item, LayoutC
 // An item that doesn't avoid the rehearsal mark pushes it away vertically if they (nearly) overlap
 static bool pushesRehearsalMarkAway(const EngravingItem* tempoItem, const RehearsalMark* mark)
 {
+    if (!tempoItem->autoplace()) {
+        return false;
+    }
+
     const EngravingItem* propertyOwner = tempoItem->isGradualTempoChangeSegment()
                                          ? toGradualTempoChangeSegment(tempoItem)->tempoChange() : tempoItem;
     if (propertyOwner->getProperty(Pid::TEMPO_AVOID_REHEARSAL_MARKS).toBool()) {
@@ -6027,7 +6031,7 @@ void TLayout::layoutTempoText(const TempoText* item, TempoText::LayoutData* ldat
         }
     }
 
-    if (rehearsalMark) {
+    if (rehearsalMark && rehearsalMark->autoplace()) {
         const bool collision
             = item->placeAbove() ? muse::RealIsEqualOrMore(rehearsalMarkBbox.bottom(), thisBbox.top()) : muse::RealIsEqualOrLess(
                   rehearsalMarkBbox.top(), thisBbox.bottom());
