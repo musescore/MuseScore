@@ -67,6 +67,6 @@ public:
     virtual void setPercussionPanelMoveMidiNotesAndShortcuts(bool move) = 0;
     virtual muse::async::Notification percussionPanelMoveMidiNotesAndShortcutsChanged() const = 0;
 
-    virtual bool showCrossMeasureValuesOption() const = 0;
+    virtual bool showExperimentalStyleOptions() const = 0;
 };
 }

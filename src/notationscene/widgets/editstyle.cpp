@@ -2738,5 +2738,5 @@ void EditStyle::updateCrossMeasureValuesVisibility()
     const bool inUse = std::any_of(scores.cbegin(), scores.cend(), [](const Score* score) {
         return score->style().styleB(Sid::crossMeasureValues);
     });
-    crossMeasureValues->setVisible(inUse || configuration()->showCrossMeasureValuesOption());
+    crossMeasureValues->setVisible(inUse || configuration()->showExperimentalStyleOptions());
 }

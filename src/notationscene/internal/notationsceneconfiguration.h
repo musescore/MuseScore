@@ -65,7 +65,7 @@ public:
     void setPercussionPanelMoveMidiNotesAndShortcuts(bool move) override;
     muse::async::Notification percussionPanelMoveMidiNotesAndShortcutsChanged() const override;
 
-    bool showCrossMeasureValuesOption() const override;
+    bool showExperimentalStyleOptions() const override;
 
 private:
     muse::async::Notification m_isSmoothPanningChanged;

@@ -597,13 +597,6 @@
                 </widget>
                </item>
                <item>
-                <widget class="QCheckBox" name="crossMeasureValues">
-                 <property name="text">
-                  <string>Display note values across measure boundaries (EXPERIMENTAL, early music only!)</string>
-                 </property>
-                </widget>
-               </item>
-               <item>
                 <widget class="QGroupBox" name="instrumentLabel_box">
                  <property name="title">
                   <string>Instrument names</string>
@@ -908,6 +901,13 @@
                    </widget>
                   </item>
                  </layout>
+                </widget>
+               </item>
+               <item>
+                <widget class="QCheckBox" name="crossMeasureValues">
+                 <property name="text">
+                  <string>Display note values across measure boundaries (experimental)</string>
+                 </property>
                 </widget>
                </item>
                <item>
@@ -14108,7 +14108,6 @@ followed by dashes</string>
   <tabstop>hideEmptyStaves</tabstop>
   <tabstop>dontHideStavesInFirstSystem</tabstop>
   <tabstop>alwaysShowBrackets</tabstop>
-  <tabstop>crossMeasureValues</tabstop>
   <tabstop>hideInstrumentNameIfOneInstrument</tabstop>
   <tabstop>firstLongBtn</tabstop>
   <tabstop>firstShortBtn</tabstop>
@@ -14124,6 +14123,7 @@ followed by dashes</string>
   <tabstop>swingBox</tabstop>
   <tabstop>minVerticalDistance</tabstop>
   <tabstop>resetMinVerticalDistance</tabstop>
+  <tabstop>crossMeasureValues</tabstop>
   <tabstop>spacingScrollArea</tabstop>
   <tabstop>staffUpperBorder</tabstop>
   <tabstop>resetStaffUpperBorder</tabstop>
