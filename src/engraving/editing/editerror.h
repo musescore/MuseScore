@@ -27,14 +27,10 @@
 
 #include "global/types/ret.h"
 
-#include "../engravingerrors.h"
-
 namespace mu::engraving {
 /// Why an edit could not be performed, to be explained to the user.
-/// The values are the codes of the muse::Ret that carries the error (see make_ret),
-/// between EDIT_ERROR_CODES_FIRST and EDIT_ERROR_CODES_LAST.
 enum class EditError {
-    NO_NOTE_SELECTED = EDIT_ERROR_CODES_FIRST,
+    NO_NOTE_SELECTED,
     NO_CHORD_REST_SELECTED,
     NO_LYRICS_SELECTED,
     NO_NOTE_REST_SELECTED,
@@ -77,6 +73,7 @@ enum class EditError {
 /// A stable identifier, suitable for storing in settings
 std::string editErrorToString(EditError error);
 
+/// A failed muse::Ret that carries `error`, with a code like "engraving/no-note-selected"
 muse::Ret make_ret(EditError error);
 
 /// A successful muse::Ret that still has something to tell the user
