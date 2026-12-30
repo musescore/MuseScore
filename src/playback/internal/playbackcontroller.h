@@ -79,30 +79,30 @@ public:
     muse::RetCode isPlayAllowed() const override;
     muse::async::Channel<muse::RetCode> isPlayAllowedChanged() const override;
 
-    muse::Ret togglePlay() override;
-    muse::Ret play(bool showErrors = true) override;
-    muse::Ret playFromSelection(bool showErrors = true) override;
-    muse::Ret pause(bool select = false) override;
-    muse::Ret stop() override;
-    muse::Ret rewind(muse::secs_t secs) override;
+    muse::RetCode togglePlay() override;
+    muse::RetCode play(bool showErrors = true) override;
+    muse::RetCode playFromSelection(bool showErrors = true) override;
+    muse::RetCode pause(bool select = false) override;
+    muse::RetCode stop() override;
+    muse::RetCode rewind(muse::secs_t secs) override;
 
     bool isLoopEnabled() const override;
     muse::async::Channel<bool> loopEnabledChanged() const override;
-    muse::Ret toggleLoopPlayback() override;
-    muse::Ret addLoopBoundary(LoopBoundaryType type) override;
+    muse::RetCode toggleLoopPlayback() override;
+    muse::RetCode addLoopBoundary(LoopBoundaryType type) override;
 
-    muse::Ret toggleMetronome() override;
+    muse::RetCode toggleMetronome() override;
 
-    muse::Ret toggleMidiInput() override;
-    muse::Ret setMidiUseWrittenPitch(bool useWrittenPitch) override;
+    muse::RetCode toggleMidiInput() override;
+    muse::RetCode setMidiUseWrittenPitch(bool useWrittenPitch) override;
 
-    muse::Ret togglePlayRepeats() override;
-    muse::Ret togglePlayChordSymbols() override;
-    muse::Ret toggleAutomaticallyPan() override;
-    muse::Ret toggleCountIn() override;
-    muse::Ret toggleHearPlaybackWhenEditing() override;
+    muse::RetCode togglePlayRepeats() override;
+    muse::RetCode togglePlayChordSymbols() override;
+    muse::RetCode toggleAutomaticallyPan() override;
+    muse::RetCode toggleCountIn() override;
+    muse::RetCode toggleHearPlaybackWhenEditing() override;
 
-    muse::Ret reloadPlaybackCache() override;
+    muse::RetCode reloadPlaybackCache() override;
 
     const InstrumentTrackIdMap& instrumentTrackIdMap() const override;
     const engraving::InstrumentTrackIdSet& audibleInstrumentTrackIds() const override;

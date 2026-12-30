@@ -63,34 +63,34 @@ muse::async::Channel<muse::audio::secs_t> PlaybackControllerStub::playbackPositi
     return {};
 }
 
-muse::Ret PlaybackControllerStub::togglePlay()
+muse::RetCode PlaybackControllerStub::togglePlay()
 {
-    return muse::make_ok();
+    return muse::SuccessCode;
 }
 
-muse::Ret PlaybackControllerStub::play(bool)
+muse::RetCode PlaybackControllerStub::play(bool)
 {
-    return muse::make_ok();
+    return muse::SuccessCode;
 }
 
-muse::Ret PlaybackControllerStub::playFromSelection(bool)
+muse::RetCode PlaybackControllerStub::playFromSelection(bool)
 {
-    return muse::make_ok();
+    return muse::SuccessCode;
 }
 
-muse::Ret PlaybackControllerStub::pause(bool)
+muse::RetCode PlaybackControllerStub::pause(bool)
 {
-    return muse::make_ok();
+    return muse::SuccessCode;
 }
 
-muse::Ret PlaybackControllerStub::stop()
+muse::RetCode PlaybackControllerStub::stop()
 {
-    return muse::make_ok();
+    return muse::SuccessCode;
 }
 
-muse::Ret PlaybackControllerStub::rewind(muse::secs_t)
+muse::RetCode PlaybackControllerStub::rewind(muse::secs_t)
 {
-    return muse::make_ok();
+    return muse::SuccessCode;
 }
 
 bool PlaybackControllerStub::isLoopEnabled() const
@@ -103,59 +103,59 @@ muse::async::Channel<bool> PlaybackControllerStub::loopEnabledChanged() const
     return {};
 }
 
-muse::Ret PlaybackControllerStub::toggleLoopPlayback()
+muse::RetCode PlaybackControllerStub::toggleLoopPlayback()
 {
-    return muse::make_ok();
+    return muse::SuccessCode;
 }
 
-muse::Ret PlaybackControllerStub::addLoopBoundary(LoopBoundaryType)
+muse::RetCode PlaybackControllerStub::addLoopBoundary(LoopBoundaryType)
 {
-    return muse::make_ok();
+    return muse::SuccessCode;
 }
 
-muse::Ret PlaybackControllerStub::toggleMetronome()
+muse::RetCode PlaybackControllerStub::toggleMetronome()
 {
-    return muse::make_ok();
+    return muse::SuccessCode;
 }
 
-muse::Ret PlaybackControllerStub::toggleMidiInput()
+muse::RetCode PlaybackControllerStub::toggleMidiInput()
 {
-    return muse::make_ok();
+    return muse::SuccessCode;
 }
 
-muse::Ret PlaybackControllerStub::setMidiUseWrittenPitch(bool)
+muse::RetCode PlaybackControllerStub::setMidiUseWrittenPitch(bool)
 {
-    return muse::make_ok();
+    return muse::SuccessCode;
 }
 
-muse::Ret PlaybackControllerStub::togglePlayRepeats()
+muse::RetCode PlaybackControllerStub::togglePlayRepeats()
 {
-    return muse::make_ok();
+    return muse::SuccessCode;
 }
 
-muse::Ret PlaybackControllerStub::togglePlayChordSymbols()
+muse::RetCode PlaybackControllerStub::togglePlayChordSymbols()
 {
-    return muse::make_ok();
+    return muse::SuccessCode;
 }
 
-muse::Ret PlaybackControllerStub::toggleAutomaticallyPan()
+muse::RetCode PlaybackControllerStub::toggleAutomaticallyPan()
 {
-    return muse::make_ok();
+    return muse::SuccessCode;
 }
 
-muse::Ret PlaybackControllerStub::toggleCountIn()
+muse::RetCode PlaybackControllerStub::toggleCountIn()
 {
-    return muse::make_ok();
+    return muse::SuccessCode;
 }
 
-muse::Ret PlaybackControllerStub::toggleHearPlaybackWhenEditing()
+muse::RetCode PlaybackControllerStub::toggleHearPlaybackWhenEditing()
 {
-    return muse::make_ok();
+    return muse::SuccessCode;
 }
 
-muse::Ret PlaybackControllerStub::reloadPlaybackCache()
+muse::RetCode PlaybackControllerStub::reloadPlaybackCache()
 {
-    return muse::make_ok();
+    return muse::SuccessCode;
 }
 
 const IPlaybackController::InstrumentTrackIdMap& PlaybackControllerStub::instrumentTrackIdMap() const
