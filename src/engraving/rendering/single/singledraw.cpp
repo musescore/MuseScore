@@ -96,6 +96,7 @@
 #include "dom/ottava.h"
 
 #include "dom/palmmute.h"
+#include "dom/parenthesis.h"
 #include "dom/part.h"
 #include "dom/pedal.h"
 #include "dom/pickscrape.h"
@@ -150,6 +151,7 @@
 #include "editing/mscoreview.h"
 
 #include "rendering/score/stemlayout.h"
+#include "rendering/score/tdraw.h"
 
 #include "infrastructure/rtti.h"
 
@@ -282,6 +284,8 @@ void SingleDraw::drawItem(const EngravingItem* item, Painter* painter, const Pai
         break;
 
     case ElementType::PALM_MUTE_SEGMENT:    draw(item_cast<const PalmMuteSegment*>(item), painter, opt);
+        break;
+    case ElementType::PARENTHESIS:          draw(item_cast<const Parenthesis*>(item), painter, opt);
         break;
     case ElementType::PEDAL_SEGMENT:        draw(item_cast<const PedalSegment*>(item), painter, opt);
         break;
@@ -1903,6 +1907,11 @@ void SingleDraw::draw(const Harmony* item, Painter* painter, const PaintOptions&
         if (const TextSegment* ts = dynamic_cast<const TextSegment*>(renderItem)) {
             painter->setFont(ts->font());
             painter->drawText(ts->pos(), ts->text());
+        } else if (const ChordSymbolParen* parenItem = dynamic_cast<const ChordSymbolParen*>(renderItem)) {
+            Parenthesis* p = parenItem->parenItem;
+            painter->translate(parenItem->pos());
+            draw(p, painter, opt);
+            painter->translate(-parenItem->pos());
         }
     }
 }
@@ -2077,6 +2086,11 @@ void SingleDraw::draw(const PalmMuteSegment* item, Painter* painter, const Paint
 {
     TRACE_DRAW_ITEM;
     drawTextLineBaseSegment(item, painter, opt);
+}
+
+void SingleDraw::draw(const Parenthesis* item, Painter* painter, const PaintOptions& opt)
+{
+    score::TDraw::drawItem(item, painter, opt);
 }
 
 void SingleDraw::draw(const PedalSegment* item, Painter* painter, const PaintOptions& opt)
@@ -2490,13 +2504,22 @@ void SingleDraw::draw(const TimeSig* item, Painter* painter, const PaintOptions&
 
     const TimeSig::LayoutData* ldata = item->ldata();
 
+    if (!ldata->glyphRuns.empty()) {
+        for (const TimeSig::GlyphRun& run : ldata->glyphRuns) {
+            item->drawSymbols(run.syms, painter, run.pos, item->scale());
+        }
+        for (const InternalParenthesisSlot& slot : item->internalParentheses()->items()) {
+            if (slot.paren && !slot.paren->ldata()->isSkipDraw()) {
+                painter->translate(slot.paren->pos());
+                draw(slot.paren, painter, opt);
+                painter->translate(-slot.paren->pos());
+            }
+        }
+        return;
+    }
+
     item->drawSymbols(ldata->ns, painter, ldata->pz, item->scale());
     item->drawSymbols(ldata->ds, painter, ldata->pn, item->scale());
-
-    if (item->largeParentheses()) {
-        item->drawSymbol(SymId::timeSigParensLeft,  painter, ldata->pointLargeLeftParen,  item->scale().width());
-        item->drawSymbol(SymId::timeSigParensRight, painter, ldata->pointLargeRightParen, item->scale().width());
-    }
 }
 
 void SingleDraw::draw(const TremoloSingleChord* item, Painter* painter, const PaintOptions& opt)

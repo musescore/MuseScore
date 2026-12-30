@@ -81,6 +81,7 @@
 #include "../../dom/lyrics.h"
 #include "../../dom/marker.h"
 #include "../../dom/masterscore.h"
+#include "../../dom/measure.h"
 #include "../../dom/measurenumber.h"
 #include "../../dom/measurerepeat.h"
 #include "../../dom/mmrest.h"
@@ -1699,7 +1700,7 @@ void TRead::read(Accidental* a, XmlReader& e, ReadContext& ctx)
         if (tag == "bracket") {
             int i = e.readInt();
             if (i == 0 || i == 1 || i == 2) {
-                a->setBracket(AccidentalBracket(i));
+                a->setProperty(Pid::ACCIDENTAL_BRACKET, i);
             }
         } else if (tag == "subtype") {
             a->setSubtype(e.readAsciiText());
@@ -3741,6 +3742,8 @@ void TRead::readNoteParenGroup(Chord* ch, XmlReader& e, ReadContext& ctx)
         ch->sortNotes();
     }
 
+    Measure* measure = ch->findMeasure() ? ch->findMeasure() : ctx.currentMeasure();
+    DummyParentOr<EngravingItem> parenOwner = measure ? DummyParentOr<EngravingItem>(measure) : ctx.dummy();
     Parenthesis* leftParen = nullptr;
     Parenthesis* rightParen = nullptr;
     std::vector<Note*> notes;
@@ -3748,7 +3751,7 @@ void TRead::readNoteParenGroup(Chord* ch, XmlReader& e, ReadContext& ctx)
         const AsciiStringView t(e.name());
 
         if (t == "Parenthesis") {
-            Parenthesis* paren = Factory::createParenthesis(ch);
+            Parenthesis* paren = Factory::createParenthesis(parenOwner);
             TRead::read(paren, e, ctx);
             paren->setTrack(ctx.track());
 
@@ -3777,31 +3780,29 @@ void TRead::readNoteParenGroup(Chord* ch, XmlReader& e, ReadContext& ctx)
         }
     }
 
-    if (notes.empty()) {
-        LOGW() << "NoteParenGroup has no valid notes, skipping";
+    if (notes.empty() || !measure) {
+        LOGW() << "NoteParenGroup has no valid notes or measure, skipping";
         delete leftParen;
         delete rightParen;
         return;
     }
 
-    for (const NoteParenthesisInfo* existing : ch->noteParentheses()) {
-        for (Note* note : notes) {
-            if (muse::contains(existing->notes(), note)) {
-                LOGW() << "Skipping duplicate NoteParenGroup: note already covered by existing group";
-                delete leftParen;
-                delete rightParen;
-                return;
-            }
+    for (Note* note : notes) {
+        if (measure->findParenthesisGroupForItem(note)) {
+            LOGW() << "Skipping duplicate NoteParenGroup: note already covered by existing group";
+            delete leftParen;
+            delete rightParen;
+            return;
         }
     }
 
     if (!leftParen) {
-        leftParen = Factory::createParenthesis(ch);
+        leftParen = Factory::createParenthesis(measure);
         leftParen->setTrack(ctx.track());
     }
 
     if (!rightParen) {
-        rightParen = Factory::createParenthesis(ch);
+        rightParen = Factory::createParenthesis(measure);
         rightParen->setDirection(DirectionH::RIGHT);
         rightParen->setTrack(ctx.track());
     }
@@ -3810,9 +3811,9 @@ void TRead::readNoteParenGroup(Chord* ch, XmlReader& e, ReadContext& ctx)
         Chord* mainChord = toChord(ch->links()->mainElement());
         Note* firstNote = notes.front();
         Note* mainNote = firstNote ? toNote(firstNote->findLinkedInStaff(mainChord->staff())) : nullptr;
-        const NoteParenthesisInfo* mainNoteParenInfo = mainChord && mainNote ? mainChord->findNoteParenthesisInfo(mainNote) : nullptr;
-        Parenthesis* mainLeftParen = mainNoteParenInfo ? mainNoteParenInfo->leftParen() : nullptr;
-        Parenthesis* mainRightParen = mainNoteParenInfo ? mainNoteParenInfo->rightParen() : nullptr;
+        const ParenthesisGroup* mainGroup = mainNote ? mainNote->elementParenthesisGroup() : nullptr;
+        Parenthesis* mainLeftParen = mainGroup ? mainGroup->leftParen() : nullptr;
+        Parenthesis* mainRightParen = mainGroup ? mainGroup->rightParen() : nullptr;
 
         if (mainLeftParen && mainRightParen) {
             leftParen->linkTo(mainLeftParen);
@@ -3820,8 +3821,9 @@ void TRead::readNoteParenGroup(Chord* ch, XmlReader& e, ReadContext& ctx)
         }
     }
 
-    NoteParenthesisInfo* noteParenInfo = new NoteParenthesisInfo(leftParen, rightParen, notes);
-    ch->addNoteParenthesisInfo(noteParenInfo);
+    std::vector<EngravingItem*> groupElements(notes.begin(), notes.end());
+    std::sort(groupElements.begin(), groupElements.end(), ParenthesisGroup::elementIsBefore);
+    measure->addParenthesisGroup(new ParenthesisGroup(leftParen, rightParen, std::move(groupElements)));
 }
 
 bool TRead::readProperties(Spanner* s, XmlReader& e, ReadContext& ctx)

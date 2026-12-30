@@ -613,6 +613,8 @@ Palette::Type Palette::guessType() const
         return Type::Harp;
     case ElementType::STRING_TUNINGS:
         return Type::StringTunings;
+    case ElementType::PARENTHESIS:
+        return Type::Parenthesis;
     case ElementType::ACTION_ICON: {
         const ActionIcon* action = toActionIcon(e);
         ActionIconType actionType = action->actionType();
@@ -670,6 +672,34 @@ Palette::Type Palette::guessType() const
     }
 
     return Type::Custom;
+}
+
+ElementType Palette::parenthesisTargetTypeForPaletteType(Type type)
+{
+    switch (type) {
+    case Type::NoteHead:
+        return ElementType::NOTE;
+    case Type::Accidental:
+        return ElementType::ACCIDENTAL;
+    case Type::Clef:
+        return ElementType::CLEF;
+    case Type::KeySig:
+        return ElementType::KEYSIG;
+    case Type::TimeSig:
+        return ElementType::TIMESIG;
+    case Type::Articulation:
+        return ElementType::ARTICULATION;
+    case Type::Ornament:
+        return ElementType::ORNAMENT;
+    case Type::Breath:
+        return ElementType::FERMATA;
+    case Type::BarLine:
+        return ElementType::BAR_LINE;
+    case Type::Dynamic:
+        return ElementType::DYNAMIC;
+    default:
+        return ElementType::INVALID;
+    }
 }
 
 std::function<void(PaletteCellPtr)> Palette::cellHandlerByPaletteType(const Palette::Type& type) const

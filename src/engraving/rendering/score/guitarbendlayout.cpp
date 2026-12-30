@@ -24,11 +24,13 @@
 #include "textlayout.h"
 #include "guitarbendlayout.h"
 #include "guitardivelayout.h"
+#include "parenthesislayout.h"
 
 #include "../../dom/chord.h"
 #include "../../dom/guitarbend.h"
 #include "../../dom/measure.h"
 #include "../../dom/note.h"
+#include "../../dom/parenthesis.h"
 #include "../../dom/score.h"
 #include "../../dom/segment.h"
 #include "../../dom/staff.h"
@@ -81,6 +83,8 @@ void GuitarBendLayout::updateSegmentsAndLayout(SLine* item, LayoutContext& ctx, 
         TLayout::layoutLineSegment(toLineSegment(segment), ctx);
     }
 
+    ParenthesisLayout::layoutSpannerParentheses(item, ctx);
+
     TLayout::fillNoteShape(startNote, startNote->mutldata());
 }
 
@@ -113,7 +117,7 @@ void GuitarBendLayout::layoutAngularBend(GuitarBendSegment* item, LayoutContext&
     }
 
     if ((bend->bendType() == GuitarBendType::PRE_BEND || bend->bendType() == GuitarBendType::PRE_DIVE)
-        && !startNote->parenthesisInfo()) {
+        && !startNote->elementParenthesisGroup()) {
         startNote->setGhost(true);
         startNote->mutldata()->reset();
         TLayout::layoutChord(startNote->chord(), ctx);
@@ -521,13 +525,16 @@ void GuitarBendLayout::layoutBendTabStaff(GuitarBendSegment* item, LayoutContext
             ? arrow << PointF(0, arrowHeight) << PointF(arrowWidth * .5, 0.0) << PointF(-arrowWidth * .5, 0.0)   // arrow-down
             : arrow << PointF(0, -arrowHeight) << PointF(arrowWidth * .5, 0.0) << PointF(-arrowWidth * .5, 0.0); // arrow-up
 
-    if (bend->isReleaseBend() && !endNote->ghost()) {
+    const bool isStartOnEnd = startOnEndNote(bend);
+
+    // Do not mark the visible target note as a ghost note (which would generate unwanted parentheses) when start sits on end
+    if (bend->isReleaseBend() && !endNote->ghost() && !isStartOnEnd) {
         endNote->setGhost(true);
         endNote->mutldata()->reset();
         TLayout::layoutChord(endNote->chord(), ctx);
     }
 
-    if (startOnEndNote(bend)) {
+    if (isStartOnEnd) {
         if (!startNote->overrideBendVisibilityRules()) {
             startNote->setVisible(false);
         }

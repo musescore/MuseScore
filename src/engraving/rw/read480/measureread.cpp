@@ -191,6 +191,8 @@ void MeasureRead::readMeasure(Measure* measure, XmlReader& e, ReadContext& ctx, 
             TRead::read(range, e, ctx);
             range->setTrack(ctx.track());
             measure->add(range);
+        } else if (tag == "ParenGroup") {
+            TRead::readParenGroup(measure, e, ctx);
         } else if (TRead::readProperties(static_cast<MeasureBase*>(measure), e, ctx)) {
         } else {
             e.unknown();

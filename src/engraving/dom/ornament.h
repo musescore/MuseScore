@@ -57,6 +57,7 @@ public:
     void scanElements(std::function<void(EngravingItem*)> func) override;
 
     void remove(EngravingItem* e) override;
+    void removed() override;
 
     Chord* cueNoteChord() const { return m_cueNoteChord; }
     void setCueNoteChord(Chord* c) { m_cueNoteChord = c; }

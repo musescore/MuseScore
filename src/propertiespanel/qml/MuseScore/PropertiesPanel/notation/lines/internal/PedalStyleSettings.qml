@@ -70,6 +70,8 @@ FocusableItem {
         SeparatorLine { anchors.margins: -12 }
 
         LineStyleSection {
+            id: lineStyleSection
+
             thickness: root.model ? root.model.thickness : null
 
             lineStyle: root.model ? root.model.lineStyle : null
@@ -78,6 +80,15 @@ FocusableItem {
 
             navigationPanel: root.navigationPanel
             navigationRowStart: showLineCheckBox.navigation.row + 1
+        }
+
+        ParenthesesSection {
+            id: parenthesesSection
+
+            propertyItem: root.model ? root.model.parentheses : null
+
+            navigationPanel: root.navigationPanel
+            navigationRowStart: lineStyleSection.navigationRowEnd + 1
         }
     }
 }

@@ -48,6 +48,7 @@ BarlineSettingsModel::BarlineSettingsModel(QObject* parent, const muse::modulari
 void BarlineSettingsModel::createProperties()
 {
     m_type = buildPropertyItem(Pid::BARLINE_TYPE);
+    m_parentheses = buildParenthesesPropertyItem();
     m_playCount = buildPropertyItem(Pid::REPEAT_COUNT, [this](const mu::engraving::Pid propertyId, const QVariant& newValue) {
         onPropertyValueChanged(propertyId, newValue);
         emit requestReloadPropertiesPanelListModel();
@@ -91,12 +92,17 @@ void BarlineSettingsModel::loadProperties()
     };
 
     loadProperties(propertyIdSet);
+    loadParenthesesPropertyItem(m_parentheses);
 }
 
 void BarlineSettingsModel::onNotationChanged(const mu::engraving::PropertyIdSet& changedPropertyIdSet,
-                                             const mu::engraving::StyleIdSet&)
+                                             const mu::engraving::StyleIdSet& changedStyleIdSet)
 {
     loadProperties(changedPropertyIdSet);
+
+    if (hasParenthesesChange(changedPropertyIdSet, changedStyleIdSet)) {
+        loadParenthesesPropertyItem(m_parentheses);
+    }
 }
 
 void BarlineSettingsModel::loadProperties(const mu::engraving::PropertyIdSet& propertyIdSet)
@@ -262,6 +268,11 @@ void BarlineSettingsModel::setSpanIntervalAsStaffDefault()
 PropertyItem* BarlineSettingsModel::type() const
 {
     return m_type;
+}
+
+PropertyItem* BarlineSettingsModel::parentheses() const
+{
+    return m_parentheses;
 }
 
 PropertyItem* BarlineSettingsModel::playCount() const

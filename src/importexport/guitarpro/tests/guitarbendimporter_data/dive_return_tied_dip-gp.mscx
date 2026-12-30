@@ -90,31 +90,18 @@
             <noStem>1</noStem>
             <Note>
               <eid>M_M</eid>
-              <parentheses>both</parentheses>
               <pitch>57</pitch>
               <tpc>17</tpc>
               <fret>17</fret>
               <string>5</string>
               <ghost>1</ghost>
               </Note>
-            <NoteParenGroup>
-              <Parenthesis>
-                <eid>N_N</eid>
-                </Parenthesis>
-              <Parenthesis>
-                <horizontalDirection>right</horizontalDirection>
-                <eid>O_O</eid>
-                </Parenthesis>
-              <Notes>
-                <NoteEID>M_M</NoteEID>
-                </Notes>
-              </NoteParenGroup>
             </Chord>
           <Chord>
-            <eid>P_P</eid>
+            <eid>N_N</eid>
             <durationType>half</durationType>
             <Note>
-              <eid>Q_Q</eid>
+              <eid>O_O</eid>
               <pitch>47</pitch>
               <tpc>19</tpc>
               <fret>17</fret>
@@ -124,28 +111,28 @@
                 <bendStartTimeFactor>0</bendStartTimeFactor>
                 <bendEndTimeFactor>1</bendEndTimeFactor>
                 <startElement>M_M</startElement>
-                <endElement>Q_Q</endElement>
-                <eid>R_R</eid>
+                <endElement>O_O</endElement>
+                <eid>P_P</eid>
                 <track>0</track>
                 </GuitarBend>
               </Note>
             </Chord>
           <BarLine>
-            <eid>S_S</eid>
+            <eid>Q_Q</eid>
             </BarLine>
           </voice>
         </Measure>
       <Measure>
-        <eid>T_T</eid>
+        <eid>R_R</eid>
         <voice>
           <Chord>
-            <eid>U_U</eid>
+            <eid>S_S</eid>
             <BeamMode>no</BeamMode>
             <durationType>eighth</durationType>
             <grace8after/>
             <noStem>1</noStem>
             <Note>
-              <eid>V_V</eid>
+              <eid>T_T</eid>
               <pitch>57</pitch>
               <tpc>17</tpc>
               <fret>17</fret>
@@ -154,21 +141,21 @@
                 <guitarBendType>dive</guitarBendType>
                 <bendStartTimeFactor>0.816667</bendStartTimeFactor>
                 <bendEndTimeFactor>0.983333</bendEndTimeFactor>
-                <startElement>W_W</startElement>
-                <endElement>V_V</endElement>
-                <eid>X_X</eid>
+                <startElement>U_U</startElement>
+                <endElement>T_T</endElement>
+                <eid>V_V</eid>
                 <track>0</track>
                 </GuitarBend>
               </Note>
             </Chord>
           <Chord>
-            <eid>Y_Y</eid>
+            <eid>W_W</eid>
             <BeamMode>no</BeamMode>
             <durationType>eighth</durationType>
             <grace8after/>
             <noStem>1</noStem>
             <Note>
-              <eid>W_W</eid>
+              <eid>U_U</eid>
               <pitch>47</pitch>
               <tpc>19</tpc>
               <fret>7</fret>
@@ -177,19 +164,18 @@
                 <guitarBendType>dive</guitarBendType>
                 <bendStartTimeFactor>0</bendStartTimeFactor>
                 <bendEndTimeFactor>0.8</bendEndTimeFactor>
-                <startElement>Z_Z</startElement>
-                <endElement>W_W</endElement>
-                <eid>a_a</eid>
+                <startElement>X_X</startElement>
+                <endElement>U_U</endElement>
+                <eid>Y_Y</eid>
                 <track>0</track>
                 </GuitarBend>
               </Note>
             </Chord>
           <Chord>
-            <eid>b_b</eid>
+            <eid>Z_Z</eid>
             <durationType>half</durationType>
             <Note>
-              <eid>Z_Z</eid>
-              <parentheses>both</parentheses>
+              <eid>X_X</eid>
               <pitch>57</pitch>
               <tpc>17</tpc>
               <fret>17</fret>
@@ -198,30 +184,30 @@
                 <guitarBendType>dive</guitarBendType>
                 <bendStartTimeFactor>0</bendStartTimeFactor>
                 <bendEndTimeFactor>0.516667</bendEndTimeFactor>
-                <startElement>Q_Q</startElement>
-                <endElement>Z_Z</endElement>
-                <eid>c_c</eid>
+                <startElement>O_O</startElement>
+                <endElement>X_X</endElement>
+                <eid>a_a</eid>
                 <track>0</track>
                 </GuitarBend>
               </Note>
-            <NoteParenGroup>
-              <Parenthesis>
-                <eid>d_d</eid>
-                </Parenthesis>
-              <Parenthesis>
-                <horizontalDirection>right</horizontalDirection>
-                <eid>e_e</eid>
-                </Parenthesis>
-              <Notes>
-                <NoteEID>Z_Z</NoteEID>
-                </Notes>
-              </NoteParenGroup>
             </Chord>
           <Rest>
-            <eid>f_f</eid>
+            <eid>b_b</eid>
             <durationType>half</durationType>
             </Rest>
           </voice>
+        <ParenGroup>
+          <Parenthesis>
+            <eid>c_c</eid>
+            </Parenthesis>
+          <Parenthesis>
+            <horizontalDirection>right</horizontalDirection>
+            <eid>d_d</eid>
+            </Parenthesis>
+          <Elements>
+            <ElementEID>X_X</ElementEID>
+            </Elements>
+          </ParenGroup>
         </Measure>
       </Staff>
     </Score>

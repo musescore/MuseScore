@@ -99,6 +99,11 @@ PropertyItem* SlurAndTieSettingsModel::maskSlurTieMeasureNumbers() const
     return m_maskSlurTieMeasureNumbers;
 }
 
+PropertyItem* SlurAndTieSettingsModel::parentheses() const
+{
+    return m_parentheses;
+}
+
 bool SlurAndTieSettingsModel::isLaissezVib() const
 {
     return m_isLaissezVib;
@@ -139,6 +144,7 @@ void SlurAndTieSettingsModel::createProperties()
     m_minLength = buildPropertyItem(mu::engraving::Pid::MIN_LENGTH);
     m_maskSlurTieSignatures = buildPropertyItem(mu::engraving::Pid::MASK_SLURTIE_SIGNATURES);
     m_maskSlurTieMeasureNumbers = buildPropertyItem(mu::engraving::Pid::MASK_SLURTIE_MEASURE_NUMBERS);
+    m_parentheses = buildParenthesesPropertyItem();
     updateIsTiePlacementAvailable();
     updateIsMinLengthAvailable();
     updateisLineStyleAvailable();
@@ -152,9 +158,18 @@ void SlurAndTieSettingsModel::loadProperties()
     loadPropertyItem(m_minLength);
     loadPropertyItem(m_maskSlurTieSignatures);
     loadPropertyItem(m_maskSlurTieMeasureNumbers);
+    loadParenthesesPropertyItem(m_parentheses);
     updateIsTiePlacementAvailable();
     updateIsMinLengthAvailable();
     updateisLineStyleAvailable();
+}
+
+void SlurAndTieSettingsModel::onNotationChanged(const mu::engraving::PropertyIdSet& changedPropertyIdSet,
+                                                const mu::engraving::StyleIdSet& changedStyleIdSet)
+{
+    if (hasParenthesesChange(changedPropertyIdSet, changedStyleIdSet)) {
+        loadParenthesesPropertyItem(m_parentheses);
+    }
 }
 
 void SlurAndTieSettingsModel::updateIsTiePlacementAvailable()

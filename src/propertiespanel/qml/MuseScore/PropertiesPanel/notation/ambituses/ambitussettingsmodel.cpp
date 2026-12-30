@@ -61,6 +61,7 @@ void AmbitusSettingsModel::createProperties()
 
     m_direction = buildPropertyItem(mu::engraving::Pid::MIRROR_HEAD);
     m_lineThickness = buildPropertyItem(mu::engraving::Pid::LINE_WIDTH);
+    m_parentheses = buildParenthesesPropertyItem();
 }
 
 void AmbitusSettingsModel::requestElements()
@@ -82,6 +83,15 @@ void AmbitusSettingsModel::loadProperties()
 
     loadPropertyItem(m_direction);
     loadPropertyItem(m_lineThickness, formatDoubleFunc);
+    loadParenthesesPropertyItem(m_parentheses);
+}
+
+void AmbitusSettingsModel::onNotationChanged(const mu::engraving::PropertyIdSet& changedPropertyIdSet,
+                                             const mu::engraving::StyleIdSet& changedStyleIdSet)
+{
+    if (hasParenthesesChange(changedPropertyIdSet, changedStyleIdSet)) {
+        loadParenthesesPropertyItem(m_parentheses);
+    }
 }
 
 void AmbitusSettingsModel::matchRangesToStaff()
@@ -130,6 +140,11 @@ PropertyItem* AmbitusSettingsModel::direction() const
 PropertyItem* AmbitusSettingsModel::lineThickness() const
 {
     return m_lineThickness;
+}
+
+PropertyItem* AmbitusSettingsModel::parentheses() const
+{
+    return m_parentheses;
 }
 
 PropertyItem* AmbitusSettingsModel::topPitch() const

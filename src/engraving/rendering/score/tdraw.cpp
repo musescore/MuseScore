@@ -2093,10 +2093,14 @@ void TDraw::draw(const Harmony* item, Painter* painter, const PaintOptions& opt)
             painter->setFont(ts->font());
             painter->drawText(ts->pos(), ts->text());
         } else if (const ChordSymbolParen* parenItem = dynamic_cast<const ChordSymbolParen*>(renderItem)) {
-            Parenthesis* p = parenItem->parenItem;
-            painter->translate(parenItem->pos());
-            draw(p, painter, opt);
-            painter->translate(-parenItem->pos());
+            // Persistent internal parens are drawn independently via Harmony::scanElements();
+            // draw only transient generated (Dual-Capo) parens inline here.
+            if (parenItem->ownsParen) {
+                Parenthesis* p = parenItem->parenItem;
+                painter->translate(parenItem->pos());
+                draw(p, painter, opt);
+                painter->translate(-parenItem->pos());
+            }
         }
     }
 
@@ -2627,6 +2631,7 @@ void TDraw::draw(const Parenthesis* item, muse::draw::Painter* painter, const Pa
 {
     TRACE_DRAW_ITEM;
 
+    const Parenthesis::LayoutData* ldata = item->ldata();
     EngravingObject* parent = item->ownershipParent();
     TimeSig* parentTs = parent && parent->isTimeSig() ? toTimeSig(parent) : nullptr;
 
@@ -2634,23 +2639,42 @@ void TDraw::draw(const Parenthesis* item, muse::draw::Painter* painter, const Pa
         return;
     }
 
-    Color penColor = item->curColor(opt);
+    const Color penColor = item->curColor(opt);
+    if (!ldata->paletteGhostSymbols.value().empty()) {
+        static constexpr double PALETTE_GHOST_ALPHA = 0.32;
+        Color ghostColor = penColor;
+        ghostColor.setAlpha(static_cast<int>(ghostColor.alpha() * PALETTE_GHOST_ALPHA + 0.5));
+        painter->setPen(Pen(ghostColor));
+        for (const Parenthesis::PaletteGhostSymbol& ghost : ldata->paletteGhostSymbols.value()) {
+            item->drawSymbol(ghost.symId, painter, ghost.pos, ldata->paletteGhostScale);
+        }
+    }
 
     Pen pen(penColor);
 
-    if (item->ldata()->symId != SymId::noSym) {
+    if (ldata->symId != SymId::noSym) {
         painter->setPen(pen);
-        item->drawSymbol(item->ldata()->symId, painter, PointF(), item->ldata()->symScale);
+        item->drawSymbol(ldata->symId, painter, PointF(), ldata->symScale);
         return;
     }
 
-    painter->setBrush(Brush(pen.color()));
-    pen.setCapStyle(PenCapStyle::RoundCap);
-    pen.setJoinStyle(PenJoinStyle::RoundJoin);
-    pen.setWidthF(item->ldata()->endPointThickness * item->spatium() * item->ldata()->intrinsicMag());
+    painter->setBrush(Brush(penColor));
+    if (item->parenthesisStyle() == ParenthesisStyle::BRACKET) {
+        // Fill closed bracket polygon without stroke so 90-degree corners stay sharp
+        painter->setNoPen();
+    } else {
+        const double strokeWidth = ldata->endPointThickness * item->spatium() * ldata->intrinsicMag();
+        if (strokeWidth > 0.0) {
+            pen.setCapStyle(PenCapStyle::RoundCap);
+            pen.setJoinStyle(PenJoinStyle::RoundJoin);
+            pen.setWidthF(strokeWidth);
+            painter->setPen(pen);
+        } else {
+            painter->setNoPen();
+        }
+    }
 
-    painter->setPen(pen);
-    painter->drawPath(item->ldata()->path());
+    painter->drawPath(ldata->path());
 }
 
 void TDraw::draw(const PartialTieSegment* item, muse::draw::Painter* painter, const PaintOptions& opt)
@@ -3467,13 +3491,15 @@ void TDraw::draw(const TimeSig* item, Painter* painter, const PaintOptions& opt)
 
     const TimeSig::LayoutData* ldata = item->ldata();
 
+    if (!ldata->glyphRuns.empty()) {
+        for (const TimeSig::GlyphRun& run : ldata->glyphRuns) {
+            item->drawSymbols(run.syms, painter, run.pos, item->scale());
+        }
+        return;
+    }
+
     item->drawSymbols(ldata->ns, painter, ldata->pz, item->scale());
     item->drawSymbols(ldata->ds, painter, ldata->pn, item->scale());
-
-    if (item->largeParentheses()) {
-        item->drawSymbol(SymId::timeSigParensLeft,  painter, ldata->pointLargeLeftParen,  item->scale().width());
-        item->drawSymbol(SymId::timeSigParensRight, painter, ldata->pointLargeRightParen, item->scale().width());
-    }
 }
 
 void TDraw::draw(const TimeTickAnchor* item, Painter* painter, const PaintOptions& opt)

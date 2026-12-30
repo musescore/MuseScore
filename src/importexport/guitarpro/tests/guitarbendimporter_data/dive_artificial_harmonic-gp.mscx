@@ -107,7 +107,6 @@
             <durationType>quarter</durationType>
             <Note>
               <eid>P_P</eid>
-              <parentheses>both</parentheses>
               <pitch>64</pitch>
               <tpc>18</tpc>
               <fret>10</fret>
@@ -137,25 +136,12 @@
               <fret>10</fret>
               <string>3</string>
               </Note>
-            <NoteParenGroup>
-              <Parenthesis>
-                <eid>T_T</eid>
-                </Parenthesis>
-              <Parenthesis>
-                <horizontalDirection>right</horizontalDirection>
-                <eid>U_U</eid>
-                </Parenthesis>
-              <Notes>
-                <NoteEID>P_P</NoteEID>
-                </Notes>
-              </NoteParenGroup>
             </Chord>
           <Chord>
-            <eid>V_V</eid>
+            <eid>T_T</eid>
             <durationType>quarter</durationType>
             <Note>
-              <eid>W_W</eid>
-              <parentheses>both</parentheses>
+              <eid>U_U</eid>
               <pitch>60</pitch>
               <tpc>14</tpc>
               <fret>10</fret>
@@ -165,17 +151,17 @@
                 <bendStartTimeFactor>0</bendStartTimeFactor>
                 <bendEndTimeFactor>1</bendEndTimeFactor>
                 <startElement>P_P</startElement>
-                <endElement>W_W</endElement>
-                <eid>X_X</eid>
+                <endElement>U_U</endElement>
+                <eid>V_V</eid>
                 <track>0</track>
                 </GuitarBend>
               </Note>
             <Note>
-              <eid>Y_Y</eid>
+              <eid>W_W</eid>
               <Tie>
                 <startElement>R_R</startElement>
-                <endElement>Y_Y</endElement>
-                <eid>Z_Z</eid>
+                <endElement>W_W</endElement>
+                <eid>X_X</eid>
                 <track>0</track>
                 </Tie>
               <pitch>72</pitch>
@@ -185,28 +171,15 @@
               <fret>10</fret>
               <string>3</string>
               </Note>
-            <NoteParenGroup>
-              <Parenthesis>
-                <eid>a_a</eid>
-                </Parenthesis>
-              <Parenthesis>
-                <horizontalDirection>right</horizontalDirection>
-                <eid>b_b</eid>
-                </Parenthesis>
-              <Notes>
-                <NoteEID>W_W</NoteEID>
-                </Notes>
-              </NoteParenGroup>
             </Chord>
           <Chord>
-            <eid>c_c</eid>
+            <eid>Y_Y</eid>
             <durationType>quarter</durationType>
             <Note>
-              <eid>d_d</eid>
-              <parentheses>both</parentheses>
+              <eid>Z_Z</eid>
               <Accidental>
                 <subtype>accidentalSharp</subtype>
-                <eid>e_e</eid>
+                <eid>a_a</eid>
                 </Accidental>
               <pitch>56</pitch>
               <tpc>22</tpc>
@@ -216,18 +189,18 @@
                 <guitarBendType>dive</guitarBendType>
                 <bendStartTimeFactor>0</bendStartTimeFactor>
                 <bendEndTimeFactor>1</bendEndTimeFactor>
-                <startElement>W_W</startElement>
-                <endElement>d_d</endElement>
-                <eid>f_f</eid>
+                <startElement>U_U</startElement>
+                <endElement>Z_Z</endElement>
+                <eid>b_b</eid>
                 <track>0</track>
                 </GuitarBend>
               </Note>
             <Note>
-              <eid>g_g</eid>
+              <eid>c_c</eid>
               <Tie>
-                <startElement>Y_Y</startElement>
-                <endElement>g_g</endElement>
-                <eid>h_h</eid>
+                <startElement>W_W</startElement>
+                <endElement>c_c</endElement>
+                <eid>d_d</eid>
                 <track>0</track>
                 </Tie>
               <pitch>72</pitch>
@@ -237,25 +210,12 @@
               <fret>10</fret>
               <string>3</string>
               </Note>
-            <NoteParenGroup>
-              <Parenthesis>
-                <eid>i_i</eid>
-                </Parenthesis>
-              <Parenthesis>
-                <horizontalDirection>right</horizontalDirection>
-                <eid>j_j</eid>
-                </Parenthesis>
-              <Notes>
-                <NoteEID>d_d</NoteEID>
-                </Notes>
-              </NoteParenGroup>
             </Chord>
           <Chord>
-            <eid>k_k</eid>
+            <eid>e_e</eid>
             <durationType>eighth</durationType>
             <Note>
-              <eid>l_l</eid>
-              <parentheses>both</parentheses>
+              <eid>f_f</eid>
               <pitch>50</pitch>
               <tpc>16</tpc>
               <fret>10</fret>
@@ -264,18 +224,18 @@
                 <guitarBendType>dive</guitarBendType>
                 <bendStartTimeFactor>0</bendStartTimeFactor>
                 <bendEndTimeFactor>0.983333</bendEndTimeFactor>
-                <startElement>d_d</startElement>
-                <endElement>l_l</endElement>
-                <eid>m_m</eid>
+                <startElement>Z_Z</startElement>
+                <endElement>f_f</endElement>
+                <eid>g_g</eid>
                 <track>0</track>
                 </GuitarBend>
               </Note>
             <Note>
-              <eid>n_n</eid>
+              <eid>h_h</eid>
               <Tie>
-                <startElement>g_g</startElement>
-                <endElement>n_n</endElement>
-                <eid>o_o</eid>
+                <startElement>c_c</startElement>
+                <endElement>h_h</endElement>
+                <eid>i_i</eid>
                 <track>0</track>
                 </Tie>
               <pitch>72</pitch>
@@ -285,24 +245,60 @@
               <fret>10</fret>
               <string>3</string>
               </Note>
-            <NoteParenGroup>
-              <Parenthesis>
-                <eid>p_p</eid>
-                </Parenthesis>
-              <Parenthesis>
-                <horizontalDirection>right</horizontalDirection>
-                <eid>q_q</eid>
-                </Parenthesis>
-              <Notes>
-                <NoteEID>l_l</NoteEID>
-                </Notes>
-              </NoteParenGroup>
             </Chord>
           <Rest>
-            <eid>r_r</eid>
+            <eid>j_j</eid>
             <durationType>eighth</durationType>
             </Rest>
           </voice>
+        <ParenGroup>
+          <Parenthesis>
+            <eid>k_k</eid>
+            </Parenthesis>
+          <Parenthesis>
+            <horizontalDirection>right</horizontalDirection>
+            <eid>l_l</eid>
+            </Parenthesis>
+          <Elements>
+            <ElementEID>P_P</ElementEID>
+            </Elements>
+          </ParenGroup>
+        <ParenGroup>
+          <Parenthesis>
+            <eid>m_m</eid>
+            </Parenthesis>
+          <Parenthesis>
+            <horizontalDirection>right</horizontalDirection>
+            <eid>n_n</eid>
+            </Parenthesis>
+          <Elements>
+            <ElementEID>U_U</ElementEID>
+            </Elements>
+          </ParenGroup>
+        <ParenGroup>
+          <Parenthesis>
+            <eid>o_o</eid>
+            </Parenthesis>
+          <Parenthesis>
+            <horizontalDirection>right</horizontalDirection>
+            <eid>p_p</eid>
+            </Parenthesis>
+          <Elements>
+            <ElementEID>Z_Z</ElementEID>
+            </Elements>
+          </ParenGroup>
+        <ParenGroup>
+          <Parenthesis>
+            <eid>q_q</eid>
+            </Parenthesis>
+          <Parenthesis>
+            <horizontalDirection>right</horizontalDirection>
+            <eid>r_r</eid>
+            </Parenthesis>
+          <Elements>
+            <ElementEID>f_f</ElementEID>
+            </Elements>
+          </ParenGroup>
         </Measure>
       </Staff>
     <SpannerMap>

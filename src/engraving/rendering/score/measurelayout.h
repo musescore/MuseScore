@@ -106,8 +106,7 @@ private:
                                 LayoutContext& ctx);
 
     static void removeRepeatCourtesyParenthesesMeasure(Measure* m, const bool continuation, LayoutContext& ctx);
-    static void removeRepeatCourtesyParenthesis(EngravingItem* item, const DirectionH direction = DirectionH::AUTO);
-    static void addRepeatCourtesyParentheses(Measure* m, const bool continuation,  LayoutContext& ctx);
+    static void addRepeatCourtesyParentheses(Measure* m, const bool continuation, LayoutContext& ctx);
     static void addRepeatCourtesies(Measure* m, LayoutContext& ctx);
     static void removeRepeatCourtesies(Measure* m);
     static void addRepeatContinuationCourtesies(Measure* m, LayoutContext& ctx);

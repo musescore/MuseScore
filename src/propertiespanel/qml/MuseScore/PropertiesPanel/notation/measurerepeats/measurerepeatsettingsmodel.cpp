@@ -45,6 +45,7 @@ void MeasureRepeatSettingsModel::createProperties()
         mu::engraving::Pid::MEASURE_REPEAT_NUMBER_OFFSET, [this](const mu::engraving::Pid pid, const QVariant& newValue) {
         onPropertyValueChanged(pid, notation::OffsetUtils::flipSign(newValue.toDouble()));
     });
+    m_parentheses = buildParenthesesPropertyItem();
 }
 
 void MeasureRepeatSettingsModel::requestElements()
@@ -59,9 +60,23 @@ void MeasureRepeatSettingsModel::loadProperties()
     loadPropertyItem(m_numberPosition, [](const QVariant& elementPropertyValue) -> QVariant {
         return notation::OffsetUtils::flipSign(muse::DataFormatter::roundDouble(elementPropertyValue.toDouble()));
     });
+    loadParenthesesPropertyItem(m_parentheses);
+}
+
+void MeasureRepeatSettingsModel::onNotationChanged(const mu::engraving::PropertyIdSet& changedPropertyIdSet,
+                                                   const mu::engraving::StyleIdSet& changedStyleIdSet)
+{
+    if (hasParenthesesChange(changedPropertyIdSet, changedStyleIdSet)) {
+        loadParenthesesPropertyItem(m_parentheses);
+    }
 }
 
 PropertyItem* MeasureRepeatSettingsModel::numberPosition() const
 {
     return m_numberPosition;
+}
+
+PropertyItem* MeasureRepeatSettingsModel::parentheses() const
+{
+    return m_parentheses;
 }

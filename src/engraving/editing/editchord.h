@@ -25,11 +25,9 @@
 #include "transaction/undoablecommand.h"
 
 #include "../dom/chord.h"
-#include "../dom/parenthesis.h"
 
 namespace mu::engraving {
 class Chord;
-class Note;
 class EngravingItem;
 class Articulation;
 enum class SymId;
@@ -37,21 +35,8 @@ enum class SymId;
 class EditChord
 {
 public:
-    static void addChordParentheses(Chord* chord, std::vector<Note*> notes, bool addToLinked = true, bool generated = false);
-    static void removeChordParentheses(Chord* chord, std::vector<Note*> notes, bool addToLinked = true, bool generated = false);
     static void toggleArticulation(Score* score, SymId attr);
     static bool toggleArticulation(Score* score, EngravingItem* el, Articulation* a);
-
-private:
-
-    static void undoAddParenthesesToNotes(Chord* chord, std::vector<Note*> notes, bool addToLinked = true, bool generated = false);
-    static void undoRemoveParenthesesFromNote(Chord* chord, Note* note, Parenthesis* leftParen, bool removeFromLinked = true);
-    static void undoClearParenthesisGroup(Chord* chord, std::vector<Note*> notes, Parenthesis* leftParen, Parenthesis* rightParen,
-                                          bool removeFromLinked = true);
-
-    static void doAddNoteParentheses(Chord* chord, std::vector<Note*> notes, Parenthesis* leftParen, Parenthesis* rightParen);
-    static void doRemoveSingleNoteParenthesis(Chord* chord, Note* note, Parenthesis* leftParen);
-    static void doRemoveAllNoteParentheses(Chord* chord, Parenthesis* leftParen);
 };
 
 class ChangeChordStaffMove : public UndoableCommand
@@ -104,65 +89,5 @@ public:
 
     UNDO_NAME("ChangeSpanArpeggio")
     UNDO_CHANGED_OBJECTS({ m_chord })
-};
-
-class AddNoteParenthesisInfo : public UndoableCommand
-{
-    OBJECT_ALLOCATOR(engraving, AddNoteParenthesisInfo)
-
-    void redo() override;
-    void undo() override;
-
-    void cleanup(bool wasDone) override;
-
-    Chord* m_chord = nullptr;
-    NoteParenthesisInfo* m_noteParenInfo = nullptr;
-
-public:
-    AddNoteParenthesisInfo(Chord* chord, NoteParenthesisInfo* noteParenInfo)
-        : m_chord(chord), m_noteParenInfo(noteParenInfo) {}
-
-    UNDO_NAME("AddNoteParenthesesInfo")
-    UNDO_TYPE(CommandType::AddNoteParenthesesInfo)
-};
-
-class RemoveNoteParenthesisInfo : public UndoableCommand
-{
-    OBJECT_ALLOCATOR(engraving, RemoveNoteParenthesisInfo)
-
-    void redo() override;
-    void undo() override;
-
-    void cleanup(bool wasDone) override;
-
-    Chord* m_chord = nullptr;
-    NoteParenthesisInfo* m_noteParenInfo = nullptr;
-
-public:
-    RemoveNoteParenthesisInfo(Chord* chord, NoteParenthesisInfo* noteParenInfo)
-        : m_chord(chord), m_noteParenInfo(noteParenInfo) {}
-
-    UNDO_NAME("RemoveNoteParenthesesInfo")
-    UNDO_TYPE(CommandType::RemoveNoteParenthesesInfo)
-};
-
-class RemoveSingleNoteParentheses : public UndoableCommand
-{
-    OBJECT_ALLOCATOR(engraving, RemoveSingleNoteParentheses)
-
-    Chord* m_chord = nullptr;
-    Note* m_note = nullptr;
-    Parenthesis* m_paren = nullptr;
-
-    void redo() override;
-    void undo() override;
-
-public:
-    RemoveSingleNoteParentheses(Chord* chord, Note* note, Parenthesis* paren)
-        : m_chord(chord), m_note(note), m_paren(paren) {}
-
-    UNDO_NAME("RemoveSingleNoteParentheses")
-    UNDO_TYPE(CommandType::RemoveSingleNoteParentheses)
-    UNDO_CHANGED_OBJECTS({ m_chord, m_paren })
 };
 }

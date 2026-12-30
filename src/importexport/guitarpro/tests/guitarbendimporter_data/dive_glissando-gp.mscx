@@ -107,33 +107,20 @@
             <noStem>1</noStem>
             <Note>
               <eid>O_O</eid>
-              <parentheses>both</parentheses>
               <pitch>69</pitch>
               <tpc>17</tpc>
               <fret>14</fret>
               <string>2</string>
               <ghost>1</ghost>
               </Note>
-            <NoteParenGroup>
-              <Parenthesis>
-                <eid>P_P</eid>
-                </Parenthesis>
-              <Parenthesis>
-                <horizontalDirection>right</horizontalDirection>
-                <eid>Q_Q</eid>
-                </Parenthesis>
-              <Notes>
-                <NoteEID>O_O</NoteEID>
-                </Notes>
-              </NoteParenGroup>
             </Chord>
           <Beam>
-            <eid>R_R</eid>
+            <eid>P_P</eid>
             <l1>24</l1>
             <l2>22</l2>
             </Beam>
           <Chord>
-            <eid>S_S</eid>
+            <eid>Q_Q</eid>
             <dots>1</dots>
             <durationType>eighth</durationType>
             <Note>
@@ -148,16 +135,16 @@
                 <bendEndTimeFactor>1</bendEndTimeFactor>
                 <startElement>O_O</startElement>
                 <endElement>L_L</endElement>
-                <eid>T_T</eid>
+                <eid>R_R</eid>
                 <track>0</track>
                 </GuitarBend>
               </Note>
             </Chord>
           <Chord>
-            <eid>U_U</eid>
+            <eid>S_S</eid>
             <durationType>eighth</durationType>
             <Note>
-              <eid>V_V</eid>
+              <eid>T_T</eid>
               <pitch>70</pitch>
               <tpc>12</tpc>
               <fret>15</fret>
@@ -165,20 +152,20 @@
               <Glissando>
                 <text></text>
                 <startElement>L_L</startElement>
-                <endElement>V_V</endElement>
-                <eid>W_W</eid>
+                <endElement>T_T</endElement>
+                <eid>U_U</eid>
                 <track>0</track>
                 <diagonal>1</diagonal>
                 </Glissando>
               </Note>
             </Chord>
           <Rest>
-            <eid>X_X</eid>
+            <eid>V_V</eid>
             <dots>1</dots>
             <durationType>eighth</durationType>
             </Rest>
           <Rest>
-            <eid>Y_Y</eid>
+            <eid>W_W</eid>
             <durationType>half</durationType>
             </Rest>
           </voice>
@@ -186,9 +173,9 @@
       </Staff>
     <SpannerMap>
       <Slur>
-        <startElement>S_S</startElement>
-        <endElement>U_U</endElement>
-        <eid>Z_Z</eid>
+        <startElement>Q_Q</startElement>
+        <endElement>S_S</endElement>
+        <eid>X_X</eid>
         <track>0</track>
         </Slur>
       </SpannerMap>

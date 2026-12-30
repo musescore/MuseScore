@@ -42,6 +42,7 @@ StemSettingsModel::StemSettingsModel(QObject* parent, const muse::modularity::Co
 
 void StemSettingsModel::createProperties()
 {
+    m_parentheses = buildParenthesesPropertyItem();
     m_thickness = buildPropertyItem(Pid::LINE_WIDTH);
     m_length = buildPropertyItem(Pid::USER_LEN);
 
@@ -55,6 +56,9 @@ void StemSettingsModel::createProperties()
 void StemSettingsModel::requestElements()
 {
     m_elementList = m_repository->findElementsByType(ElementType::STEM);
+    if (m_elementList.isEmpty()) {
+        loadParenthesesPropertyItem(m_parentheses);
+    }
 }
 
 void StemSettingsModel::loadProperties()
@@ -68,8 +72,14 @@ void StemSettingsModel::loadProperties()
     };
 
     loadProperties(propertyIdSet);
+    loadParenthesesPropertyItem(m_parentheses);
     updatemeasurementUnits();
     emit useStraightNoteFlagsChanged();
+}
+
+PropertyItem* StemSettingsModel::parentheses() const
+{
+    return m_parentheses;
 }
 
 PropertyItem* StemSettingsModel::thickness() const
@@ -135,6 +145,9 @@ void StemSettingsModel::onNotationChanged(const PropertyIdSet& changedPropertyId
         updateProperties();
     } else {
         loadProperties(changedPropertyIdSet);
+        if (hasParenthesesChange(changedPropertyIdSet, changedStyleIdSet)) {
+            loadParenthesesPropertyItem(m_parentheses);
+        }
     }
 
     if (muse::contains(changedStyleIdSet, Sid::useStraightNoteFlags)) {

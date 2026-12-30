@@ -57,7 +57,9 @@
 #include "mscore.h"
 #include "note.h"
 #include "notedot.h"
+#include "ornament.h"
 #include "pagelockindicator.h"
+#include "parenthesis.h"
 #include "part.h"
 #include "partialtie.h"
 #include "rest.h"
@@ -530,7 +532,143 @@ static RectF changeSelection(EngravingItem* e, bool b)
     RectF r = e->canvasBoundingRect();
     e->setSelected(b);
     r.unite(e->canvasBoundingRect());
+    if (e->isParenthesis()) {
+        if (const Parenthesis* partner = toParenthesis(e)->matchingParenthesis()) {
+            r.unite(partner->canvasBoundingRect());
+        }
+    }
     return r;
+}
+
+static bool containsParenthesis(const std::vector<EngravingItem*>& elements, const Parenthesis* paren)
+{
+    return paren && muse::contains(elements, static_cast<EngravingItem*>(const_cast<Parenthesis*>(paren)));
+}
+
+static void refreshParenthesisPair(Score* score, const Parenthesis* paren)
+{
+    if (!score || !paren) {
+        return;
+    }
+
+    score->addRefresh(paren->canvasBoundingRect());
+    if (const Parenthesis* partner = paren->matchingParenthesis()) {
+        score->addRefresh(partner->canvasBoundingRect());
+    }
+}
+
+bool Selection::canIsolateParenthesis(const Parenthesis* paren) const
+{
+    if (!paren || m_state != SelState::LIST) {
+        return false;
+    }
+
+    if (!containsParenthesis(m_el, paren) || !paren->syncPair()) {
+        return false;
+    }
+
+    const Parenthesis* partner = paren->matchingParenthesis();
+    if (!partner) {
+        return false;
+    }
+
+    // Both sides of the same pair are selected, so edits already apply to both without isolation
+    if (containsParenthesis(m_el, partner)) {
+        return false;
+    }
+
+    return true;
+}
+
+bool Selection::hasIsolatedParentheses() const
+{
+    for (const Parenthesis* paren : m_isolatedParentheses) {
+        if (canIsolateParenthesis(paren)) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+bool Selection::isParenthesisIsolated(const Parenthesis* paren) const
+{
+    return paren
+           && m_isolatedParentheses.count(paren) > 0
+           && canIsolateParenthesis(paren);
+}
+
+void Selection::setParenthesisIsolated(const Parenthesis* paren, bool isolated)
+{
+    if (!paren) {
+        return;
+    }
+
+    if (isolated) {
+        if (!canIsolateParenthesis(paren) || !m_isolatedParentheses.insert(paren).second) {
+            return;
+        }
+        refreshParenthesisPair(m_score, paren);
+        if (m_score) {
+            m_score->setSelectionChanged(true);
+        }
+        return;
+    }
+
+    if (m_isolatedParentheses.erase(paren) == 0) {
+        return;
+    }
+
+    if (containsParenthesis(m_el, paren)) {
+        refreshParenthesisPair(m_score, paren);
+    }
+    if (m_score) {
+        m_score->setSelectionChanged(true);
+    }
+}
+
+void Selection::clearParenthesisIsolation()
+{
+    if (m_isolatedParentheses.empty()) {
+        return;
+    }
+
+    const std::unordered_set<const Parenthesis*> prev = std::move(m_isolatedParentheses);
+    m_isolatedParentheses.clear();
+
+    if (m_score) {
+        for (const Parenthesis* p : prev) {
+            if (containsParenthesis(m_el, p)) {
+                refreshParenthesisPair(m_score, p);
+            }
+        }
+        m_score->setSelectionChanged(true);
+    }
+}
+
+void Selection::pruneIsolatedParentheses()
+{
+    if (m_isolatedParentheses.empty()) {
+        return;
+    }
+
+    bool changed = false;
+    for (auto it = m_isolatedParentheses.begin(); it != m_isolatedParentheses.end();) {
+        const Parenthesis* paren = *it;
+        if (canIsolateParenthesis(paren)) {
+            ++it;
+            continue;
+        }
+        it = m_isolatedParentheses.erase(it);
+        changed = true;
+        if (containsParenthesis(m_el, paren)) {
+            refreshParenthesisPair(m_score, paren);
+        }
+    }
+
+    if (changed && m_score) {
+        m_score->setSelectionChanged(true);
+    }
 }
 
 void Selection::clear()
@@ -540,6 +678,7 @@ void Selection::clear()
         return;
     }
 
+    m_isolatedParentheses.clear();
     for (EngravingItem* e : m_el) {
         e->score()->addRefresh(changeSelection(e, false));
         if (e->isSpanner()) {       // TODO: only visible elements should be selectable?
@@ -565,7 +704,15 @@ void Selection::remove(EngravingItem* el)
 {
     const bool removed = muse::remove(m_el, el);
     el->setSelected(false);
+    if (el->isParenthesis()) {
+        m_isolatedParentheses.erase(toParenthesis(el));
+    }
     if (removed) {
+        if (m_score && el->isParenthesis()) {
+            if (const Parenthesis* partner = toParenthesis(el)->matchingParenthesis()) {
+                m_score->addRefresh(partner->canvasBoundingRect());
+            }
+        }
         updateState();
     }
 }
@@ -577,6 +724,14 @@ void Selection::add(EngravingItem* el)
         return;
     }
     m_el.push_back(el);
+    if (el && el->isParenthesis()) {
+        if (const Parenthesis* partner = toParenthesis(el)->matchingParenthesis()) {
+            m_isolatedParentheses.erase(partner);
+            if (m_score) {
+                m_score->addRefresh(partner->canvasBoundingRect());
+            }
+        }
+    }
     update();
 }
 
@@ -950,6 +1105,40 @@ void Selection::updateSelectedElements()
             appendFiltered(seg);
         }
     }
+
+    // Include attached outer/group parentheses for all range-selected elements so range highlighting is consistent
+    std::unordered_set<EngravingItem*> selectedSet(m_el.begin(), m_el.end());
+    std::vector<EngravingItem*> attachedParens;
+    auto appendParenIfNew = [&selectedSet, &attachedParens](Parenthesis* paren) {
+        if (paren && paren->selectable() && selectedSet.insert(paren).second) {
+            attachedParens.push_back(paren);
+        }
+    };
+    auto appendItemParens = [&appendParenIfNew](const EngravingItem* item) {
+        if (!item) {
+            return;
+        }
+        const EngravingItem* target = item->isSpannerSegment() ? toSpannerSegment(item)->spanner() : item;
+        if (!target) {
+            return;
+        }
+        appendParenIfNew(target->leftParen());
+        appendParenIfNew(target->rightParen());
+        if (const ParenthesisGroup* group = target->elementParenthesisGroup()) {
+            appendParenIfNew(group->leftParen());
+            appendParenIfNew(group->rightParen());
+        }
+    };
+    for (const EngravingItem* item : m_el) {
+        appendItemParens(item);
+        if (item && item->isOrnament()) {
+            const Ornament* ornament = toOrnament(item);
+            appendItemParens(ornament->accidentalAbove());
+            appendItemParens(ornament->accidentalBelow());
+        }
+    }
+    m_el.insert(m_el.end(), attachedParens.begin(), attachedParens.end());
+
     update();
     m_score->setSelectionChanged(true);
 }
@@ -996,6 +1185,7 @@ void Selection::setRange(Segment* startSegment, Segment* endSegment, staff_idx_t
     assert(staffEnd > staffStart && staffEnd <= m_score->nstaves());
     assert(!(endSegment && !startSegment));
 
+    m_isolatedParentheses.clear();
     m_startSegment = startSegment;
     m_endSegment = endSegment;
     m_startBox = startBox;
@@ -1027,6 +1217,7 @@ void Selection::setRangeTicks(const Fraction& tick1, const Fraction& tick2, staf
 {
     assert(staffEnd > staffStart && staffEnd <= m_score->nstaves());
 
+    m_isolatedParentheses.clear();
     m_plannedTick1 = tick1;
     m_plannedTick2 = tick2;
     m_startSegment = m_endSegment = m_activeSegment = nullptr;
@@ -1151,6 +1342,8 @@ void Selection::updateState()
         setState(SelState::LIST);
     }
 
+    pruneIsolatedParentheses();
+
     const EngravingItem* e = element();
     if (!e) {
         return;
@@ -1169,6 +1362,10 @@ void Selection::updateState()
 
 void Selection::setState(SelState s)
 {
+    if (s != SelState::LIST) {
+        m_isolatedParentheses.clear();
+    }
+
     if (m_state == s) {
         return;
     }

@@ -34,6 +34,7 @@
 #include "dom/lyrics.h"
 #include "dom/measure.h"
 #include "dom/note.h"
+#include "dom/parenthesis.h"
 #include "dom/rest.h"
 #include "dom/score.h"
 #include "dom/stemslash.h"
@@ -45,6 +46,22 @@
 
 using namespace mu::engraving;
 using namespace mu::engraving::rendering::score;
+
+namespace {
+bool isBarLineParenthesis(const EngravingItem* item)
+{
+    if (!item || !item->isParenthesis()) {
+        return false;
+    }
+    const Parenthesis* paren = toParenthesis(item);
+    if (const ParenthesisGroup* group = paren->enclosingGroup(); group&& !group->empty()) {
+        const EngravingItem* edge = paren->direction() == DirectionH::RIGHT ? group->elements().back() : group->elements().front();
+        return edge && edge->isBarLine();
+    }
+    const EngravingItem* target = paren->targetItem();
+    return target && target->isBarLine();
+}
+} // namespace
 
 double HorizontalSpacing::computeSpacingForFullSystem(System* system, double stretchReduction, double squeezeFactor,
                                                       bool overrideMinMeasureWidth)
@@ -1176,6 +1193,36 @@ void HorizontalSpacing::setPositionsAndWidths(const std::vector<SegmentPosition>
                 nextSegWidth = std::max(nextSegWidth, minSpaceForPrevSeg);
             } else if (nextSeg->trailer()) {
                 nextSegWidth = nextSeg->minRight() + nextSeg->style().styleAbsolute(Sid::systemTrailerRightMargin);
+            } else if (nextSeg->isEndBarLineType()) {
+                bool hasParen = false;
+                for (const Shape& sh : nextSeg->shapes()) {
+                    for (const ShapeElement& el : sh.elements()) {
+                        if (el.item() && el.item()->isParenthesis()) {
+                            hasParen = true;
+                            break;
+                        }
+                    }
+                    if (hasParen) {
+                        break;
+                    }
+                }
+                if (hasParen) {
+                    // Terminal EndBarLine aligns with the system/staff-line end; any closing parenthesis overhangs into the right margin.
+                    double barRight = 0.0;
+                    for (const Shape& sh : nextSeg->shapes()) {
+                        for (const ShapeElement& el : sh.elements()) {
+                            if (el.ignoreForLayout()) {
+                                continue;
+                            }
+                            if (!el.item() || (!el.item()->isParenthesis() && !el.item()->isArticulationOrFermata())) {
+                                barRight = std::max(barRight, el.right());
+                            }
+                        }
+                    }
+                    nextSegWidth = barRight;
+                } else {
+                    nextSegWidth = nextSeg->minRight();
+                }
             } else {
                 nextSegWidth = nextSeg->minRight();
             }
@@ -1189,6 +1236,18 @@ void HorizontalSpacing::setPositionsAndWidths(const std::vector<SegmentPosition>
 double HorizontalSpacing::getFirstSegmentXPos(Segment* segment, HorizontalSpacingContext& ctx)
 {
     const MStyle& style = segment->style();
+
+    auto parenLeftOverhang = [segment]() -> double {
+        double overhang = 0.0;
+        for (const Shape& sh : segment->shapes()) {
+            for (const ShapeElement& el : sh.elements()) {
+                if (el.item() && el.item()->isParenthesis()) {
+                    overhang = std::max(overhang, -el.left());
+                }
+            }
+        }
+        return overhang;
+    };
 
     double x = 0.0;
     switch (segment->segmentType()) {
@@ -1204,13 +1263,13 @@ double HorizontalSpacing::getFirstSegmentXPos(Segment* segment, HorizontalSpacin
     }
     case SegmentType::Clef:
     case SegmentType::HeaderClef:
-        x = style.styleAbsolute(Sid::clefLeftMargin);
+        x = style.styleAbsolute(Sid::clefLeftMargin) + parenLeftOverhang();
         break;
     case SegmentType::KeySig:
-        x = style.styleAbsolute(Sid::keysigLeftMargin);
+        x = style.styleAbsolute(Sid::keysigLeftMargin) + parenLeftOverhang();
         break;
     case SegmentType::TimeSig:
-        x = style.styleAbsolute(Sid::timesigLeftMargin);
+        x = style.styleAbsolute(Sid::timesigLeftMargin) + parenLeftOverhang();
         break;
     default:
         x = 0.0;
@@ -1560,6 +1619,29 @@ void HorizontalSpacing::computeNotePadding(const Note* note, const EngravingItem
                 minEndPointsDistance = style.styleAbsolute(Sid::minStraightGlissandoLength);
             }
 
+            if (laPoint1.line()->isSpanner()
+                && (laPoint1.line()->isGlissando() || laPoint1.line()->isNoteLine() || laPoint1.line()->isGuitarBend()
+                    || laPoint1.line()->isTie())) {
+                const EngravingItem* line = laPoint1.line();
+                if (line->leftParen() || line->rightParen()) {
+                    const double sp = note->spatium();
+                    const double intPad = style.styleAbsolute(Sid::parenthesisInternalPadding);
+                    const double extPad = style.styleAbsolute(Sid::parenthesisExternalPadding);
+                    const double baseDist = (line->isGlissando() || line->isNoteLine()) ? 0.25 * sp : 0.0;
+                    auto extraForParen = [&](const Parenthesis* p) -> double {
+                        if (!p) {
+                            return 0.0;
+                        }
+                        double w = p->ldata()->bbox().isValid() ? p->ldata()->bbox().width() : 0.0;
+                        if (w <= 0.0) {
+                            w = 0.4 * sp;
+                        }
+                        return std::max(0.0, extPad + w + intPad - baseDist);
+                    };
+                    minEndPointsDistance += extraForParen(line->leftParen()) + extraForParen(line->rightParen());
+                }
+            }
+
             double lapPadding = (laPoint1.pos().x() - note->width()) + minEndPointsDistance - laPoint2.pos().x();
             lapPadding *= scaling;
 
@@ -1693,6 +1775,8 @@ bool HorizontalSpacing::isNeverKernable(const EngravingItem* item)
         return true;
     case ElementType::TIMESIG:
         return !toTimeSig(item)->isAboveStaves();
+    case ElementType::PARENTHESIS:
+        return isBarLineParenthesis(item);
     default:
         return false;
     }
@@ -1700,6 +1784,9 @@ bool HorizontalSpacing::isNeverKernable(const EngravingItem* item)
 
 bool HorizontalSpacing::isAlwaysKernable(const EngravingItem* item)
 {
+    if (isBarLineParenthesis(item)) {
+        return false;
+    }
     return item->isTextBase() || item->isChordLine() || item->isParenthesis() || item->isFretDiagram();
 }
 
@@ -1720,7 +1807,7 @@ KerningType HorizontalSpacing::doComputeKerningType(const EngravingItem* item1, 
     case ElementType::BAR_LINE:
         return item2->isLyrics() || item2->isHarmony() || item2->isFretDiagram() ? KerningType::ALLOW_COLLISION : KerningType::NON_KERNING;
     case ElementType::CHORDLINE:
-        return item2->isBarLine() ? KerningType::ALLOW_COLLISION : KerningType::KERNING;
+        return (item2->isBarLine() || isBarLineParenthesis(item2)) ? KerningType::ALLOW_COLLISION : KerningType::KERNING;
     case ElementType::HARMONY:
     case ElementType::FRET_DIAGRAM:
         return item2->isHarmony() || item2->isFretDiagram() ? KerningType::NON_KERNING : KerningType::KERNING;
@@ -1733,7 +1820,12 @@ KerningType HorizontalSpacing::doComputeKerningType(const EngravingItem* item1, 
     case ElementType::STEM_SLASH:
         return computeStemSlashKerningType(toStemSlash(item1), item2);
     case ElementType::PARENTHESIS:
-        return item2->isBarLine() ? KerningType::NON_KERNING : KerningType::KERNING;
+        if (isBarLineParenthesis(item1)) {
+            return item2->isLyrics() || item2->isHarmony() || item2->isFretDiagram()
+                   ? KerningType::ALLOW_COLLISION
+                   : KerningType::NON_KERNING;
+        }
+        return (item2->isBarLine() || isBarLineParenthesis(item2)) ? KerningType::NON_KERNING : KerningType::KERNING;
     case ElementType::GUITAR_BEND_SEGMENT:
         return item2->isNote() || item2->isRest() ? KerningType::NON_KERNING : KerningType::KERNING;
     default:
@@ -1750,6 +1842,15 @@ KerningType HorizontalSpacing::computeNoteKerningType(const Note* note, const En
     EngravingObject* nextParent = item2->ownershipParent();
     if (nextParent && nextParent->isNote() && toNote(nextParent)->isTrillCueNote()) {
         return KerningType::NON_KERNING;
+    }
+    if (item2->isParenthesis()) {
+        if (const ParenthesisGroup* group = toParenthesis(item2)->enclosingGroup()) {
+            for (const EngravingItem* el : group->elements()) {
+                if (el && el->isNote() && toNote(el)->isTrillCueNote()) {
+                    return KerningType::NON_KERNING;
+                }
+            }
+        }
     }
 
     Chord* c = note->chord();

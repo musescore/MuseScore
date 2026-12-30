@@ -47,6 +47,9 @@ private:
         // Reset every single chord
         bool hAlign = true;
         HarmonyInfo* info = nullptr;
+        int chordIdx = 0;
+        size_t internalParenCursor = 0;
+        bool usePersistentParens = true;
 
         // Reset every render() call
         std::stack<PointF> stack;
@@ -65,7 +68,7 @@ private:
     };
 
     static PointF calculateBoundingRect(const Harmony* item, Harmony::LayoutData* ldata, const LayoutContext& ctx);
-    static void layoutModifierParentheses(const Harmony* item, const LayoutContext& ctx);
+    static void layoutModifierParentheses(const Harmony* item, const std::vector<HarmonyRenderItem*>& itemList, const LayoutContext& ctx);
 
     static void render(Harmony* item, Harmony::LayoutData* ldata, const LayoutContext& ctx);
     static void doRenderSingleHarmony(Harmony* item, Harmony::LayoutData* ldata, HarmonyRenderCtx& harmonyCtx, int rootTpc, int bassTpc,

@@ -60,4 +60,13 @@ Column {
             { text: qsTrc("propertiespanel", "Below"), value: ArticulationTypes.TYPE_BOTTOM }
         ]
     }
+
+    ParenthesesSection {
+        id: parenthesesSection
+
+        propertyItem: root.model ? root.model.parentheses : null
+
+        navigationPanel: root.navigationPanel
+        navigationRowStart: placementSection.navigationRowEnd + 1
+    }
 }

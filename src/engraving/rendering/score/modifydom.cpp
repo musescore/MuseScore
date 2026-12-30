@@ -35,6 +35,8 @@
 #include "dom/part.h"
 #include "dom/score.h"
 #include "editing/addremoveelement.h"
+#include "editing/editparentheses.h"
+#include "editing/transaction/undostack.h"
 #include "rendering/score/chordlayout.h"
 
 using namespace mu::engraving::rendering::score;
@@ -527,6 +529,15 @@ void ModifyDom::sortMeasureSegments(Measure* measure, LayoutContext& ctx)
             }
         }
     }
+}
+
+void ModifyDom::validateParenthesisGroups(Measure* measure)
+{
+    if (!measure || !measure->score() || measure->score()->undoStack()->isLocked()) {
+        return;
+    }
+
+    EditParentheses::validateAndSplitParenthesisGroups(measure);
 }
 
 void ModifyDom::removeAndAddBeginSegments(Measure* measure)

@@ -22,6 +22,7 @@
 #include "paddingtable.h"
 
 #include "dom/engravingitem.h"
+#include "dom/parenthesis.h"
 #include "style/style.h"
 #include "thirdparty/kors_logger/src/log_base.h"
 
@@ -280,17 +281,22 @@ const ParenPaddingTable& ParenPaddingTables::getTableFor(const EngravingItem* pa
 {
     switch (parent->type()) {
     case ElementType::NOTE:
+    case ElementType::REST:
     case ElementType::CHORD:
         return noteParenPaddingTable;
+    case ElementType::ACCIDENTAL:
+        return accidentalParenPaddingTable;
     case ElementType::KEYSIG:
         return keySigParenPaddingTable;
     case ElementType::TIMESIG:
         return timeSigParenPaddingTable;
     case ElementType::CLEF:
         return clefParenPaddingTable;
+    case ElementType::BAR_LINE:
+    case ElementType::MEASURE_REPEAT:
+        return barLineParenPaddingTable;
     default:
-        ASSERT_X("Not a valid parenthesised type")
-        return noteParenPaddingTable; // Just to return something
+        return defaultParenPaddingTable;
     }
 }
 
@@ -306,9 +312,12 @@ void NoteParenPaddingTable::update(const MStyle& style)
 {
     const double spatium = style.spatium();
     const double minPadUnit = 0.1 * spatium;
+    const double chordBracketDist = style.styleAbsolute(Sid::chordBracketNoteDistance);
     init(minPadUnit);
 
+    m_parenBefore[ElementType::ACCIDENTAL] = style.styleAbsolute(Sid::accidentalNoteDistance);
     m_parenBefore[ElementType::ARPEGGIO] = style.styleAbsolute(Sid::arpeggioAccidentalDistance);
+    m_parenBefore[ElementType::CHORD_BRACKET] = chordBracketDist;
     m_parenBefore[ElementType::BAR_LINE] = style.styleAbsolute(Sid::barAccidentalDistance);
     m_parenBefore[ElementType::CLEF] = 0.6 * spatium;
     m_parenBefore[ElementType::HOOK] = 0.35 * spatium;
@@ -323,6 +332,7 @@ void NoteParenPaddingTable::update(const MStyle& style)
 
     m_parenAfter[ElementType::ACCIDENTAL] = std::max(style.styleAbsolute(Sid::accidentalNoteDistance), 0.35 * spatium);
     m_parenAfter[ElementType::ARPEGGIO] = 0.6 * spatium;
+    m_parenAfter[ElementType::CHORD_BRACKET] = chordBracketDist;
     m_parenAfter[ElementType::BAR_LINE] = style.styleAbsolute(Sid::noteBarDistance);
     m_parenAfter[ElementType::CLEF] = 0.8 * spatium;
     m_parenAfter[ElementType::KEYSIG] = 0.75 * spatium;
@@ -332,6 +342,42 @@ void NoteParenPaddingTable::update(const MStyle& style)
     m_parenAfter[ElementType::STEM] = style.styleAbsolute(Sid::minNoteDistance);
     m_parenAfter[ElementType::TIMESIG] = 0.75 * spatium;
     m_parenAfter[ElementType::PARENTHESIS] = style.styleAbsolute(Sid::minNoteDistance) * 0.5;
+}
+
+void AccidentalParenPaddingTable::update(const MStyle& style)
+{
+    const double spatium = style.spatium();
+    const double minPadUnit = 0.1 * spatium;
+    const double ledgerLength = style.styleAbsolute(Sid::ledgerLineLength);
+    const double accNoteDist = style.styleAbsolute(Sid::accidentalNoteDistance);
+    const double noteToAcc = std::max(accNoteDist, 0.35 * spatium);
+    init(minPadUnit);
+
+    // Mirrors PaddingTable[*][ACCIDENTAL]
+    m_parenBefore[ElementType::NOTE] = noteToAcc;
+    m_parenBefore[ElementType::LEDGER_LINE] = std::max(accNoteDist, noteToAcc - ledgerLength / 2);
+    m_parenBefore[ElementType::HOOK] = 0.35 * spatium;
+    m_parenBefore[ElementType::NOTEDOT] = 0.35 * spatium;
+    m_parenBefore[ElementType::REST] = 0.45 * spatium;
+    m_parenBefore[ElementType::CLEF] = 0.6 * spatium;
+    m_parenBefore[ElementType::BAR_LINE] = style.styleAbsolute(Sid::barAccidentalDistance);
+    m_parenBefore[ElementType::KEYSIG] = 1.6 * spatium;
+    m_parenBefore[ElementType::TIMESIG] = 0.8 * spatium;
+    m_parenBefore[ElementType::ARPEGGIO] = style.styleAbsolute(Sid::arpeggioAccidentalDistance);
+    m_parenBefore[ElementType::CHORD_BRACKET] = style.styleAbsolute(Sid::chordBracketNoteDistance);
+    m_parenBefore[ElementType::STEM] = 0.35 * spatium;
+    m_parenBefore[ElementType::ARTICULATION] = 0.25 * spatium;
+    m_parenBefore[ElementType::LAISSEZ_VIB_SEGMENT] = 0.35 * spatium;
+    m_parenBefore[ElementType::ACCIDENTAL] = minPadUnit;
+    m_parenBefore[ElementType::PARENTHESIS] = minPadUnit;
+
+    // Mirrors PaddingTable[ACCIDENTAL][*]
+    m_parenAfter[ElementType::NOTE] = accNoteDist;
+    m_parenAfter[ElementType::STEM] = accNoteDist;
+    m_parenAfter[ElementType::LEDGER_LINE] = 0.18 * spatium;
+    m_parenAfter[ElementType::CHORD_BRACKET] = style.styleAbsolute(Sid::chordBracketNoteDistance);
+    m_parenAfter[ElementType::ACCIDENTAL] = minPadUnit;
+    m_parenAfter[ElementType::PARENTHESIS] = minPadUnit;
 }
 
 void KeySigParenPaddingTable::update(const MStyle& style)
@@ -419,4 +465,51 @@ void ClefParenPaddingTable::update(const MStyle& style)
     m_parenAfter[ElementType::STEM] = 0.35 * spatium;
     m_parenAfter[ElementType::TIMESIG] = 0.2 * spatium;
     m_parenAfter[ElementType::PARENTHESIS] = 1.0 * spatium;
+}
+
+void BarLineParenPaddingTable::update(const MStyle& style)
+{
+    const double spatium = style.spatium();
+    const double minPadUnit = 0.1 * spatium;
+    const double ledgerPad = 0.25 * spatium;
+    const double ledgerLength = style.styleAbsolute(Sid::ledgerLineLength);
+    init(minPadUnit);
+
+    const double noteBarDist = style.styleAbsolute(Sid::noteBarDistance);
+    const double barNoteDist = style.styleAbsolute(Sid::barNoteDistance);
+
+    m_parenBefore[ElementType::NOTE] = noteBarDist;
+    m_parenBefore[ElementType::REST] = noteBarDist;
+    m_parenBefore[ElementType::STEM] = noteBarDist;
+    m_parenBefore[ElementType::HOOK] = 1.0 * spatium;
+    m_parenBefore[ElementType::NOTEDOT] = 0.8 * spatium;
+    m_parenBefore[ElementType::LEDGER_LINE] = std::max(noteBarDist - ledgerLength, ledgerPad);
+    m_parenBefore[ElementType::ACCIDENTAL] = 0.5 * spatium;
+    m_parenBefore[ElementType::CLEF] = style.styleAbsolute(Sid::clefBarlineDistance);
+    m_parenBefore[ElementType::KEYSIG] = style.styleAbsolute(Sid::keyBarlineDistance);
+    m_parenBefore[ElementType::TIMESIG] = style.styleAbsolute(Sid::timesigBarlineDistance);
+    m_parenBefore[ElementType::BAR_LINE] = 0.5 * spatium;
+    m_parenBefore[ElementType::PARENTHESIS] = 0.5 * spatium;
+
+    m_parenAfter[ElementType::NOTE] = barNoteDist;
+    m_parenAfter[ElementType::REST] = barNoteDist;
+    m_parenAfter[ElementType::STEM] = barNoteDist;
+    m_parenAfter[ElementType::ACCIDENTAL] = style.styleAbsolute(Sid::barAccidentalDistance);
+    m_parenAfter[ElementType::LEDGER_LINE] = std::max(barNoteDist - ledgerLength, ledgerPad);
+    m_parenAfter[ElementType::CLEF] = style.styleAbsolute(Sid::clefLeftMargin);
+    m_parenAfter[ElementType::KEYSIG] = style.styleAbsolute(Sid::keysigLeftMargin);
+    m_parenAfter[ElementType::TIMESIG] = style.styleAbsolute(Sid::timesigLeftMargin);
+    m_parenAfter[ElementType::ARPEGGIO] = 0.65 * spatium;
+    m_parenAfter[ElementType::HOOK] = 0.35 * spatium;
+    m_parenAfter[ElementType::NOTEDOT] = 0.35 * spatium;
+    m_parenAfter[ElementType::BAR_LINE] = 0.5 * spatium;
+    m_parenAfter[ElementType::PARENTHESIS] = 0.5 * spatium;
+}
+
+void DefaultParenPaddingTable::update(const MStyle& style)
+{
+    const double externalPadding = Parenthesis::DEFAULT_EXTERNAL_PADDING.toAbsolute(style.spatium());
+    init(externalPadding);
+    m_parenBefore[ElementType::BAR_LINE] = std::max(externalPadding, style.styleAbsolute(Sid::barAccidentalDistance));
+    m_parenAfter[ElementType::BAR_LINE] = std::max(externalPadding, style.styleAbsolute(Sid::noteBarDistance) * 0.75);
 }

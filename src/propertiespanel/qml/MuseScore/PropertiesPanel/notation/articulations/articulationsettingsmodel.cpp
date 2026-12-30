@@ -23,6 +23,7 @@
 
 #include "engraving/dom/articulation.h"
 #include "engraving/dom/tapping.h"
+#include "engraving/editing/editparentheses.h"
 
 #include "log.h"
 #include "translation.h"
@@ -44,6 +45,7 @@ ArticulationSettingsModel::ArticulationSettingsModel(QObject* parent, const muse
 void ArticulationSettingsModel::createProperties()
 {
     m_placement = buildPropertyItem(mu::engraving::Pid::ARTICULATION_ANCHOR);
+    m_parentheses = buildParenthesesPropertyItem();
 }
 
 void ArticulationSettingsModel::requestElements()
@@ -67,7 +69,20 @@ void ArticulationSettingsModel::requestElements()
 void ArticulationSettingsModel::loadProperties()
 {
     loadPropertyItem(m_placement);
+    loadParenthesesPropertyItem(m_parentheses);
     updateIsPlacementAvailable();
+}
+
+void ArticulationSettingsModel::onNotationChanged(const mu::engraving::PropertyIdSet& changedPropertyIdSet,
+                                                  const mu::engraving::StyleIdSet& changedStyleIdSet)
+{
+    if (muse::contains(changedPropertyIdSet, Pid::ARTICULATION_ANCHOR)) {
+        loadPropertyItem(m_placement);
+    }
+
+    if (hasParenthesesChange(changedPropertyIdSet, changedStyleIdSet)) {
+        loadParenthesesPropertyItem(m_parentheses);
+    }
 }
 
 void ArticulationSettingsModel::updateIsPlacementAvailable()
@@ -93,9 +108,25 @@ void ArticulationSettingsModel::updateIsPlacementAvailable()
     }
 }
 
+QList<EngravingItem*> ArticulationSettingsModel::parenthesesTargetElements() const
+{
+    QList<EngravingItem*> targets;
+    for (EngravingItem* item : m_elementList) {
+        if (EditParentheses::canHaveParentheses(item)) {
+            targets.push_back(item);
+        }
+    }
+    return targets;
+}
+
 PropertyItem* ArticulationSettingsModel::placement() const
 {
     return m_placement;
+}
+
+PropertyItem* ArticulationSettingsModel::parentheses() const
+{
+    return m_parentheses;
 }
 
 bool ArticulationSettingsModel::isPlacementAvailable() const

@@ -386,7 +386,7 @@ bool BarLine::acceptDrop(EditData& data) const
             return m->acceptDrop(data);
         }
     }
-    return false;
+    return EngravingItem::acceptDrop(data);
 }
 
 //---------------------------------------------------------
@@ -482,6 +482,8 @@ EngravingItem* BarLine::drop(Transaction& tx, EditData& data)
             }
             return m->drop(tx, data);
         }
+    } else if (e->isParenthesis()) {
+        return EngravingItem::drop(tx, data);
     }
     return nullptr;
 }
@@ -715,7 +717,7 @@ void BarLine::endDragGrip(EditData& ed)
 
 void BarLine::scanElements(std::function<void(EngravingItem*)> func)
 {
-    func(this);
+    EngravingItem::scanElements(func);
     for (EngravingItem* e : m_el) {
         e->scanElements(func);
     }

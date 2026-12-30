@@ -1,4 +1,4 @@
-﻿/*
+/*
  * SPDX-License-Identifier: GPL-3.0-only
  * MuseScore-Studio-CLA-applies
  *
@@ -90,6 +90,7 @@ public:
         TYPE_NOTEHEAD,
         TYPE_STEM,
         TYPE_HOOK,
+        TYPE_NOTEDOT,
         TYPE_FERMATA,
         TYPE_TEMPO,
         TYPE_A_TEMPO,
@@ -97,12 +98,14 @@ public:
         TYPE_GLISSANDO,
         TYPE_BARLINE,
         TYPE_BREATH,
+        TYPE_BREATH_NOTATION,
         TYPE_MARKER,
         TYPE_SECTIONBREAK,
         TYPE_JUMP,
         TYPE_KEYSIGNATURE,
         TYPE_ACCIDENTAL,
         TYPE_ARPEGGIO,
+        TYPE_ARPEGGIO_NOTATION,
         TYPE_CHORD_BRACKET,
         TYPE_FRET_DIAGRAM,
         TYPE_PEDAL,
@@ -156,6 +159,7 @@ public:
         TYPE_SYMBOL,
         TYPE_NOTELINE,
         TYPE_PLAY_COUNT_TEXT,
+        TYPE_PARENTHESIS,
     };
     Q_ENUM(PropertiesPanelModelType)
 
@@ -247,6 +251,12 @@ protected:
     void setPosition(PropertyItem* propertyItem, Position position);
     void resetPosition(PropertyItem* propertyItem);
 
+    PropertyItem* buildParenthesesPropertyItem();
+    void loadParenthesesPropertyItem(PropertyItem* propertyItem);
+    virtual QList<mu::engraving::EngravingItem*> parenthesesTargetElements() const;
+    bool hasParenthesesChange(const mu::engraving::PropertyIdSet& changedPropertyIdSet,
+                              const mu::engraving::StyleIdSet& changedStyleIdSet) const;
+
     bool isNotationExisting() const;
 
     engraving::PropertyValue valueToElementUnits(const mu::engraving::Pid& pid, const QVariant& value,
@@ -294,6 +304,9 @@ private:
                           std::function<void(const mu::engraving::Pid propertyId)> onPropertyResetCallBack = nullptr);
 
     mu::engraving::Sid styleIdByPropertyId(const mu::engraving::Pid pid) const;
+
+    void onParenthesesValueChanged(PropertyItem* propertyItem, const QVariant& newValue);
+    void onParenthesesValueReset(PropertyItem* propertyItem);
 
     QString m_title;
     muse::ui::IconCode::Code m_icon = muse::ui::IconCode::Code::NONE;

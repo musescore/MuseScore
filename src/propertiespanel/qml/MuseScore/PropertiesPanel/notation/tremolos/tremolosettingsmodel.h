@@ -34,6 +34,7 @@ class TremoloSettingsModel : public PropertiesPanelAbstractModel
 
     Q_PROPERTY(mu::propertiespanel::PropertyItem * style READ style CONSTANT)
     Q_PROPERTY(mu::propertiespanel::PropertyItem * direction READ direction CONSTANT)
+    Q_PROPERTY(mu::propertiespanel::PropertyItem * parentheses READ parentheses CONSTANT)
 
 public:
     explicit TremoloSettingsModel(QObject* parent, const muse::modularity::ContextPtr& iocCtx, IElementRepositoryService* repository);
@@ -46,11 +47,16 @@ public:
 
     PropertyItem* style() const;
     PropertyItem* direction() const;
+    PropertyItem* parentheses() const;
 
 private:
     void loadProperties(const mu::engraving::PropertyIdSet& allowedPropertyIdSet);
+    QList<mu::engraving::EngravingItem*> parenthesesTargetElements() const override;
+
+    QList<mu::engraving::EngravingItem*> m_twoChordTremolos;
 
     PropertyItem* m_style = nullptr;
     PropertyItem* m_direction = nullptr;
+    PropertyItem* m_parentheses = nullptr;
 };
 }

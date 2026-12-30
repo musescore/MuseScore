@@ -40,22 +40,7 @@ Column {
     spacing: 12
 
     function focusOnFirst() {
-        bracketType.focusOnFirst()
-    }
-
-    FlatRadioButtonGroupPropertyView {
-        id: bracketType
-        titleText: qsTrc("propertiespanel", "Bracket type")
-        propertyItem: root.model ? root.model.bracketType : null
-
-        navigationPanel: root.navigationPanel
-        navigationRowStart: root.navigationRowStart
-
-        model: [
-            { text: qsTrc("propertiespanel", "None", "bracket type"), value: AccidentalTypes.BRACKET_TYPE_NONE },
-            { iconCode: IconCode.BRACKET_PARENTHESES, value: AccidentalTypes.BRACKET_TYPE_PARENTHESIS, title: qsTrc("propertiespanel", "Parentheses", "bracket type") },
-            { iconCode: IconCode.BRACKET_PARENTHESES_SQUARE, value: AccidentalTypes.BRACKET_TYPE_BRACKET, title: qsTrc("propertiespanel", "Brackets", "bracket type") }
-        ]
+        smallAccidentalCheckBox.navigation.requestActive()
     }
 
     PropertyCheckBox {
@@ -67,7 +52,16 @@ Column {
 
         navigation.name: "SmallAccidentalBox"
         navigation.panel: root.navigationPanel
-        navigation.row: bracketType.navigationRowEnd + 1
+        navigation.row: root.navigationRowStart
+    }
+
+    ParenthesesSection {
+        id: parenthesesSection
+
+        propertyItem: root.model ? root.model.parentheses : null
+
+        navigationPanel: root.navigationPanel
+        navigationRowStart: smallAccidentalCheckBox.navigation.row + 1
     }
 
     PropertyView {
@@ -76,7 +70,7 @@ Column {
 
         navigationName: "Stacking order"
         navigationPanel: root.navigationPanel
-        navigationRowStart: smallAccidentalCheckBox.navigationRowEnd + 1
+        navigationRowStart: parenthesesSection.navigationRowEnd + 1
         navigationRowEnd: moveRight.navigation.row
 
         titleText: qsTrc("propertiespanel", "Horizontal order")

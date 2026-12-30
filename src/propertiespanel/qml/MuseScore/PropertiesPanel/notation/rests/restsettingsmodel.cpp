@@ -22,6 +22,8 @@
 
 #include "restsettingsmodel.h"
 
+#include "engraving/editing/editparentheses.h"
+
 using namespace mu::engraving;
 
 namespace mu::propertiespanel {
@@ -37,9 +39,15 @@ PropertyItem* RestSettingsModel::alignWithOtherRests() const
     return m_alignWithOtherRests;
 }
 
+PropertyItem* RestSettingsModel::parentheses() const
+{
+    return m_parentheses;
+}
+
 void RestSettingsModel::createProperties()
 {
     m_alignWithOtherRests = buildPropertyItem(Pid::ALIGN_WITH_OTHER_RESTS);
+    m_parentheses = buildParenthesesPropertyItem();
 }
 
 void RestSettingsModel::requestElements()
@@ -50,5 +58,28 @@ void RestSettingsModel::requestElements()
 void RestSettingsModel::loadProperties()
 {
     loadPropertyItem(m_alignWithOtherRests);
+    loadParenthesesPropertyItem(m_parentheses);
+}
+
+void RestSettingsModel::onNotationChanged(const PropertyIdSet& changedPropertyIdSet, const StyleIdSet& changedStyleIdSet)
+{
+    if (muse::contains(changedPropertyIdSet, Pid::ALIGN_WITH_OTHER_RESTS)) {
+        loadPropertyItem(m_alignWithOtherRests);
+    }
+
+    if (hasParenthesesChange(changedPropertyIdSet, changedStyleIdSet)) {
+        loadParenthesesPropertyItem(m_parentheses);
+    }
+}
+
+QList<EngravingItem*> RestSettingsModel::parenthesesTargetElements() const
+{
+    QList<EngravingItem*> targets;
+    for (EngravingItem* item : m_elementList) {
+        if (EditParentheses::canHaveParentheses(item)) {
+            targets.push_back(item);
+        }
+    }
+    return targets;
 }
 } // namespace mu::propertiespanel

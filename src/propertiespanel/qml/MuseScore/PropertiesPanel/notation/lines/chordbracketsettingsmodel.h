@@ -35,6 +35,7 @@ class ChordBracketSettingsModel : public PropertiesPanelAbstractModel
     Q_PROPERTY(PropertyItem * bracketRightSide READ bracketRightSide CONSTANT)
     Q_PROPERTY(PropertyItem * hookPos READ hookPos CONSTANT)
     Q_PROPERTY(PropertyItem * hookLen READ hookLen CONSTANT)
+    Q_PROPERTY(mu::propertiespanel::PropertyItem * parentheses READ parentheses CONSTANT)
 
     Q_PROPERTY(bool isBracket READ isBracket NOTIFY isBracketChanged)
 
@@ -44,6 +45,7 @@ public:
     PropertyItem* bracketRightSide() const { return m_bracketRightSide; }
     PropertyItem* hookPos() const { return m_hookPos; }
     PropertyItem* hookLen() const { return m_hookLen; }
+    PropertyItem* parentheses() const { return m_parentheses; }
 
     bool isBracket() const { return m_isBracket; }
 
@@ -53,10 +55,13 @@ signals:
 private:
     void createProperties() override;
     void loadProperties() override;
+    void onNotationChanged(const mu::engraving::PropertyIdSet& changedPropertyIdSet,
+                           const mu::engraving::StyleIdSet& changedStyleIdSet) override;
 
     PropertyItem* m_bracketRightSide = nullptr;
     PropertyItem* m_hookPos = nullptr;
     PropertyItem* m_hookLen = nullptr;
+    PropertyItem* m_parentheses = nullptr;
 
     void updateIsBracket();
     bool m_isBracket;

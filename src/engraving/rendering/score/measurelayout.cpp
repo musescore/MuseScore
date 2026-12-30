@@ -53,6 +53,7 @@
 #include "dom/utils.h"
 
 #include "editing/editkeysig.h"
+#include "editing/editparentheses.h"
 #include "types/typesconv.h"
 
 #include "arpeggiolayout.h"
@@ -144,6 +145,9 @@ void MeasureLayout::layout2(Measure* item, LayoutContext& ctx)
             }
         }
     }
+
+    // Re-layout Measure-owned parenthesis groups after final page/staff vertical justification
+    ParenthesisLayout::layoutMeasureParenthesisGroups(item, ctx);
 }
 
 void MeasureLayout::moveToNextMeasure(LayoutContext& ctx)
@@ -213,6 +217,7 @@ void MeasureLayout::layoutMeasure(MeasureBase* currentMB, LayoutContext& ctx)
     ModifyDom::createStems(measure,  ctx);
     ModifyDom::setTrackForChordGraceNotes(measure, ctx.dom());
     ModifyDom::sortMeasureSegments(measure, ctx);
+    ModifyDom::validateParenthesisGroups(measure);
     // --------------------
     //
     // calculate accidentals and note lines,
@@ -329,6 +334,9 @@ void MeasureLayout::layoutMeasure(MeasureBase* currentMB, LayoutContext& ctx)
     } else if (seg) {
         ctx.mutDom().undoRemoveElement(seg);
     }
+
+    // Pre-spacing pass for Measure-owned parenthesis groups before Segment::createShapes()
+    ParenthesisLayout::layoutMeasureParenthesisGroups(measure, ctx);
 
     for (Segment& s : measure->segments()) {
         if (s.isEndBarLineType()) {
@@ -729,6 +737,9 @@ void MeasureLayout::layoutMeasureElements(Measure* m, LayoutContext& ctx)
                         e->mutldata()->setPosX((x2 - x1 - shEL->width()) * .5 + x1 - s.x() - shEL->x());
                     }
                 }
+                if (e->isMeasureRepeat() && (e->leftParen() || e->rightParen())) {
+                    ParenthesisLayout::layoutParentheses(e, ctx);
+                }
                 s.createShape(staffIdx);            // DEBUG
             } else if (e->isRest()) {
                 e->mutldata()->setPosX(0);
@@ -973,6 +984,11 @@ void MeasureLayout::createEndBarLines(Measure* m, bool isLastMeasureInSystem, La
                 continue;
             }
             barLine->mutldata()->moveX(barlineWidth - barLine->width());
+        }
+        // Lay out Measure-owned parenthesis groups after end barlines are positioned so
+        // barlineSeg->createShapes() includes barline parentheses for HorizontalSpacing.
+        if (m->parenthesisGroups() && !m->parenthesisGroups()->empty()) {
+            ParenthesisLayout::layoutMeasureParenthesisGroups(m, ctx);
         }
         barlineSeg->createShapes();
     }
@@ -1392,24 +1408,6 @@ void MeasureLayout::setCourtesyClef(Measure* m, const Fraction& refClefTick, con
     }
 }
 
-static void calcParenTopBottom(Parenthesis* item, double& top, double& bottom, LayoutContext& ctx)
-{
-    EngravingItem* parent = item->layoutParent();
-    const double spatium = item->spatium();
-    if (!parent) {
-        return;
-    }
-
-    if (!parent->ldata()->isValid()) {
-        TLayout::layoutItem(parent, ctx);
-    }
-
-    RectF bbox = parent->ldata()->bbox();
-
-    top = std::min(top, bbox.top() + parent->pos().y() + spatium / 4);
-    bottom = std::max(bottom, bbox.bottom() + parent->pos().y() - spatium / 4);
-}
-
 void MeasureLayout::addRepeatCourtesyParentheses(Measure* m, const bool continuation, LayoutContext& ctx)
 {
     const SegmentType tsSegType = continuation ? SegmentType::TimeSigStartRepeatAnnounce : SegmentType::TimeSigRepeatAnnounce;
@@ -1417,9 +1415,12 @@ void MeasureLayout::addRepeatCourtesyParentheses(Measure* m, const bool continua
     const SegmentType clefSegType = continuation ? SegmentType::ClefStartRepeatAnnounce : SegmentType::ClefRepeatAnnounce;
 
     const Fraction sigTick = continuation ? Fraction(0, 1) : m->ticks();
+    Segment* clefSeg = m->findSegmentR(clefSegType, sigTick);
+    Segment* ksSeg = m->findSegmentR(ksSegType, sigTick);
+    Segment* tsSeg = m->findSegmentR(tsSegType, sigTick);
 
     auto elShouldHaveParenthesis = [&](const Segment* seg, const track_idx_t track) -> bool {
-        if (!seg || !seg->enabled() || track > ctx.dom().ntracks()) {
+        if (!seg || !seg->enabled() || track >= ctx.dom().ntracks()) {
             return false;
         }
 
@@ -1436,7 +1437,24 @@ void MeasureLayout::addRepeatCourtesyParentheses(Measure* m, const bool continua
         }
 
         const EngravingItem* el = seg->element(track);
-        return el && el->visible();
+        if (!el || !el->visible()) {
+            return false;
+        }
+        if (el->isTimeSig() && !toTimeSig(el)->showOnThisStaff()) {
+            return false;
+        }
+        return true;
+    };
+
+    auto hasUserParentheses = [m](const EngravingItem* el) -> bool {
+        if (!el) {
+            return false;
+        }
+        if ((el->leftParen() && !el->leftParen()->generated()) || (el->rightParen() && !el->rightParen()->generated())) {
+            return true;
+        }
+        const ParenthesisGroup* group = m->findParenthesisGroupForItem(el);
+        return group && group->anyParen() && !group->anyParen()->generated();
     };
 
     auto timeSigShouldHaveOwnParentheses = [&](const Segment* seg, const track_idx_t track) -> bool {
@@ -1452,127 +1470,95 @@ void MeasureLayout::addRepeatCourtesyParentheses(Measure* m, const bool continua
         return ctx.conf().styleV(Sid::timeSigPlacement).value<TimeSigPlacement>() != TimeSigPlacement::NORMAL;
     };
 
-    auto createParenthesesForSegments = [&](Segment* leftSeg, Segment* rightSeg, track_idx_t track) -> void {
-        double top = DBL_MAX;
-        double bottom = -DBL_MAX;
-        EngravingItem* leftItem = leftSeg ? leftSeg->element(track) : nullptr;
-        EngravingItem* rightItem = rightSeg ? rightSeg->element(track) : nullptr;
-        Parenthesis* leftParen = nullptr;
-        if (leftItem) {
-            leftItem->setParenthesesMode(leftItem->rightParen() ? ParenthesesMode::BOTH : ParenthesesMode::LEFT, true, true);
-            leftParen = leftItem->leftParen();
-        }
-        Parenthesis* rightParen = nullptr;
-        if (rightItem) {
-            rightItem->setParenthesesMode(rightItem->leftParen() ? ParenthesesMode::BOTH : ParenthesesMode::RIGHT, true, true);
-            rightParen = rightItem->rightParen();
-        }
-        bool needsBigTimeSigAdjust = leftSeg && rightSeg && leftSeg == rightSeg && leftSeg->isType(SegmentType::TimeSigTypes)
-                                     && ctx.conf().styleV(Sid::timeSigPlacement).value<TimeSigPlacement>()
-                                     != TimeSigPlacement::NORMAL;
-        if ((ctx.conf().styleB(Sid::smallParens) || needsBigTimeSigAdjust) && leftParen && rightParen) {
-            const double spatium = leftParen->spatium();
-            calcParenTopBottom(leftParen, top, bottom, ctx);
-            calcParenTopBottom(rightParen, top, bottom, ctx);
-
-            double height = bottom - top;
-
-            if (!ctx.conf().styleB(Sid::smallParens)) {
-                top -= 1.25 * spatium;
-                height += 2.5 * spatium;
-            }
-
-            rightParen->mutldata()->startY.set_value(top);
-            rightParen->mutldata()->height.set_value(height);
-            rightParen->mutldata()->midPointThickness.set_value(height / 60 * rightParen->ldata()->mag());  // 0.1sp for a height of 6sp
-            leftParen->mutldata()->startY.set_value(top);
-            leftParen->mutldata()->height.set_value(height);
-            leftParen->mutldata()->midPointThickness.set_value(height / 60 * leftParen->ldata()->mag());  // 0.1sp for a height of 6sp
-
-            double mag = std::max(leftParen->ldata()->mag(), rightParen->ldata()->mag());
-            leftParen->mutldata()->setMag(mag);
-            rightParen->mutldata()->setMag(mag);
-        } else if (leftParen || rightParen) {
-            const Staff* staff = leftParen ? leftParen->staff() : rightParen->staff();
-            const double spatium = leftParen ? leftParen->spatium() : rightParen->spatium();
-            const Fraction tick = leftParen ? leftParen->tick() : rightParen->tick();
-            if (leftParen) {
-                leftParen->mutldata()->startY.set_value(-spatium);
-                leftParen->mutldata()->height.set_value(staff->staffHeight(tick) + 2 * spatium * leftParen->mag());
-                leftParen->mutldata()->midPointThickness.set_value(leftParen->ldata()->height / 60 * leftParen->ldata()->mag());  // 0.1sp for a height of 6sp
-            }
-            if (rightParen) {
-                rightParen->mutldata()->startY.set_value(-spatium);
-                rightParen->mutldata()->height.set_value(staff->staffHeight(tick) + 2 * spatium * rightParen->mag());
-                rightParen->mutldata()->midPointThickness.set_value(rightParen->ldata()->height / 60 * rightParen->ldata()->mag());  // 0.1sp for a height of 6sp
-            }
-        }
-
-        if (leftParen) {
-            ParenthesisLayout::layoutParentheses(leftItem, ctx);
-        }
-
-        if (rightParen && rightItem != leftItem) {
-            ParenthesisLayout::layoutParentheses(rightItem, ctx);
-        }
-    };
-
-    for (track_idx_t track = 0; track <= ctx.dom().nstaves() * VOICES; track += VOICES) {
-        Segment* clefSeg = m->findSegmentR(clefSegType, sigTick);
-        Segment* ksSeg = m->findSegmentR(ksSegType, sigTick);
-        Segment* tsSeg = m->findSegmentR(tsSegType, sigTick);
-        bool separateTsParens = timeSigShouldHaveOwnParentheses(tsSeg, track);
-
-        Segment* leftMostSeg = clefSeg;
-
-        if (!elShouldHaveParenthesis(leftMostSeg, track)) {
-            leftMostSeg = ksSeg;
-        }
-
-        if (!separateTsParens && !elShouldHaveParenthesis(leftMostSeg, track)) {
-            leftMostSeg = tsSeg;
-        }
-
-        if (!elShouldHaveParenthesis(leftMostSeg, track)) {
-            leftMostSeg = nullptr;
-        }
-
-        // Remove stale parentheses
+    const track_idx_t totalTracks = ctx.dom().nstaves() * VOICES;
+    for (track_idx_t track = 0; track < totalTracks; track += VOICES) {
+        std::vector<EngravingItem*> candidates;
         for (Segment* seg : { clefSeg, ksSeg, tsSeg }) {
-            if (seg == leftMostSeg || !seg || (seg == tsSeg && separateTsParens) || !seg->element(track)) {
+            if (seg && seg->element(track)) {
+                candidates.push_back(seg->element(track));
+            }
+        }
+        if (candidates.empty()) {
+            continue;
+        }
+
+        const bool separateTsParens = timeSigShouldHaveOwnParentheses(tsSeg, track);
+        std::vector<std::vector<EngravingItem*> > desiredGroups;
+        std::vector<EngravingItem*> mainGroup;
+        for (Segment* seg : { clefSeg, ksSeg, separateTsParens ? nullptr : tsSeg }) {
+            if (elShouldHaveParenthesis(seg, track)) {
+                EngravingItem* el = seg->element(track);
+                if (!hasUserParentheses(el)) {
+                    mainGroup.push_back(el);
+                }
+            }
+        }
+        if (!mainGroup.empty()) {
+            std::sort(mainGroup.begin(), mainGroup.end(), ParenthesisGroup::elementIsBefore);
+            desiredGroups.push_back(std::move(mainGroup));
+        }
+        if (separateTsParens && tsSeg && tsSeg->element(track) && !hasUserParentheses(tsSeg->element(track))) {
+            desiredGroups.push_back({ tsSeg->element(track) });
+        }
+
+        std::vector<bool> satisfied(desiredGroups.size(), false);
+        std::vector<ParenthesisGroup*> activeGroups;
+        if (const ParenthesisGroupList* groups = m->parenthesisGroups()) {
+            const ParenthesisGroupList snapshot = *groups;
+            for (ParenthesisGroup* existing : snapshot) {
+                if (!existing || !existing->anyParen() || !existing->anyParen()->generated()) {
+                    continue;
+                }
+                const bool touchesCandidate = std::any_of(candidates.begin(), candidates.end(), [existing](const EngravingItem* c) {
+                    return existing->contains(c);
+                });
+                if (!touchesCandidate) {
+                    continue;
+                }
+
+                bool matched = false;
+                for (size_t i = 0; i < desiredGroups.size(); ++i) {
+                    if (!satisfied[i] && existing->elements() == desiredGroups[i]) {
+                        satisfied[i] = true;
+                        matched = true;
+                        activeGroups.push_back(existing);
+                        break;
+                    }
+                }
+                if (!matched) {
+                    EditParentheses::detachGeneratedParenthesisGroup(m, existing);
+                }
+            }
+        }
+
+        for (size_t i = 0; i < desiredGroups.size(); ++i) {
+            if (satisfied[i]) {
                 continue;
             }
-            EngravingItem* item = seg->element(track);
-            removeRepeatCourtesyParenthesis(item, DirectionH::LEFT);
+            Parenthesis* leftParen = Factory::createParenthesis(m);
+            leftParen->setTrack(track);
+            leftParen->setDirection(DirectionH::LEFT);
+            leftParen->setGenerated(true);
+            leftParen->setVisible(true);
+
+            Parenthesis* rightParen = Factory::createParenthesis(m);
+            rightParen->setTrack(track);
+            rightParen->setDirection(DirectionH::RIGHT);
+            rightParen->setGenerated(true);
+            rightParen->setVisible(true);
+
+            ParenthesisGroup* group = new ParenthesisGroup(leftParen, rightParen, desiredGroups[i]);
+            m->addParenthesisGroup(group);
+            activeGroups.push_back(group);
         }
 
-        Segment* rightMostSeg = separateTsParens ? nullptr : tsSeg;
-
-        if (!elShouldHaveParenthesis(rightMostSeg, track)) {
-            rightMostSeg = ksSeg;
-        }
-
-        if (!elShouldHaveParenthesis(rightMostSeg, track)) {
-            rightMostSeg = clefSeg;
-        }
-
-        if (!elShouldHaveParenthesis(rightMostSeg, track)) {
-            rightMostSeg = nullptr;
-        }
-
-        // Remove stale parentheses
-        for (Segment* seg : { clefSeg, ksSeg, tsSeg }) {
-            if (seg == rightMostSeg || !seg || (seg == tsSeg && separateTsParens) || !seg->element(track)) {
-                continue;
+        for (ParenthesisGroup* group : activeGroups) {
+            for (EngravingItem* el : group->elements()) {
+                if (el && !el->ldata()->isValid()) {
+                    TLayout::layoutItem(el, ctx);
+                }
             }
-            EngravingItem* item = seg->element(track);
-            removeRepeatCourtesyParenthesis(item, DirectionH::RIGHT);
-        }
-
-        createParenthesesForSegments(leftMostSeg, rightMostSeg, track);
-
-        if (separateTsParens) {
-            createParenthesesForSegments(tsSeg, tsSeg, track);
+            ParenthesisLayout::layoutParenthesisGroup(m, group, ctx);
         }
     }
 }
@@ -1589,41 +1575,36 @@ void MeasureLayout::removeRepeatCourtesyParenthesesMeasure(Measure* m, const boo
     Segment* ksSeg = m->findSegmentR(ksSegType, sigTick);
     Segment* tsSeg = m->findSegmentR(tsSegType, sigTick);
 
+    std::vector<EngravingItem*> courtesyItems;
+    const track_idx_t totalTracks = ctx.dom().nstaves() * VOICES;
     for (Segment* seg : { clefSeg, ksSeg, tsSeg }) {
         if (!seg) {
             continue;
         }
-        for (track_idx_t track = 0; track <= ctx.dom().nstaves() * VOICES; track += VOICES) {
-            EngravingItem* item = seg->element(track);
-            if (!item) {
+        for (track_idx_t track = 0; track < totalTracks; track += VOICES) {
+            if (EngravingItem* item = seg->element(track)) {
+                courtesyItems.push_back(item);
+            }
+        }
+    }
+    if (courtesyItems.empty()) {
+        return;
+    }
+
+    if (const ParenthesisGroupList* groups = m->parenthesisGroups()) {
+        const ParenthesisGroupList snapshot = *groups;
+        for (ParenthesisGroup* existing : snapshot) {
+            if (!existing || !existing->anyParen() || !existing->anyParen()->generated()) {
                 continue;
             }
-            removeRepeatCourtesyParenthesis(item);
+            const bool touchesCourtesy = std::any_of(courtesyItems.begin(), courtesyItems.end(), [existing](const EngravingItem* c) {
+                return existing->contains(c);
+            });
+            if (touchesCourtesy) {
+                EditParentheses::detachGeneratedParenthesisGroup(m, existing);
+            }
         }
     }
-}
-
-void MeasureLayout::removeRepeatCourtesyParenthesis(EngravingItem* item, const DirectionH direction)
-{
-    if (!item) {
-        return;
-    }
-    if (direction == DirectionH::AUTO) {
-        if (Parenthesis* leftParen = item->leftParen()) {
-            item->remove(leftParen);
-        }
-        if (Parenthesis* rightParen = item->rightParen()) {
-            item->remove(rightParen);
-        }
-        return;
-    }
-
-    Parenthesis* paren = item->paren(direction);
-    if (!paren) {
-        return;
-    }
-
-    item->remove(paren);
 }
 
 void MeasureLayout::setRepeatCourtesiesAndParens(Measure* m, LayoutContext& ctx)
@@ -1987,6 +1968,12 @@ void MeasureLayout::addSystemHeader(Measure* m, bool isFirstSystem, LayoutContex
 
         ++staffIdx;
     }
+    if (cSegment || kSegment) {
+        ParenthesisLayout::syncSystemHeaderParentheses(m);
+        if (m->parenthesisGroups() && !m->parenthesisGroups()->empty()) {
+            ParenthesisLayout::layoutMeasureParenthesisGroups(m, ctx);
+        }
+    }
     if (cSegment) {
         cSegment->createShapes();
     }
@@ -2004,6 +1991,8 @@ void MeasureLayout::removeSystemHeader(Measure* m)
     if (!m->header()) {
         return;
     }
+
+    ParenthesisLayout::removeSystemHeaderParentheses(m);
 
     for (Segment* seg = m->first(); seg && seg->header(); seg = seg->next()) {
         if (seg->isKeySigType()) {

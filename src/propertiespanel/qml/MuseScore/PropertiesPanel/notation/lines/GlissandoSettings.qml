@@ -80,10 +80,21 @@ Column {
     }
 
     TextSection {
+        id: textSection
+
         titleText: qsTrc("propertiespanel", "Text")
         propertyItem: root.model ? root.model.text : null
 
         navigationPanel: root.navigationPanel
         navigationRowStart: showTextCheckBox.navigation.row + 1
+    }
+
+    ParenthesesSection {
+        id: parenthesesSection
+
+        propertyItem: root.model ? root.model.parentheses : null
+
+        navigationPanel: root.navigationPanel
+        navigationRowStart: textSection.navigationRowEnd + 1
     }
 }

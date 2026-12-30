@@ -112,6 +112,7 @@ class OttavaSegment;
 
 class PalmMute;
 class PalmMuteSegment;
+class Parenthesis;
 class Pedal;
 class PedalSegment;
 class PickScrapeSegment;
@@ -244,6 +245,7 @@ private:
     static void draw(const OttavaSegment* item, muse::draw::Painter* painter, const PaintOptions& opt);
 
     static void draw(const PalmMuteSegment* item, muse::draw::Painter* painter, const PaintOptions& opt);
+    static void draw(const Parenthesis* item, muse::draw::Painter* painter, const PaintOptions& opt);
     static void draw(const PedalSegment* item, muse::draw::Painter* painter, const PaintOptions& opt);
     static void draw(const PickScrapeSegment* item, muse::draw::Painter* painter, const PaintOptions& opt);
     static void draw(const PlayCountText* item, muse::draw::Painter* painter, const PaintOptions& opt);

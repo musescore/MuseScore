@@ -45,6 +45,7 @@
 #include "engraving/dom/instrchange.h"
 #include "engraving/dom/ornament.h"
 #include "engraving/dom/measure.h"
+#include "engraving/dom/parenthesis.h"
 #include "engraving/dom/part.h"
 #include "engraving/dom/pedal.h"
 #include "engraving/dom/score.h"
@@ -254,6 +255,11 @@ void PaletteCompat::addNewItemsIfNeeded(Palette& palette, Score* paletteScore)
         addNewKeyboardItems(palette, paletteScore);
         return;
     }
+
+    if (palette.type() == Palette::Type::NoteHead || palette.type() == Palette::Type::Accidental) {
+        migrateLegacyParenthesisActionIcons(palette, paletteScore);
+        return;
+    }
 }
 
 void PaletteCompat::removeOldItemsIfNeeded(Palette& palette)
@@ -370,6 +376,10 @@ void PaletteCompat::addNewGuitarItems(Palette& guitarPalette, Score* paletteScor
 
 void PaletteCompat::addNewBracketItems(Palette& bracketsPalette, Score* paletteScore)
 {
+    if (bracketsPalette.name() == QLatin1String("Brackets")) {
+        bracketsPalette.setName(QT_TRANSLATE_NOOP("palette", "Staff brackets"));
+    }
+
     bool containsGroupBracket = false;
     staff_idx_t bracketStaffIdx = muse::nidx;
 
@@ -589,6 +599,55 @@ void PaletteCompat::addNewKeyboardItems(Palette& keyPalette, engraving::Score* p
 
     if (!containsChordBrackets) {
         addChordBrackets(keyPalette, paletteScore);
+    }
+}
+
+void PaletteCompat::migrateLegacyParenthesisActionIcons(Palette& palette, engraving::Score* paletteScore)
+{
+    const ElementType targetType = Palette::parenthesisTargetTypeForPaletteType(palette.type());
+    if (targetType == ElementType::INVALID) {
+        return;
+    }
+
+    const char* parenName = PaletteCell::parenthesisCellName(targetType, ParenthesisStyle::PARENTHESIS, ParenthesesMode::BOTH);
+    const char* bracketName = PaletteCell::parenthesisCellName(targetType, ParenthesisStyle::BRACKET, ParenthesesMode::BOTH);
+
+    bool replacedLegacyIcon = false;
+    bool hasBracketProto = false;
+
+    for (const PaletteCellPtr& cell : palette.cells()) {
+        const ElementPtr element = cell ? cell->element : nullptr;
+        if (!element) {
+            continue;
+        }
+        if (element->isParenthesis() && toParenthesis(element.get())->parenthesisStyle() == ParenthesisStyle::BRACKET) {
+            hasBracketProto = true;
+            continue;
+        }
+        if (!element->isActionIcon()) {
+            continue;
+        }
+
+        const ActionIconType actionType = toActionIcon(element.get())->actionType();
+        if (actionType == ActionIconType::PARENTHESES) {
+            cell->element = PaletteCell::makeParenthesisPrototype(paletteScore, ParenthesisStyle::PARENTHESIS, ParenthesesMode::BOTH,
+                                                                  targetType);
+            cell->name = parenName;
+            replacedLegacyIcon = true;
+        } else if (actionType == ActionIconType::BRACKETS) {
+            cell->element = PaletteCell::makeParenthesisPrototype(paletteScore, ParenthesisStyle::BRACKET, ParenthesesMode::BOTH,
+                                                                  targetType);
+            cell->name = bracketName;
+            replacedLegacyIcon = true;
+            hasBracketProto = true;
+        }
+    }
+
+    // Legacy Noteheads palette only had a parentheses action icon; append the matching square-bracket prototype
+    if (replacedLegacyIcon && !hasBracketProto) {
+        palette.appendElement(
+            PaletteCell::makeParenthesisPrototype(paletteScore, ParenthesisStyle::BRACKET, ParenthesesMode::BOTH, targetType),
+            bracketName);
     }
 }
 

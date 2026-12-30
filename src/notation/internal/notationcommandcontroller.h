@@ -281,7 +281,7 @@ private:
     muse::Ret changeEnharmonicSpelling(const ChangeEnharmonicSpellingCommand& command);
     muse::Ret optimizeEnharmonicSpelling();
     muse::Ret respellPitches(const RespellPitchesCommand& command);
-    muse::Ret addAccidentalBrackets(const AddAccidentalBracketsCommand& command);
+    muse::Ret addBrackets();
     muse::Ret toggleParentheses();
     muse::Ret toggleLayoutBreak(const ToggleLayoutBreakCommand& command);
     muse::Ret applySystemLock();

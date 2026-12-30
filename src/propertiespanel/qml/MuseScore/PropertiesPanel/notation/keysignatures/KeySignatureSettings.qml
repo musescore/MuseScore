@@ -40,7 +40,16 @@ Column {
     spacing: 12
 
     function focusOnFirst() {
-        showCourtesyKeySignature.navigation.requestActive()
+        parenthesesSection.focusOnFirst()
+    }
+
+    ParenthesesSection {
+        id: parenthesesSection
+
+        propertyItem: root.model ? root.model.parentheses : null
+
+        navigationPanel: root.navigationPanel
+        navigationRowStart: root.navigationRowStart
     }
 
     PropertyCheckBox {
@@ -50,17 +59,18 @@ Column {
 
         navigation.name: "ShowCourtesyKeySignature"
         navigation.panel: root.navigationPanel
-        navigation.row: root.navigationRowStart + 1
+        navigation.row: parenthesesSection.navigationRowEnd + 1
     }
 
     DropdownPropertyView {
+        id: modeSection
         //: Musical mode (major, minor, dorian, phrygian, lydian, etc.)
         titleText: qsTrc("propertiespanel", "Mode")
         propertyItem: root.model ? root.model.mode : null
 
         navigationName: "Mode"
         navigationPanel: root.navigationPanel
-        navigationRowStart: root.navigationRowStart + 2
+        navigationRowStart: showCourtesyKeySignature.navigation.row + 1
 
         model: [
             { text: qsTrc("propertiespanel", "Unknown", "key signature mode"), value: KeySignatureTypes.MODE_UNKNOWN },
@@ -80,13 +90,14 @@ Column {
     }
 
     DropdownPropertyView {
+        id: jianpuNumberingSection
         titleText: qsTrc("propertiespanel", "Jianpu numbering")
         propertyItem: root.model ? root.model.jianpuNumbering : null
         visible: root.model ? root.model.isJianpuStaff : false
 
         navigationName: "JianpuNumbering"
         navigationPanel: root.navigationPanel
-        navigationRowStart: root.navigationRowStart + 3
+        navigationRowStart: modeSection.navigationRowEnd + 1
 
         model: [
             { text: qsTrc("propertiespanel", "Follow score key"), value: KeySignatureTypes.FOLLOW_SCORE_KEY },
@@ -95,13 +106,14 @@ Column {
     }
 
     DropdownPropertyView {
+        id: jianpuTonicKeySection
         titleText: qsTrc("propertiespanel", "Jianpu tonal center")
         propertyItem: root.model ? root.model.jianpuTonicKey : null
         visible: root.model ? root.model.isJianpuStaff : false
 
         navigationName: "JianpuTonicKey"
         navigationPanel: root.navigationPanel
-        navigationRowStart: root.navigationRowStart + 4
+        navigationRowStart: jianpuNumberingSection.navigationRowEnd + 1
 
         model: [
             { text: "C♭", value: -7 },
@@ -130,7 +142,7 @@ Column {
 
         navigationName: "JianpuTonicMode"
         navigationPanel: root.navigationPanel
-        navigationRowStart: root.navigationRowStart + 5
+        navigationRowStart: jianpuTonicKeySection.navigationRowEnd + 1
 
         model: [
             //: mode of a key signature, not an interval; Ionian is an alternative name for this mode

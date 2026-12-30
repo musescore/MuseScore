@@ -24,6 +24,7 @@
 
 #include "engraving/dom/articulation.h"
 #include "engraving/dom/ornament.h"
+#include "engraving/editing/editparentheses.h"
 
 #include "log.h"
 #include "translation.h"
@@ -78,6 +79,7 @@ void OrnamentSettingsModel::createProperties()
     };
 
     m_placement = buildPropertyItem(Pid::ARTICULATION_ANCHOR);
+    m_parentheses = buildParenthesesPropertyItem();
 
     m_intervalAbove = buildPropertyItem(Pid::INTERVAL_ABOVE, onIntervalChanged);
     m_intervalBelow = buildPropertyItem(Pid::INTERVAL_BELOW, onIntervalChanged);
@@ -123,6 +125,7 @@ void OrnamentSettingsModel::loadProperties()
     };
 
     loadPropertyItem(m_placement);
+    loadParenthesesPropertyItem(m_parentheses);
 
     loadPropertyItem(m_intervalAbove, convertIntevalValue);
     loadPropertyItem(m_intervalBelow, convertIntevalValue);
@@ -149,9 +152,53 @@ void OrnamentSettingsModel::loadProperties()
     updateIsIntervalBelowAvailable();
 }
 
+void OrnamentSettingsModel::onNotationChanged(const mu::engraving::PropertyIdSet& changedPropertyIdSet,
+                                              const mu::engraving::StyleIdSet& changedStyleIdSet)
+{
+    if (muse::contains(changedPropertyIdSet, Pid::ARTICULATION_ANCHOR)) {
+        loadPropertyItem(m_placement);
+    }
+
+    if (hasParenthesesChange(changedPropertyIdSet, changedStyleIdSet)) {
+        loadParenthesesPropertyItem(m_parentheses);
+    }
+}
+
+QList<mu::engraving::EngravingItem*> OrnamentSettingsModel::parenthesesTargetElements() const
+{
+    QList<mu::engraving::EngravingItem*> targets;
+    auto appendUnique = [&targets](mu::engraving::EngravingItem* item) {
+        mu::engraving::EngravingItem* canonical = mu::engraving::EditParentheses::canonicalTarget(item);
+        if (canonical && mu::engraving::EditParentheses::canHaveParentheses(canonical) && !targets.contains(canonical)) {
+            targets.push_back(canonical);
+        }
+    };
+
+    for (mu::engraving::EngravingItem* item : m_elementList) {
+        appendUnique(item);
+    }
+
+    // Trill selections populate m_elementList with Trill::ornament() (not chord-attached);
+    // collect canonical Trill spanners directly from the repository selection.
+    if (m_repository) {
+        for (mu::engraving::EngravingItem* item : m_repository->takeAllElements()) {
+            if (item && (item->isTrill() || item->isTrillSegment())) {
+                appendUnique(item);
+            }
+        }
+    }
+
+    return targets;
+}
+
 PropertyItem* OrnamentSettingsModel::placement() const
 {
     return m_placement;
+}
+
+PropertyItem* OrnamentSettingsModel::parentheses() const
+{
+    return m_parentheses;
 }
 
 PropertyItem* OrnamentSettingsModel::intervalAbove() const

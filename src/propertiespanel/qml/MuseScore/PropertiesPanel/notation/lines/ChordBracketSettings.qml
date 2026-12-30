@@ -35,7 +35,7 @@ Column {
 
     property NavigationPanel navigationPanel: null
     property int navigationRowStart: 1
-    readonly property int navigationRowEnd: playCountText.navigationRowEnd
+    readonly property int navigationRowEnd: parenthesesSection.navigationRowEnd
 
     spacing: 12
 
@@ -88,5 +88,14 @@ Column {
         navigationName: "Hook length"
         navigationPanel: root.navigationPanel
         navigationRowStart: hookPosSection.navigationRowEnd + 1
+    }
+
+    ParenthesesSection {
+        id: parenthesesSection
+
+        propertyItem: root.model ? root.model.parentheses : null
+
+        navigationPanel: root.navigationPanel
+        navigationRowStart: hookLenSection.navigationRowEnd + 1
     }
 }

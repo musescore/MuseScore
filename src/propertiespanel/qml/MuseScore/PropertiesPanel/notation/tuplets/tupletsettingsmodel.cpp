@@ -61,6 +61,11 @@ PropertyItem* TupletSettingsModel::lineThickness() const
     return m_lineThickness;
 }
 
+PropertyItem* TupletSettingsModel::parentheses() const
+{
+    return m_parentheses;
+}
+
 QVariantList TupletSettingsModel::possibleNumberTypes() const
 {
     using Type = mu::engraving::TupletNumberType;
@@ -93,6 +98,7 @@ void TupletSettingsModel::createProperties()
     m_numberType = buildPropertyItem(mu::engraving::Pid::NUMBER_TYPE);
     m_bracketType = buildPropertyItem(mu::engraving::Pid::BRACKET_TYPE);
     m_lineThickness = buildPropertyItem(mu::engraving::Pid::LINE_WIDTH);
+    m_parentheses = buildParenthesesPropertyItem();
 }
 
 void TupletSettingsModel::loadProperties()
@@ -101,4 +107,13 @@ void TupletSettingsModel::loadProperties()
     loadPropertyItem(m_numberType);
     loadPropertyItem(m_bracketType);
     loadPropertyItem(m_lineThickness, formatDoubleFunc);
+    loadParenthesesPropertyItem(m_parentheses);
+}
+
+void TupletSettingsModel::onNotationChanged(const mu::engraving::PropertyIdSet& changedPropertyIdSet,
+                                            const mu::engraving::StyleIdSet& changedStyleIdSet)
+{
+    if (hasParenthesesChange(changedPropertyIdSet, changedStyleIdSet)) {
+        loadParenthesesPropertyItem(m_parentheses);
+    }
 }

@@ -240,4 +240,13 @@ Column {
             }
         }
     }
+
+    ParenthesesSection {
+        id: parenthesesSection
+
+        propertyItem: root.model ? root.model.parentheses : null
+
+        navigationPanel: root.navigationPanel
+        navigationRowStart: navCtrl.row + 1
+    }
 }

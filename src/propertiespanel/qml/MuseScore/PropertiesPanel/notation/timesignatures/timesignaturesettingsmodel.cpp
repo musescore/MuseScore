@@ -44,6 +44,7 @@ TimeSignatureSettingsModel::TimeSignatureSettingsModel(QObject* parent, const mu
 
 void TimeSignatureSettingsModel::createProperties()
 {
+    m_parentheses = buildParenthesesPropertyItem();
     m_horizontalScale = buildPropertyItem(mu::engraving::Pid::SCALE,
                                           [this](const mu::engraving::Pid pid, const QVariant& newValue) {
         onPropertyValueChanged(pid, QSizeF(newValue.toDouble(), m_verticalScale->value().toDouble()));
@@ -72,6 +73,7 @@ void TimeSignatureSettingsModel::requestElements()
 
 void TimeSignatureSettingsModel::loadProperties()
 {
+    loadParenthesesPropertyItem(m_parentheses);
     loadPropertyItem(m_horizontalScale, [](const QVariant& elementPropertyValue) -> QVariant {
         return muse::DataFormatter::roundDouble(elementPropertyValue.value<QSizeF>().width());
     });
@@ -103,9 +105,28 @@ void TimeSignatureSettingsModel::loadProperties()
     m_verticalScale->setIsEnabled(!m_isGenerated);
 }
 
+void TimeSignatureSettingsModel::onNotationChanged(const mu::engraving::PropertyIdSet& changedPropertyIdSet,
+                                                   const mu::engraving::StyleIdSet& changedStyleIdSet)
+{
+    if (muse::contains(changedPropertyIdSet, mu::engraving::Pid::SCALE)
+        || muse::contains(changedPropertyIdSet, mu::engraving::Pid::SHOW_COURTESY)) {
+        loadProperties();
+        return;
+    }
+
+    if (hasParenthesesChange(changedPropertyIdSet, changedStyleIdSet)) {
+        loadParenthesesPropertyItem(m_parentheses);
+    }
+}
+
 void TimeSignatureSettingsModel::showTimeSignatureProperties()
 {
     commandDispatcher()->dispatch(OpenTimeSignaturePropertiesCommand {});
+}
+
+PropertyItem* TimeSignatureSettingsModel::parentheses() const
+{
+    return m_parentheses;
 }
 
 PropertyItem* TimeSignatureSettingsModel::horizontalScale() const

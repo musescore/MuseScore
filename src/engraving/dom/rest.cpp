@@ -43,6 +43,7 @@
 #include "measure.h"
 #include "measurerepeat.h"
 #include "note.h"
+#include "parenthesis.h"
 #include "score.h"
 #include "segment.h"
 #include "staff.h"
@@ -412,10 +413,10 @@ void Rest::scanElements(std::function<void(EngravingItem*)> func)
         func(this);
     }
     if (leftParen()) {
-        func(leftParen());
+        leftParen()->scanElements(func);
     }
     if (rightParen()) {
-        func(rightParen());
+        rightParen()->scanElements(func);
     }
 }
 

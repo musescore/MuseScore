@@ -35,6 +35,7 @@ class DynamicsSettingsModel : public ModelWithVoiceAndPositionOptions
     Q_PROPERTY(PropertyItem * avoidBarLines READ avoidBarLines CONSTANT)
     Q_PROPERTY(PropertyItem * dynamicScale READ dynamicScale CONSTANT)
     Q_PROPERTY(PropertyItem * centerOnNotehead READ centerOnNotehead CONSTANT)
+    Q_PROPERTY(mu::propertiespanel::PropertyItem * parentheses READ parentheses CONSTANT)
 
     // Frame-related settings
     Q_PROPERTY(mu::propertiespanel::PropertyItem * frameType READ frameType CONSTANT)
@@ -50,10 +51,13 @@ public:
     void createProperties() override;
     void requestElements() override;
     void loadProperties() override;
+    void onNotationChanged(const mu::engraving::PropertyIdSet& changedPropertyIdSet,
+                           const mu::engraving::StyleIdSet& changedStyleIdSet) override;
 
     PropertyItem* avoidBarLines() const;
     PropertyItem* dynamicScale() const;
     PropertyItem* centerOnNotehead() const;
+    PropertyItem* parentheses() const;
 
     PropertyItem* frameType() const;
     PropertyItem* frameBorderColor() const;
@@ -69,6 +73,7 @@ private:
     PropertyItem* m_avoidBarLines = nullptr;
     PropertyItem* m_dynamicScale = nullptr;
     PropertyItem* m_centerOnNotehead = nullptr;
+    PropertyItem* m_parentheses = nullptr;
 
     PropertyItem* m_frameType = nullptr;
     PropertyItem* m_frameBorderColor = nullptr;

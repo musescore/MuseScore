@@ -31,9 +31,11 @@
 #include "dom/stem.h"
 #include "dom/system.h"
 #include "dom/measure.h"
+#include "dom/parenthesis.h"
 
-#include "tlayout.h"
 #include "autoplace.h"
+#include "parenthesislayout.h"
+#include "tlayout.h"
 
 using namespace mu::engraving;
 using namespace mu::engraving::rendering::score;
@@ -85,6 +87,10 @@ void TupletLayout::layout(Tuplet* item, LayoutContext& ctx)
         r |= b;
     }
     item->setbbox(r);
+
+    if (item->leftParen() || item->rightParen()) {
+        ParenthesisLayout::layoutParentheses(item, ctx);
+    }
 
     if (!item->cross()) {
         Autoplace::autoplaceMeasureElement(item, item->mutldata(), item->isUp(), /* add to skyline */ true);

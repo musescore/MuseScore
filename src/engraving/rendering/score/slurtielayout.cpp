@@ -25,6 +25,7 @@
 #include "iengravingfont.h"
 
 #include "dom/slur.h"
+#include "dom/beam.h"
 #include "dom/chord.h"
 #include "dom/clef.h"
 #include "dom/score.h"
@@ -45,10 +46,9 @@
 #include "dom/parenthesis.h"
 #include "dom/partialtie.h"
 
-#include "editing/editchord.h"
-
 #include "tlayout.h"
 #include "chordlayout.h"
+#include "parenthesislayout.h"
 #include "stemlayout.h"
 #include "tremololayout.h"
 
@@ -58,6 +58,363 @@
 using namespace muse::draw;
 using namespace mu::engraving;
 using namespace mu::engraving::rendering::score;
+
+namespace {
+std::pair<const Parenthesis*, const Parenthesis*> activeSegmentParentheses(const SlurTie* item, const SlurTieSegment* seg)
+{
+    if (!item || !seg || (!item->leftParen() && !item->rightParen())) {
+        return { nullptr, nullptr };
+    }
+
+    const bool repeatLeftAtBreak = item->leftParen() && item->rightParen()
+                                   && item->leftParen()->repeatAtSystemBreak();
+    const bool repeatRightAtBreak = item->leftParen() && item->rightParen()
+                                    && item->rightParen()->repeatAtSystemBreak();
+
+    const Parenthesis* leftParen = (item->leftParen() && seg->isSingleBeginType())
+                                   ? item->leftParen()
+                                   : ((repeatLeftAtBreak && (seg->isMiddleType() || seg->isEndType())) ? item->leftParen() : nullptr);
+    const Parenthesis* rightParen = (item->rightParen() && seg->isSingleEndType())
+                                    ? item->rightParen()
+                                    : ((repeatRightAtBreak && (seg->isBeginType() || seg->isMiddleType())) ? item->rightParen() : nullptr);
+    return { leftParen, rightParen };
+}
+
+void insetSlurTieEndpointsForParentheses(const SlurTie* item, const SlurTieSegment* seg, PointF& p1, PointF& p2,
+                                         const LayoutContext& ctx)
+{
+    if (!item || !seg || !seg->autoplace()) {
+        return;
+    }
+
+    const auto [leftParen, rightParen] = activeSegmentParentheses(item, seg);
+    if (!leftParen && !rightParen) {
+        return;
+    }
+
+    const double sp = seg->spatium();
+    const bool isTieFamily = seg->isTieSegment() || seg->isPartialTieSegment() || seg->isLaissezVibSegment();
+    const double intPad = isTieFamily
+                          ? (0.5 * ctx.conf().styleAbsolute(Sid::parenthesisInternalPadding))
+                          : ctx.conf().styleAbsolute(Sid::parenthesisInternalPadding);
+    const double extPad = ctx.conf().styleAbsolute(Sid::parenthesisExternalPadding);
+
+    auto parenWidth = [sp](const Parenthesis* p) -> double {
+        if (!p || p->ldata()->isSkipDraw()) {
+            return 0.0;
+        }
+        double w = p->ldata()->bbox().isValid() ? p->ldata()->bbox().width() : 0.0;
+        if (w <= 0.0) {
+            w = (p->parenthesisStyle() == ParenthesisStyle::BRACKET)
+                ? std::max(p->bracketHookLen().val(), p->bracketLineWidth().val()) * sp
+                : 0.4 * sp;
+        }
+        return w;
+    };
+
+    double insetLeft = 0.0;
+    double insetRight = 0.0;
+
+    if (isTieFamily) {
+        const double baseDist = 0.2 * sp;
+        if (leftParen && !leftParen->ldata()->isSkipDraw()) {
+            insetLeft = std::max(0.0, extPad + parenWidth(leftParen) + intPad - baseDist);
+        }
+        if (rightParen && !rightParen->ldata()->isSkipDraw()) {
+            insetRight = std::max(0.0, extPad + parenWidth(rightParen) + intPad - baseDist);
+        }
+    } else if (item->isSlur()) {
+        // Keep chord-anchored slur endpoints at their natural positions,
+        // only inset hanging ends at system breaks / partial slurs
+        const Slur* slur = toSlur(item);
+        const bool leftHanging = seg->isEndType() || seg->isMiddleType() || slur->isIncoming();
+        const bool rightHanging = seg->isBeginType() || seg->isMiddleType() || slur->isOutgoing();
+        if (leftHanging && leftParen && !leftParen->ldata()->isSkipDraw()) {
+            insetLeft = parenWidth(leftParen) + intPad;
+        }
+        if (rightHanging && rightParen && !rightParen->ldata()->isSkipDraw()) {
+            insetRight = parenWidth(rightParen) + intPad;
+        }
+    }
+
+    const double dx = p2.x() - p1.x();
+    const double minSpan = 0.75 * sp;
+    if (dx <= minSpan || insetLeft + insetRight <= 0.0) {
+        return;
+    }
+    const double maxTotal = dx - minSpan;
+    if (insetLeft + insetRight > maxTotal) {
+        const double scale = maxTotal / (insetLeft + insetRight);
+        insetLeft *= scale;
+        insetRight *= scale;
+    }
+
+    const double dy = p2.y() - p1.y();
+    if (insetLeft > 0.0) {
+        p1.rx() += insetLeft;
+        p1.ry() += dy * (insetLeft / dx);
+    }
+    if (insetRight > 0.0) {
+        p2.rx() -= insetRight;
+        p2.ry() -= dy * (insetRight / dx);
+    }
+}
+
+void adjustSlurEndpointsForParentheses(const Slur* item, const SlurSegment* seg,
+                                       const ChordRest* startAnchorCR, const ChordRest* endAnchorCR,
+                                       PointF& p1, PointF& p2, const LayoutContext& ctx)
+{
+    if (!item || !seg || !seg->autoplace() || !seg->system()) {
+        return;
+    }
+
+    const auto [leftParen, rightParen] = activeSegmentParentheses(item, seg);
+    if (!leftParen && !rightParen) {
+        return;
+    }
+
+    const System* system = seg->system();
+    const staff_idx_t slurStaffIdx = seg->vStaffIdx();
+    if (slurStaffIdx >= system->staves().size()) {
+        return;
+    }
+
+    const PointF slurOriginPagePos(system->pagePos().x(),
+                                   system->staffYpage(slurStaffIdx) + seg->staffOffsetY());
+    const double sp = seg->spatium();
+    const double intPad = ctx.conf().styleAbsolute(Sid::parenthesisInternalPadding);
+    const double hClearance = 0.15 * sp;
+    const double vClearance = 0.16 * sp;
+    const double maxNoteVertShift = 0.85 * sp;
+    const bool slurUp = item->up();
+
+    auto adjustEndpoint = [&](PointF& pt, double otherPtX, const Parenthesis* paren, const ChordRest* anchorCR, bool isLeft) {
+        if (!paren || paren->ldata()->isSkipDraw() || !anchorCR || !anchorCR->isChord()) {
+            return;
+        }
+
+        const Chord* chord = toChord(anchorCR);
+
+        // Exact vertical span used by ParenthesisLayout::layoutSpannerParentheses for Slur endpoints
+        const double baseExt = 0.5 * ctx.conf().styleS(Sid::parenthesisVerticalExtension).val() * sp;
+        const double minH = std::max(ctx.conf().styleS(Sid::parenthesisMinHeight).val(),
+                                     Parenthesis::MIN_CLAMPED_HEIGHT.val()) * sp;
+        const double halfBase = std::max(baseExt, 0.5 * minH);
+        double relTop = -halfBase - paren->topExtension().val() * sp;
+        double relBottom = halfBase + paren->bottomExtension().val() * sp;
+        const double minClamped = Parenthesis::MIN_CLAMPED_HEIGHT.val() * sp;
+        if (relBottom - relTop < minClamped) {
+            const double cy = 0.5 * (relTop + relBottom);
+            relTop = cy - 0.5 * minClamped;
+            relBottom = cy + 0.5 * minClamped;
+        }
+
+        double parenW = paren->ldata()->bbox().isValid() ? paren->ldata()->bbox().width() : 0.0;
+        if (parenW <= 0.0) {
+            parenW = (paren->parenthesisStyle() == ParenthesisStyle::BRACKET)
+                     ? std::max(paren->bracketHookLen().val(), paren->bracketLineWidth().val()) * sp
+                     : 0.4 * sp;
+        }
+
+        auto parenLeftX = [&]() { return isLeft ? (pt.x() - intPad - parenW) : (pt.x() + intPad); };
+        auto parenRightX = [&]() { return isLeft ? (pt.x() - intPad) : (pt.x() + intPad + parenW); };
+
+        // Gentle vertical lift/drop away from anchor chord noteheads, ledger lines, dots, and close articulations
+        double reqNoteShift = 0.0;
+        auto checkChordRect = [&](const RectF& localBox, const EngravingItem* el) {
+            if (!el || !localBox.isValid() || localBox.isEmpty()) {
+                return;
+            }
+            const RectF r = localBox.translated(el->pagePos() - slurOriginPagePos);
+            if (r.right() + hClearance <= parenLeftX() || r.left() - hClearance >= parenRightX()) {
+                return;
+            }
+            const double parenTop = pt.y() + relTop;
+            const double parenBottom = pt.y() + relBottom;
+            if (parenBottom <= r.top() - vClearance || parenTop >= r.bottom() + vClearance) {
+                return;
+            }
+            const double shift = slurUp
+                                 ? (parenBottom - (r.top() - vClearance))
+                                 : ((r.bottom() + vClearance) - parenTop);
+            if (shift > 0.0 && shift <= maxNoteVertShift) {
+                reqNoteShift = std::max(reqNoteShift, shift);
+            }
+        };
+
+        for (const Note* note : chord->notes()) {
+            if (!note || note->ldata()->isSkipDraw()) {
+                continue;
+            }
+            checkChordRect(note->ldata()->bbox(), note);
+            for (const NoteDot* dot : note->dots()) {
+                if (dot && dot->visible() && !dot->ldata()->isSkipDraw()) {
+                    checkChordRect(dot->ldata()->bbox(), dot);
+                }
+            }
+        }
+        for (const LedgerLine* ll : chord->ledgerLines()) {
+            if (ll && ll->visible() && !ll->ldata()->isSkipDraw()) {
+                checkChordRect(ll->ldata()->bbox(), ll);
+            }
+        }
+        for (const Articulation* art : chord->articulations()) {
+            if (art && art->visible() && art->layoutCloseToNote() && art->addToSkyline() && !art->ldata()->isSkipDraw()) {
+                checkChordRect(art->ldata()->bbox(), art);
+            }
+        }
+        if (reqNoteShift > 0.0) {
+            pt.ry() += slurUp ? -reqNoteShift : reqNoteShift;
+        }
+
+        // Clear same-side stems and flags (hooks) on unbeamed chords
+        const Stem* stem = chord->stem();
+        const Hook* hook = chord->hook();
+        const bool hasStem = stem && stem->visible() && !stem->ldata()->isSkipDraw() && stem->ldata()->bbox().isValid();
+        const bool hasHook = hook && hook->visible() && !hook->ldata()->isSkipDraw() && hook->ldata()->bbox().isValid();
+
+        if (chord->up() == slurUp && (hasStem || hasHook)) {
+            RectF stemRect;
+            RectF hookRect;
+            if (hasStem) {
+                stemRect = stem->ldata()->bbox().translated(stem->pagePos() - slurOriginPagePos);
+            }
+            if (hasHook) {
+                hookRect = hook->ldata()->bbox().translated(hook->pagePos() - slurOriginPagePos);
+            }
+
+            const double pLeft = parenLeftX();
+            const double pRight = parenRightX();
+            const double parenTop = pt.y() + relTop;
+            const double parenBottom = pt.y() + relBottom;
+            auto parenHits = [&](const RectF& r) -> bool {
+                return r.isValid() && !r.isEmpty()
+                       && !(r.right() + hClearance <= pLeft || r.left() - hClearance >= pRight)
+                       && !(parenBottom <= r.top() - vClearance || parenTop >= r.bottom() + vClearance);
+            };
+
+            const bool hitsStem = hasStem && parenHits(stemRect);
+            const bool hitsHook = hasHook && parenHits(hookRect);
+
+            if (hitsStem || hitsHook) {
+                RectF combined;
+                if (hasStem && hasHook) {
+                    combined = stemRect.united(hookRect);
+                } else {
+                    combined = hasStem ? stemRect : hookRect;
+                }
+
+                const double tipY = slurUp ? combined.top() : combined.bottom();
+                const double distFromTip = slurUp ? (pt.y() - tipY) : (tipY - pt.y());
+                const double maxTipDistForVertLift = 1.25 * sp;
+
+                if (hitsHook || distFromTip <= maxTipDistForVertLift) {
+                    // Endpoint sits near the stem tip or hits a flag: lift/drop slur cleanly past the tip
+                    if (slurUp) {
+                        pt.ry() = std::min(pt.y(), tipY - vClearance - relBottom);
+                    } else {
+                        pt.ry() = std::max(pt.y(), tipY + vClearance - relTop);
+                    }
+                } else if (hitsStem) {
+                    // Endpoint is deep along a floated stem shaft: nudge slightly inward past the stem
+                    const double reqInward = isLeft
+                                             ? ((stemRect.right() + hClearance) - pLeft)
+                                             : (pRight - (stemRect.left() - hClearance));
+                    const double maxSpanShift = std::max(0.0, (isLeft ? (otherPtX - pt.x()) : (pt.x() - otherPtX)) - 0.75 * sp);
+                    const double maxInward = std::min(0.85 * sp, maxSpanShift);
+                    if (reqInward > 0.0 && reqInward <= maxInward) {
+                        pt.rx() += isLeft ? reqInward : -reqInward;
+                    } else if (slurUp) {
+                        pt.ry() = std::min(pt.y(), tipY - vClearance - relBottom);
+                    } else {
+                        pt.ry() = std::max(pt.y(), tipY + vClearance - relTop);
+                    }
+                }
+            }
+        }
+
+        // Full vertical clearance over same-side beams / two-chord tremolos
+        const Beam* beam = chord->beam();
+        const TremoloTwoChord* trem = chord->tremoloTwoChord();
+        const bool hasSameSideBeam = beam && beam->visible() && !beam->ldata()->isSkipDraw()
+                                     && !beam->beamSegments().empty() && chord->up() == slurUp;
+        const bool hasSameSideTrem = trem && trem->visible() && !trem->ldata()->isSkipDraw()
+                                     && !trem->beamSegments().empty() && chord->up() == slurUp;
+        if (!hasSameSideBeam && !hasSameSideTrem) {
+            return;
+        }
+
+        const double checkMinX = isLeft ? (parenLeftX() - hClearance) : std::min(parenLeftX() - hClearance, pt.x());
+        const double checkMaxX = isLeft ? std::max(parenRightX() + hClearance, pt.x()) : (parenRightX() + hClearance);
+
+        double beamMinTop = DBL_MAX;
+        double beamMaxBottom = -DBL_MAX;
+        bool hitsBeamHorizontally = false;
+
+        auto scanBeamSegments = [&](const std::vector<BeamSegment*>& segments, const PointF& containerPagePos, double beamWidth) {
+            const PointF toSlurCoords = containerPagePos - slurOriginPagePos;
+            for (const BeamSegment* bs : segments) {
+                if (!bs) {
+                    continue;
+                }
+                const PointF q1 = bs->line.p1() + toSlurCoords;
+                const PointF q2 = bs->line.p2() + toSlurCoords;
+                const double segMinX = std::min(q1.x(), q2.x());
+                const double segMaxX = std::max(q1.x(), q2.x());
+                const double ovMinX = std::max(checkMinX, segMinX);
+                const double ovMaxX = std::min(checkMaxX, segMaxX);
+                if (ovMinX > ovMaxX) {
+                    continue;
+                }
+
+                hitsBeamHorizontally = true;
+                const double dx = q2.x() - q1.x();
+                const double slope = muse::RealIsNull(dx) ? 0.0 : std::abs((q2.y() - q1.y()) / dx);
+                const double halfThick = (0.5 * beamWidth) / std::cos(std::atan(slope));
+
+                auto evalY = [&](double x) -> double {
+                    if (muse::RealIsNull(dx)) {
+                        return 0.5 * (q1.y() + q2.y());
+                    }
+                    const double t = std::clamp((x - q1.x()) / dx, 0.0, 1.0);
+                    return q1.y() + t * (q2.y() - q1.y());
+                };
+
+                const double yA = evalY(ovMinX);
+                const double yB = evalY(ovMaxX);
+                beamMinTop = std::min(beamMinTop, std::min(yA, yB) - halfThick);
+                beamMaxBottom = std::max(beamMaxBottom, std::max(yA, yB) + halfThick);
+            }
+        };
+
+        if (hasSameSideBeam) {
+            scanBeamSegments(beam->beamSegments(), beam->pagePos(), beam->beamWidth());
+        }
+        if (hasSameSideTrem) {
+            scanBeamSegments(trem->beamSegments(), trem->pagePos(), ctx.conf().styleAbsolute(Sid::beamWidth));
+        }
+
+        if (!hitsBeamHorizontally) {
+            return;
+        }
+
+        const double parenTop = pt.y() + relTop;
+        const double parenBottom = pt.y() + relBottom;
+        if (parenBottom <= beamMinTop - vClearance || parenTop >= beamMaxBottom + vClearance) {
+            return;
+        }
+
+        if (slurUp) {
+            pt.ry() = std::min(pt.y(), beamMinTop - vClearance - relBottom);
+        } else {
+            pt.ry() = std::max(pt.y(), beamMaxBottom + vClearance - relTop);
+        }
+    };
+
+    adjustEndpoint(p1, p2.x(), leftParen, startAnchorCR, /*isLeft*/ true);
+    adjustEndpoint(p2, p1.x(), rightParen, endAnchorCR, /*isLeft*/ false);
+}
+} // namespace
 
 SpannerSegment* SlurTieLayout::layoutSystem(Slur* item, System* system, LayoutContext& ctx)
 {
@@ -330,6 +687,22 @@ SpannerSegment* SlurTieLayout::layoutSystem(Slur* item, System* system, LayoutCo
         adjustSlurFloatingEndPointAngles(slurSegment, p1, p2, incomingPartialSlur, outgoingPartialSlur);
     }
 
+    const ChordRest* startCr = item->startCR();
+    const ChordRest* endCr = item->endCR();
+    const ChordRest* startAnchorCR = ((sst == SpannerSegmentType::SINGLE || sst == SpannerSegmentType::BEGIN) && !incomingPartialSlur)
+                                     ? startCr
+                                     : ((incomingPartialSlur && startCr && startCr->measure())
+                                        ? startCr->measure()->firstChordRest(item->track())
+                                        : system->firstChordRest(item->track2()));
+    const ChordRest* endAnchorCR = ((sst == SpannerSegmentType::SINGLE || sst == SpannerSegmentType::END) && !outgoingPartialSlur)
+                                   ? endCr
+                                   : ((outgoingPartialSlur && endCr && endCr->measure())
+                                      ? endCr->measure()->lastChordRest(item->track())
+                                      : system->lastChordRest(item->track()));
+
+    insetSlurTieEndpointsForParentheses(item, slurSegment, p1, p2, ctx);
+    adjustSlurEndpointsForParentheses(item, slurSegment, startAnchorCR, endAnchorCR, p1, p2, ctx);
+
     layoutSegment(slurSegment,  p1, p2);
 
     return slurSegment;
@@ -381,7 +754,14 @@ double SlurTieLayout::endingXForOpenEndedSlurTie(const Measure* measure, staff_i
     }
 
     const double margin = endItem->style().styleAbsolute(Sid::lineEndToBarlineDistance);
-    const double itemLeftX = measure->x() + endSegment->x() + endItem->ldata()->shape().translated(endItem->pos()).left();
+    double itemLeftX = measure->x() + endSegment->x() + endItem->ldata()->shape().translated(endItem->pos()).left();
+    if (const ParenthesisGroup* group = endItem->elementParenthesisGroup()) {
+        if (const Parenthesis* lp = group->leftParen();
+            lp&& lp->ownershipParent() == measure
+            && lp->addToSkyline() && !lp->ldata()->isSkipDraw() && !lp->shape().empty()) {
+            itemLeftX = std::min(itemLeftX, measure->x() + lp->pos().x() + lp->shape().left());
+        }
+    }
 
     return std::min(endingX, itemLeftX - margin);
 }
@@ -937,6 +1317,27 @@ void SlurTieLayout::fixArticulations(Slur* item, PointF& pt, Chord* c, double up
         } else {
             pt.ry() = std::max(pt.y(), a->y() + a->height() / 2 * up + slurTipToArticVertDist);
         }
+
+        // Avoid group parentheses
+        if (const ParenthesisGroup* group = c->findParenthesisGroupForItem(a)) {
+            const bool allCloseToNote = std::all_of(group->elements().begin(), group->elements().end(), [](const EngravingItem* el) {
+                return !el || !el->isArticulationFamily() || el->ldata()->isSkipDraw() || !el->visible()
+                       || toArticulation(el)->layoutCloseToNote();
+            });
+            if (allCloseToNote) {
+                for (const Parenthesis* paren : { group->leftParen(), group->rightParen() }) {
+                    if (!paren || !paren->addToSkyline()) {
+                        continue;
+                    }
+                    const RectF parenRect = paren->ldata()->bbox().translated(paren->pos());
+                    if (a->up()) {
+                        pt.ry() = std::min(pt.y(), parenRect.top() - 0.35 * c->spatium());
+                    } else {
+                        pt.ry() = std::max(pt.y(), parenRect.bottom() + 0.35 * c->spatium());
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -1297,6 +1698,23 @@ Shape SlurTieLayout::getSegmentShape(SlurSegment* slurSeg, Segment* seg, ChordRe
             || (item->isArticulationFamily() && parent == endCR) || item->isBend() || item->isTappingHalfSlurSegment()) {
             return true;
         }
+        // Exclude parentheses on endCR articulations (handled in fixArticulations/layoutArticulations3)
+        if (item->isParenthesis()) {
+            if (parent && parent->isArticulationFamily() && parent->ownershipParent() == endCR) {
+                return true;
+            }
+            if (parent == endCR) {
+                if (const ParenthesisGroup* group = endCR->findParenthesisGroup(toParenthesis(item))) {
+                    const bool allArticulations = std::all_of(group->elements().begin(), group->elements().end(),
+                                                              [](const EngravingItem* el) {
+                        return !el || el->isArticulationFamily();
+                    });
+                    if (allArticulations) {
+                        return true;
+                    }
+                }
+            }
+        }
         // Ornament accidentals on start or end chord
         if (item->isAccidental() && parent->isOrnament()) {
             const EngravingObject* parentParent = parent->ownershipParent();
@@ -1645,6 +2063,9 @@ TieSegment* SlurTieLayout::layoutTieFor(Tie* item, System* system)
 
     adjustYforLedgerLines(segment, sPos);
 
+    LayoutContext ctx(item->score());
+    insetSlurTieEndpointsForParentheses(item, segment, sPos.p1, sPos.p2, ctx);
+
     segment->ups(Grip::START).p = sPos.p1;
     segment->ups(Grip::END).p = sPos.p2;
 
@@ -1655,6 +2076,7 @@ TieSegment* SlurTieLayout::layoutTieFor(Tie* item, System* system)
     }
 
     addLineAttachPoints(segment); // add attach points to start and end note
+    ParenthesisLayout::layoutSpannerParentheses(item, ctx);
     return segment;
 }
 
@@ -1729,6 +2151,8 @@ TieSegment* SlurTieLayout::layoutTieBack(Tie* item, System* system, LayoutContex
 
     adjustYforLedgerLines(segment, sPos);
 
+    insetSlurTieEndpointsForParentheses(item, segment, sPos.p1, sPos.p2, ctx);
+
     segment->ups(Grip::START).p = sPos.p1;
     segment->ups(Grip::END).p = sPos.p2;
 
@@ -1739,6 +2163,7 @@ TieSegment* SlurTieLayout::layoutTieBack(Tie* item, System* system, LayoutContex
     }
 
     addLineAttachPoints(segment);
+    ParenthesisLayout::layoutSpannerParentheses(item, ctx);
     return segment;
 }
 
@@ -1998,16 +2423,17 @@ void SlurTieLayout::calculateLaissezVibY(LaissezVibSegment* segment, SlurTiePos&
     Note* note = lv->startNote();
     Chord* chord = note->chord();
 
-    const NoteParenthesisInfo* noteParenInfo = chord->findNoteParenthesisInfo(note);
-
-    Parenthesis* paren = nullptr;
-    if (noteParenInfo) {
-        paren = noteParenInfo->leftParen();
-    }
+    const ParenthesisGroup* parenGroup = note->elementParenthesisGroup();
+    Parenthesis* paren = parenGroup ? parenGroup->anyParen() : nullptr;
 
     const bool avoidStem = chord->stem() && chord->stem()->visible() && chord->up() == lv->up();
     if (paren && (!lv->isOuterTieOfChord(Grip::START) || avoidStem)) {
         RectF parenBbox = paren->ldata()->bbox().translated(paren->systemPos());
+        // Measure-owned parentheses have systemPos().y() relative to System top, whereas sPos.p1.y() is relative to chord->staffIdx()
+        if (paren->ownershipParent() && paren->ownershipParent()->isMeasure() && sPos.system1
+            && chord->staffIdx() < sPos.system1->staves().size()) {
+            parenBbox.translate(0.0, -sPos.system1->staff(chord->staffIdx())->y());
+        }
         double adj = sPos.p1.y() - (lv->up() ? parenBbox.top() : parenBbox.bottom());
         const double PAREN_LV_PADDING = 0.1 * segment->spatium();
         adj += PAREN_LV_PADDING * (lv->up() ? 1.0 : -1.0);
@@ -2078,6 +2504,9 @@ PartialTieSegment* SlurTieLayout::layoutPartialTie(PartialTie* item)
 
     addLineAttachPoints(segment);
 
+    LayoutContext ctx(item->score());
+    ParenthesisLayout::layoutSpannerParentheses(item, ctx);
+
     return segment;
 }
 
@@ -2110,16 +2539,32 @@ void SlurTieLayout::setPartialTieEndPos(PartialTie* item, SlurTiePos& sPos)
     double widthToSegment = 0.0;
     if (adjSeg) {
         EngravingItem* element = adjSeg->element(staff2track(item->vStaffIdx()));
-        double elPos = 0.0;
-        double elementWidth = 0.0;
+        double elLeftInSys = adjSeg->xPosInSystemCoords();
+        double elRightInSys = elLeftInSys;
         if (element) {
             const Shape& elemShape = element->shape();
-            elPos = element->pos().x() + elemShape.bbox().x();
-            elementWidth = elemShape.bbox().width();
+            elLeftInSys = adjSeg->xPosInSystemCoords() + element->pos().x() + elemShape.bbox().x();
+            elRightInSys = elLeftInSys + elemShape.bbox().width();
+
+            if (const ParenthesisGroup* group = element->elementParenthesisGroup()) {
+                const Measure* adjMeasure = adjSeg->measure();
+                if (outgoing) {
+                    if (const Parenthesis* lp = group->leftParen();
+                        lp&& adjMeasure && lp->ownershipParent() == adjMeasure
+                        && lp->addToSkyline() && !lp->ldata()->isSkipDraw() && !lp->shape().empty()) {
+                        elLeftInSys = std::min(elLeftInSys, adjMeasure->x() + lp->pos().x() + lp->shape().left());
+                    }
+                } else {
+                    if (const Parenthesis* rp = group->rightParen();
+                        rp&& adjMeasure && rp->ownershipParent() == adjMeasure
+                        && rp->addToSkyline() && !rp->ldata()->isSkipDraw() && !rp->shape().empty()) {
+                        elRightInSys = std::max(elRightInSys, adjMeasure->x() + rp->pos().x() + rp->shape().right());
+                    }
+                }
+            }
         }
 
-        const double elPosInSystemCoords = adjSeg->xPosInSystemCoords() + elPos;
-        widthToSegment = outgoing ? elPosInSystemCoords - sPos.p1.x() : sPos.p2.x() - (elPosInSystemCoords + elementWidth);
+        widthToSegment = outgoing ? elLeftInSys - sPos.p1.x() : sPos.p2.x() - elRightInSys;
         bool incomingFromBarline = !outgoing && element && element->isBarLine()
                                    && toBarLine(element)->barLineType() != BarLineType::START_REPEAT;
         widthToSegment
@@ -2183,6 +2628,8 @@ void SlurTieLayout::layoutLaissezVibChord(Chord* chord, LayoutContext& ctx)
         const PointF chordPos = chord->pos() + chord->segment()->pos() + chord->measure()->pos() + PointF(0.0, yDiff);
         const PointF notePos = chordPos + note->pos();
         ldata->posRelativeToNote = sPos.p1 - notePos;
+
+        ParenthesisLayout::layoutSpannerParentheses(lvSeg->laissezVib(), ctx);
 
         TLayout::fillNoteShape(note, note->mutldata());
     }

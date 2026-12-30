@@ -23,9 +23,6 @@
 #include "noteheadsettingsmodel.h"
 
 #include "engraving/dom/note.h"
-#include "engraving/dom/score.h"
-#include "engraving/editing/editparentheses.h"
-#include "engraving/editing/transaction/transaction.h"
 #include "engraving/types/types.h"
 
 #include "translation.h"
@@ -50,55 +47,11 @@ void NoteheadSettingsModel::createProperties()
     });
 
     m_isHeadSmall = buildPropertyItem(mu::engraving::Pid::SMALL);
-    m_hasHeadParentheses = buildPropertyItem(mu::engraving::Pid::HAS_PARENTHESES, [&](const mu::engraving::Pid, const QVariant& hasParens) {
-        if (m_elementList.empty()) {
-            return;
-        }
-        Score* score = m_elementList.front()->score();
-        if (hasParens.toBool()) {
-            beginCommand(TranslatableString("undoableAction", "Add notehead parentheses"));
-            EditParentheses::addParenthesesToNotes(score->transactionManager()->currentOrDummyTransaction(), score);
-        } else {
-            beginCommand(TranslatableString("undoableAction", "Remove notehead parentheses"));
-            EditParentheses::removeParenthesesFromNotes(score->transactionManager()->currentOrDummyTransaction(), score);
-        }
-        updateNotation();
-        endCommand();
-        loadProperties();
-    }, [this](const mu::engraving::Sid styleId, const QVariant& newValue) {
-        updateStyleValue(styleId, newValue);
-
-        emit requestReloadPropertyItems();
-    }, [this](const mu::engraving::Pid propertyId) {
-        if (m_elementList.empty()) {
-            return;
-        }
-
-        beginCommand(TranslatableString("undoableAction", "Reset %1").arg(propertyUserName(propertyId)));
-
-        for (mu::engraving::EngravingItem* item : m_elementList) {
-            IF_ASSERT_FAILED(item) {
-                continue;
-            }
-
-            item->undoResetProperty(propertyId);
-        }
-        Score* score = m_elementList.front()->score();
-        bool addParens = m_elementList.front()->parenthesesMode() == ParenthesesMode::BOTH;
-        if (addParens) {
-            EditParentheses::addParenthesesToNotes(score->transactionManager()->currentOrDummyTransaction(), score);
-        } else {
-            EditParentheses::removeParenthesesFromNotes(score->transactionManager()->currentOrDummyTransaction(), score);
-        }
-        updateNotation();
-        endCommand();
-        loadProperties();
-    });
+    m_parentheses = buildParenthesesPropertyItem();
     m_headDirection = buildPropertyItem(mu::engraving::Pid::MIRROR_HEAD);
     m_headGroup = buildPropertyItem(mu::engraving::Pid::HEAD_GROUP);
     m_headType = buildPropertyItem(mu::engraving::Pid::HEAD_TYPE);
     m_headSystem = buildPropertyItem(mu::engraving::Pid::HEAD_SCHEME);
-    m_dotPosition = buildPropertyItem(mu::engraving::Pid::DOT_POSITION);
     m_offset = buildPointFPropertyItem(mu::engraving::Pid::OFFSET);
 }
 
@@ -112,23 +65,27 @@ void NoteheadSettingsModel::loadProperties()
     static PropertyIdSet propertyIdSet {
         Pid::VISIBLE,
         Pid::SMALL,
-        Pid::HAS_PARENTHESES,
         Pid::MIRROR_HEAD,
         Pid::HEAD_GROUP,
         Pid::HEAD_TYPE,
         Pid::HEAD_SCHEME,
-        Pid::DOT_POSITION,
         Pid::OFFSET,
     };
 
     loadProperties(propertyIdSet);
+    loadParenthesesPropertyItem(m_parentheses);
     updateIsTrillCueNote();
     updatemeasurementUnits();
 }
 
-void NoteheadSettingsModel::onNotationChanged(const mu::engraving::PropertyIdSet& changedPropertyIdSet, const mu::engraving::StyleIdSet&)
+void NoteheadSettingsModel::onNotationChanged(const mu::engraving::PropertyIdSet& changedPropertyIdSet,
+                                              const mu::engraving::StyleIdSet& changedStyleIdSet)
 {
     loadProperties(changedPropertyIdSet);
+
+    if (hasParenthesesChange(changedPropertyIdSet, changedStyleIdSet)) {
+        loadParenthesesPropertyItem(m_parentheses);
+    }
 }
 
 void NoteheadSettingsModel::loadProperties(const mu::engraving::PropertyIdSet& propertyIdSet)
@@ -141,10 +98,6 @@ void NoteheadSettingsModel::loadProperties(const mu::engraving::PropertyIdSet& p
 
     if (muse::contains(propertyIdSet, Pid::SMALL)) {
         loadPropertyItem(m_isHeadSmall);
-    }
-
-    if (muse::contains(propertyIdSet, Pid::HAS_PARENTHESES)) {
-        loadPropertyItem(m_hasHeadParentheses);
     }
 
     if (muse::contains(propertyIdSet, Pid::MIRROR_HEAD)) {
@@ -163,10 +116,6 @@ void NoteheadSettingsModel::loadProperties(const mu::engraving::PropertyIdSet& p
         loadPropertyItem(m_headSystem);
     }
 
-    if (muse::contains(propertyIdSet, Pid::DOT_POSITION)) {
-        loadPropertyItem(m_dotPosition);
-    }
-
     if (muse::contains(propertyIdSet, Pid::OFFSET)) {
         loadPropertyItem(m_offset);
     }
@@ -182,9 +131,9 @@ PropertyItem* NoteheadSettingsModel::isHeadSmall() const
     return m_isHeadSmall;
 }
 
-PropertyItem* NoteheadSettingsModel::hasHeadParentheses() const
+PropertyItem* NoteheadSettingsModel::parentheses() const
 {
-    return m_hasHeadParentheses;
+    return m_parentheses;
 }
 
 PropertyItem* NoteheadSettingsModel::headDirection() const
@@ -205,11 +154,6 @@ PropertyItem* NoteheadSettingsModel::headType() const
 PropertyItem* NoteheadSettingsModel::headSystem() const
 {
     return m_headSystem;
-}
-
-PropertyItem* NoteheadSettingsModel::dotPosition() const
-{
-    return m_dotPosition;
 }
 
 PropertyItem* NoteheadSettingsModel::offset() const

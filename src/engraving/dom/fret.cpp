@@ -1004,7 +1004,7 @@ void FretDiagram::add(EngravingItem* e)
 
         e->added();
     } else {
-        LOGW("FretDiagram: cannot add <%s>\n", e->typeName());
+        EngravingItem::add(e);
     }
 }
 
@@ -1018,7 +1018,7 @@ void FretDiagram::remove(EngravingItem* e)
         m_harmony = nullptr;
         e->removed();
     } else {
-        LOGW("FretDiagram: cannot remove <%s>\n", e->typeName());
+        EngravingItem::remove(e);
     }
 }
 
@@ -1037,14 +1037,14 @@ RectF FretDiagram::drag(EditData& ed)
 
 bool FretDiagram::acceptDrop(EditData& data) const
 {
-    return data.dropElement->isHarmony() && segment();
+    return (data.dropElement->isHarmony() && segment()) || EngravingItem::acceptDrop(data);
 }
 
 //---------------------------------------------------------
 //   drop
 //---------------------------------------------------------
 
-EngravingItem* FretDiagram::drop(Transaction&, EditData& data)
+EngravingItem* FretDiagram::drop(Transaction& tx, EditData& data)
 {
     EngravingItem* e = data.dropElement;
     Segment* seg = segment();
@@ -1053,6 +1053,8 @@ EngravingItem* FretDiagram::drop(Transaction&, EditData& data)
         h->setOwnershipParent(seg);
         h->setTrack(track());
         score()->undoAddElement(h);
+    } else if (e->isParenthesis()) {
+        return EngravingItem::drop(tx, data);
     } else {
         LOGW("FretDiagram: cannot drop <%s>\n", e->typeName());
         delete e;
@@ -1067,11 +1069,11 @@ EngravingItem* FretDiagram::drop(Transaction&, EditData& data)
 
 void FretDiagram::scanElements(std::function<void(EngravingItem*)> func)
 {
-    func(this);
+    EngravingItem::scanElements(func);
 
     // don't display harmony in palette
     if (m_harmony && !score()->isPaletteScore()) {
-        func(m_harmony);
+        m_harmony->scanElements(func);
     }
 }
 

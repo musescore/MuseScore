@@ -148,13 +148,22 @@ Column {
         }
     }
 
+    ParenthesesSection {
+        id: textParentheses
+
+        propertyItem: root.model ? root.model.parentheses : null
+
+        navigationPanel: root.navigationPanel
+        navigationRowStart: subscriptOptionsButtonList.navigationRowEnd + 1
+    }
+
     FrameSettings {
         id: frameSettings
         visible: root.model ? !root.model.isDynamicSpecificSettings : false
         height: visible ? implicitHeight : 0
 
         navigationPanel: root.navigationPanel
-        navigationRowStart: subscriptOptionsButtonList.navigationRowEnd + 1
+        navigationRowStart: textParentheses.navigationRowEnd + 1
 
         frameType: root.model ? root.model.frameType : null
         frameBorderColor: root.model ? root.model.frameBorderColor : null

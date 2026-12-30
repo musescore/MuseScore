@@ -38,6 +38,7 @@ class SlurAndTieSettingsModel : public PropertiesPanelAbstractModel
     Q_PROPERTY(mu::propertiespanel::PropertyItem * minLength READ minLength CONSTANT)
     Q_PROPERTY(mu::propertiespanel::PropertyItem * maskSlurTieSignatures READ maskSlurTieSignatures CONSTANT)
     Q_PROPERTY(mu::propertiespanel::PropertyItem * maskSlurTieMeasureNumbers READ maskSlurTieMeasureNumbers CONSTANT)
+    Q_PROPERTY(mu::propertiespanel::PropertyItem * parentheses READ parentheses CONSTANT)
     Q_PROPERTY(bool isTiePlacementAvailable READ isTiePlacementAvailable NOTIFY isTiePlacementAvailableChanged)
     Q_PROPERTY(bool isMinLengthAvailable READ isMinLengthAvailable NOTIFY isMinLengthAvailableChanged)
     Q_PROPERTY(bool isLineStyleAvailable READ isLineStyleAvailable NOTIFY isLineStyleAvailableChanged)
@@ -61,6 +62,7 @@ public:
     PropertyItem* minLength() const;
     PropertyItem* maskSlurTieSignatures() const;
     PropertyItem* maskSlurTieMeasureNumbers() const;
+    PropertyItem* parentheses() const;
 
     bool isLaissezVib() const;
 
@@ -78,6 +80,8 @@ signals:
 private:
     void createProperties() override;
     void loadProperties() override;
+    void onNotationChanged(const mu::engraving::PropertyIdSet& changedPropertyIdSet,
+                           const mu::engraving::StyleIdSet& changedStyleIdSet) override;
 
     void updateIsTiePlacementAvailable();
     void updateIsMinLengthAvailable();
@@ -89,6 +93,7 @@ private:
     PropertyItem* m_minLength = nullptr;
     PropertyItem* m_maskSlurTieSignatures = nullptr;
     PropertyItem* m_maskSlurTieMeasureNumbers = nullptr;
+    PropertyItem* m_parentheses = nullptr;
 
     bool m_isTiePlacementAvailable = false;
     bool m_isMinLengthAvailable = false;

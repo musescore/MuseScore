@@ -41,6 +41,7 @@ private:
     static void addNewRepeatItems(Palette& repeatPalette, engraving::Score* paletteScore);
     static void addNewLayoutItems(Palette& layoutPalette, engraving::Score* paletteScore);
     static void addNewKeyboardItems(Palette& keyPalette, engraving::Score* paletteScore);
+    static void migrateLegacyParenthesisActionIcons(Palette& palette, engraving::Score* paletteScore);
     static void addChordBrackets(Palette& palette, engraving::Score* paletteScore, size_t position = muse::nidx);
 
     static void removeOldItems(Palette& palette);

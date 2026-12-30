@@ -69,6 +69,7 @@ void BendSettingsModel::createProperties()
     m_diveTabPos = buildPropertyItem(mu::engraving::Pid::GUITAR_DIVE_TAB_POS);
     m_dipVibratoType = buildPropertyItem(mu::engraving::Pid::VIBRATO_LINE_TYPE);
     m_lineStyle = buildPropertyItem(mu::engraving::Pid::LINE_STYLE);
+    m_parentheses = buildParenthesesPropertyItem();
 
     loadBendCurve();
 }
@@ -92,6 +93,7 @@ void BendSettingsModel::loadProperties()
     loadPropertyItem(m_diveTabPos);
     loadPropertyItem(m_dipVibratoType);
     loadPropertyItem(m_lineStyle);
+    loadParenthesesPropertyItem(m_parentheses);
 
     updateIsHoldLine();
     updateIsShowHoldLineAvailable();
@@ -101,6 +103,14 @@ void BendSettingsModel::loadProperties()
     updateIsDip();
 
     loadBendCurve();
+}
+
+void BendSettingsModel::onNotationChanged(const mu::engraving::PropertyIdSet& changedPropertyIdSet,
+                                          const mu::engraving::StyleIdSet& changedStyleIdSet)
+{
+    if (hasParenthesesChange(changedPropertyIdSet, changedStyleIdSet)) {
+        loadParenthesesPropertyItem(m_parentheses);
+    }
 }
 
 bool BendSettingsModel::areSettingsAvailable() const
@@ -384,6 +394,11 @@ PropertyItem* BendSettingsModel::dipVibratoType() const
 PropertyItem* BendSettingsModel::lineStyle() const
 {
     return m_lineStyle;
+}
+
+PropertyItem* BendSettingsModel::parentheses() const
+{
+    return m_parentheses;
 }
 
 bool BendSettingsModel::isShowHoldLineAvailable() const

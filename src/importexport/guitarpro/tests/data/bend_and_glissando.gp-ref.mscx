@@ -122,7 +122,6 @@
             <durationType>quarter</durationType>
             <Note>
               <eid>P_P</eid>
-              <parentheses>both</parentheses>
               <pitch>55</pitch>
               <tpc>15</tpc>
               <fret>9</fret>
@@ -137,24 +136,12 @@
                 <track>0</track>
                 </GuitarBend>
               </Note>
-            <NoteParenGroup>
-              <Parenthesis>
-                <eid>T_T</eid>
-                </Parenthesis>
-              <Parenthesis>
-                <horizontalDirection>right</horizontalDirection>
-                <eid>U_U</eid>
-                </Parenthesis>
-              <Notes>
-                <NoteEID>P_P</NoteEID>
-                </Notes>
-              </NoteParenGroup>
             </Chord>
           <Chord>
-            <eid>V_V</eid>
+            <eid>T_T</eid>
             <durationType>quarter</durationType>
             <Note>
-              <eid>W_W</eid>
+              <eid>U_U</eid>
               <pitch>50</pitch>
               <tpc>16</tpc>
               <fret>5</fret>
@@ -162,24 +149,36 @@
               <Glissando>
                 <text></text>
                 <startElement>N_N</startElement>
-                <endElement>W_W</endElement>
-                <eid>X_X</eid>
+                <endElement>U_U</endElement>
+                <eid>V_V</eid>
                 <track>0</track>
                 <diagonal>1</diagonal>
                 </Glissando>
               </Note>
             </Chord>
           <Rest>
-            <eid>Y_Y</eid>
+            <eid>W_W</eid>
             <durationType>quarter</durationType>
             </Rest>
           </voice>
+        <ParenGroup>
+          <Parenthesis>
+            <eid>X_X</eid>
+            </Parenthesis>
+          <Parenthesis>
+            <horizontalDirection>right</horizontalDirection>
+            <eid>Y_Y</eid>
+            </Parenthesis>
+          <Elements>
+            <ElementEID>P_P</ElementEID>
+            </Elements>
+          </ParenGroup>
         </Measure>
       </Staff>
     <SpannerMap>
       <Slur>
         <startElement>M_M</startElement>
-        <endElement>V_V</endElement>
+        <endElement>T_T</endElement>
         <eid>Z_Z</eid>
         <track>0</track>
         </Slur>

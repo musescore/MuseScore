@@ -407,6 +407,8 @@ public:
     static void readStaffLabel(StaffLabel& item, XmlReader& xml);
     static void readInstrumentLabel(InstrumentLabel& item, XmlReader& xml);
 
+    static void readParenGroup(EngravingItem* owner, XmlReader& e, ReadContext& ctx);
+
 private:
     static bool readProperties(Box* b, XmlReader& xml, ReadContext& ctx);
     static bool readProperties(HBox* b, XmlReader& xml, ReadContext& ctx);

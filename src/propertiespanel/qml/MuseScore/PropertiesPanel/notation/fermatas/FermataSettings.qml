@@ -50,4 +50,13 @@ Column {
         navigationPanel: root.navigationPanel
         navigationRowStart: root.navigationRowStart
     }
+
+    ParenthesesSection {
+        id: parenthesesSection
+
+        propertyItem: root.model ? root.model.parentheses : null
+
+        navigationPanel: root.navigationPanel
+        navigationRowStart: placementOnStaffSection.navigationRowEnd + 1
+    }
 }

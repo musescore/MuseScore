@@ -29,6 +29,7 @@
 #include "engraving/dom/excerpt.h"
 #include "engraving/dom/masterscore.h"
 #include "engraving/dom/measure.h"
+#include "engraving/dom/parenthesis.h"
 #include "engraving/dom/spanner.h"
 #include "engraving/dom/system.h"
 
@@ -116,8 +117,10 @@ TEST_F(Engraving_RemoveTests, removeStaffWithCourtesyClefs)
     Clef* courtesyClef = toClef(courtesyClefSeg->element(0));
 
     ASSERT_TRUE(courtesyClef);
-    ASSERT_TRUE(courtesyClef->leftParen());
-    ASSERT_TRUE(courtesyClef->rightParen());
+    const ParenthesisGroup* group = courtesyClef->elementParenthesisGroup();
+    ASSERT_TRUE(group);
+    ASSERT_TRUE(group->leftParen());
+    ASSERT_TRUE(group->rightParen());
 }
 
 //! A bracket is only a rendering of its bracket item, so it must not outlive it:

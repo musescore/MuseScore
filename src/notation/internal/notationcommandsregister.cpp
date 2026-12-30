@@ -468,9 +468,7 @@ static const std::vector<CommandInfo>& s_commandInfos()
         makeCommandInfo<SetBeamSelectedRangeCommand>(),
 
         // add brackets commands
-        makeCommandInfo<AddAccidentalBracketsCommand>(),
         makeCommandInfo<AddBracketsCommand>(),
-        makeCommandInfo<AddBracesCommand>(),
         makeCommandInfo<ToggleParenthesesCommand>(),
 
         // text editing commands

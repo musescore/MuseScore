@@ -46,19 +46,13 @@ FocusableItem {
 
         spacing: 12
 
-        FlatRadioButtonGroupPropertyView {
+        ParenthesesSection {
             id: noteHeadParenthesesView
 
-            titleText: qsTrc("propertiespanel", "Notehead parentheses")
-            propertyItem: root.headModel ? root.headModel.hasHeadParentheses : null
+            propertyItem: root.headModel ? root.headModel.parentheses : null
 
             navigationPanel: root.navigationPanel
             navigationRowStart: root.navigationRowStart + 1
-
-            model: [
-                { iconCode: IconCode.NOTE_HEAD, value: NoteHead.PAREN_NONE, title: qsTrc("propertiespanel", "Normal notehead") },
-                { iconCode: IconCode.NOTE_HEAD_PARENTHESES, value: NoteHead.PAREN_BOTH, title: qsTrc("propertiespanel", "Notehead with parentheses") }
-            ]
         }
 
         NoteheadGroupSelector {
@@ -93,24 +87,6 @@ FocusableItem {
             navigation.row: hideNoteheadCheckBox.navigation.row + 1
         }
 
-        FlatRadioButtonGroupPropertyView {
-            id: durationDotPosition
-            visible: root.headModel ? !root.headModel.isTrillCueNote : true
-
-            titleText: qsTrc("propertiespanel", "Duration dot position")
-            propertyItem: root.headModel ? root.headModel.dotPosition : null
-
-            navigationName: "DottedNote"
-            navigationPanel: root.navigationPanel
-            navigationRowStart: smallNoteheadCheckBox.navigation.row + 1
-
-            model: [
-                { text: qsTrc("propertiespanel", "Auto"), value: NoteHead.DOT_POSITION_AUTO, title: qsTrc("propertiespanel", "Auto", "augmentation dot position") },
-                { iconCode: IconCode.DOT_BELOW_LINE, value: NoteHead.DOT_POSITION_DOWN, title: qsTrc("propertiespanel", "Down", "augmentation dot position") },
-                { iconCode: IconCode.DOT_ABOVE_LINE, value: NoteHead.DOT_POSITION_UP, title: qsTrc("propertiespanel", "Up", "augmentation dot position") }
-            ]
-        }
-
         ExpandableBlank {
             id: showItem
             visible: root.headModel ? !root.headModel.isTrillCueNote : true
@@ -122,7 +98,7 @@ FocusableItem {
             width: parent.width
 
             navigation.panel: root.navigationPanel
-            navigation.row: durationDotPosition.navigationRowEnd + 1
+            navigation.row: smallNoteheadCheckBox.navigation.row + 1
 
             contentItemComponent: Column {
                 height: implicitHeight

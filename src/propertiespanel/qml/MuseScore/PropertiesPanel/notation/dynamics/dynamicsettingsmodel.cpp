@@ -52,6 +52,7 @@ void DynamicsSettingsModel::createProperties()
         emit requestReloadPropertyItems();
     });
     m_centerOnNotehead = buildPropertyItem(Pid::CENTER_ON_NOTEHEAD);
+    m_parentheses = buildParenthesesPropertyItem();
 
     m_frameType = buildPropertyItem(Pid::FRAME_TYPE, [this](const Pid pid, const QVariant& newValue) {
         onPropertyValueChanged(pid, newValue);
@@ -78,6 +79,7 @@ void DynamicsSettingsModel::loadProperties()
         return muse::DataFormatter::roundDouble(elementPropertyValue.toDouble()) * 100;
     });
     loadPropertyItem(m_centerOnNotehead);
+    loadParenthesesPropertyItem(m_parentheses);
 
     loadPropertyItem(m_frameType);
     loadPropertyItem(m_frameBorderColor);
@@ -87,6 +89,13 @@ void DynamicsSettingsModel::loadProperties()
     loadPropertyItem(m_frameCornerRadius, formatDoubleFunc);
 
     updateFramePropertiesAvailability();
+}
+
+void DynamicsSettingsModel::onNotationChanged(const PropertyIdSet& changedPropertyIdSet, const StyleIdSet& changedStyleIdSet)
+{
+    if (hasParenthesesChange(changedPropertyIdSet, changedStyleIdSet)) {
+        loadParenthesesPropertyItem(m_parentheses);
+    }
 }
 
 PropertyItem* DynamicsSettingsModel::avoidBarLines() const
@@ -102,6 +111,11 @@ PropertyItem* DynamicsSettingsModel::dynamicScale() const
 PropertyItem* DynamicsSettingsModel::centerOnNotehead() const
 {
     return m_centerOnNotehead;
+}
+
+PropertyItem* DynamicsSettingsModel::parentheses() const
+{
+    return m_parentheses;
 }
 
 PropertyItem* DynamicsSettingsModel::frameType() const

@@ -32,6 +32,7 @@
 #include "engraving/dom/dynamic.h"
 #include "engraving/dom/score.h"
 #include "engraving/dom/textbase.h"
+#include "engraving/editing/editparentheses.h"
 #include "engraving/types/typesconv.h"
 
 #include "notation/inotationelements.h" // IWYU pragma: keep
@@ -96,6 +97,7 @@ void TextSettingsModel::createProperties()
     });
 
     m_isSizeSpatiumDependent = buildPropertyItem(mu::engraving::Pid::SIZE_SPATIUM_DEPENDENT);
+    m_parentheses = buildParenthesesPropertyItem();
 
     m_frameType = buildPropertyItem(mu::engraving::Pid::FRAME_TYPE, [this](const mu::engraving::Pid pid, const QVariant& newValue) {
         onPropertyValueChanged(pid, newValue);
@@ -159,6 +161,7 @@ void TextSettingsModel::loadProperties()
     };
 
     loadProperties(textPropertyIdSet);
+    loadParenthesesPropertyItem(m_parentheses);
 }
 
 void TextSettingsModel::loadProperties(const PropertyIdSet& propertyIdSet)
@@ -277,6 +280,10 @@ void TextSettingsModel::onNotationChanged(const PropertyIdSet& changedProperyIds
 {
     loadProperties(changedProperyIds);
 
+    if (hasParenthesesChange(changedProperyIds, changedStyleIds)) {
+        loadParenthesesPropertyItem(m_parentheses);
+    }
+
     for (Sid s : {
         Sid::user1Name,
         Sid::user2Name,
@@ -357,6 +364,26 @@ PropertyItem* TextSettingsModel::symbolScale() const
 PropertyItem* TextSettingsModel::isSizeSpatiumDependent() const
 {
     return m_isSizeSpatiumDependent;
+}
+
+PropertyItem* TextSettingsModel::parentheses() const
+{
+    return m_parentheses;
+}
+
+QList<EngravingItem*> TextSettingsModel::parenthesesTargetElements() const
+{
+    QList<EngravingItem*> targets;
+    for (EngravingItem* item : m_elementList) {
+        // Dynamic, Tuplet, and Spanners expose their own dedicated ParenthesesSection in their respective tabs
+        if (!item || item->isDynamic() || item->isTuplet() || item->isSpanner() || item->isSpannerSegment()) {
+            continue;
+        }
+        if (EditParentheses::canHaveParentheses(item)) {
+            targets.push_back(item);
+        }
+    }
+    return targets;
 }
 
 PropertyItem* TextSettingsModel::frameType() const

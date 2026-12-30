@@ -48,6 +48,11 @@ PropertyItem* VibratoSettingsModel::placement() const
     return m_placement;
 }
 
+PropertyItem* VibratoSettingsModel::parentheses() const
+{
+    return m_parentheses;
+}
+
 QVariantList VibratoSettingsModel::possibleLineTypes() const
 {
     QMap<mu::engraving::VibratoType, QString> types {
@@ -75,10 +80,20 @@ void VibratoSettingsModel::createProperties()
 {
     m_lineType = buildPropertyItem(mu::engraving::Pid::VIBRATO_TYPE);
     m_placement = buildPropertyItem(mu::engraving::Pid::PLACEMENT);
+    m_parentheses = buildParenthesesPropertyItem();
 }
 
 void VibratoSettingsModel::loadProperties()
 {
     loadPropertyItem(m_lineType);
     loadPropertyItem(m_placement);
+    loadParenthesesPropertyItem(m_parentheses);
+}
+
+void VibratoSettingsModel::onNotationChanged(const mu::engraving::PropertyIdSet& changedPropertyIdSet,
+                                             const mu::engraving::StyleIdSet& changedStyleIdSet)
+{
+    if (hasParenthesesChange(changedPropertyIdSet, changedStyleIdSet)) {
+        loadParenthesesPropertyItem(m_parentheses);
+    }
 }

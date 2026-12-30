@@ -39,6 +39,7 @@ ClefSettingsModel::ClefSettingsModel(QObject* parent, const muse::modularity::Co
 
 void ClefSettingsModel::createProperties()
 {
+    m_parentheses = buildParenthesesPropertyItem();
     m_shouldShowCourtesy = buildPropertyItem(mu::engraving::Pid::SHOW_COURTESY);
     m_clefToBarlinePosition = buildPropertyItem(mu::engraving::Pid::CLEF_TO_BARLINE_POS);
     updatePropertiesAvailable();
@@ -51,9 +52,31 @@ void ClefSettingsModel::requestElements()
 
 void ClefSettingsModel::loadProperties()
 {
+    loadParenthesesPropertyItem(m_parentheses);
     loadPropertyItem(m_shouldShowCourtesy);
     loadPropertyItem(m_clefToBarlinePosition);
     updatePropertiesAvailable();
+}
+
+void ClefSettingsModel::onNotationChanged(const mu::engraving::PropertyIdSet& changedPropertyIdSet,
+                                          const mu::engraving::StyleIdSet& changedStyleIdSet)
+{
+    if (muse::contains(changedPropertyIdSet, mu::engraving::Pid::SHOW_COURTESY)) {
+        loadPropertyItem(m_shouldShowCourtesy);
+    }
+
+    if (muse::contains(changedPropertyIdSet, mu::engraving::Pid::CLEF_TO_BARLINE_POS)) {
+        loadPropertyItem(m_clefToBarlinePosition);
+    }
+
+    if (hasParenthesesChange(changedPropertyIdSet, changedStyleIdSet)) {
+        loadParenthesesPropertyItem(m_parentheses);
+    }
+}
+
+PropertyItem* ClefSettingsModel::parentheses() const
+{
+    return m_parentheses;
 }
 
 PropertyItem* ClefSettingsModel::shouldShowCourtesy() const

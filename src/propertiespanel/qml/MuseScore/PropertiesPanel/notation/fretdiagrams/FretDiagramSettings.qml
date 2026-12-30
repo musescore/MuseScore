@@ -179,6 +179,7 @@ Item {
             }
 
             FlatButton {
+                id: clearButton
                 width: parent.width
 
                 text: qsTrc("global", "Clear")
@@ -193,6 +194,15 @@ Item {
                     root.model.resetFingerings()
                 }
             }
+        }
+
+        ParenthesesSection {
+            id: parenthesesSection
+
+            propertyItem: root.model ? root.model.parentheses : null
+
+            navigationPanel: root.navigationPanel
+            navigationRowStart: clearButton.navigation.row + 1
         }
     }
 }

@@ -1693,7 +1693,8 @@ void OveToMScore::convertNotes(Measure* measure, int part, int staff, int track)
                             break;
                         }
                         a->setAccidentalType(at);
-                        a->setBracket(AccidentalBracket(bracket));
+                        a->setProperty(Pid::ACCIDENTAL_BRACKET,
+                                       int(bracket ? AccidentalBracket::PARENTHESIS : AccidentalBracket::NONE));
                         a->setRole(mu::engraving::AccidentalRole::USER);
                         note->add(a);
                     }

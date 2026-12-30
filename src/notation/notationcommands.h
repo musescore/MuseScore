@@ -2825,35 +2825,12 @@ struct AddFiguredBassCommand {
 
 // add brackets commands
 
-struct AddAccidentalBracketsCommand {
-    cprop_decl id = Command("command://notation/add-accidental-brackets");
-    cprop_decl title = MnemonicString("action", "Add brackets or braces to accidental");
-    cprop_decl description = TranslatableString("action", "Add brackets or braces to the selected accidental");
-    cprop_decl availabilities = Availability::API;
-
-    AccidentalBracketsMode mode = AccidentalBracketsMode::Brackets;
-
-    cprop_decl input = FieldsScheme {
-        Field{ "mode", &AddAccidentalBracketsCommand::mode, "Brackets or braces" },
-    };
-};
-
 struct AddBracketsCommand {
-    cprop_decl id = Command("command://notation/add-accidental-brackets/brackets");
-    cprop_decl title = MnemonicString("action", "Add brackets to accidental");
-    cprop_decl description = TranslatableString("action", "Add brackets to accidental");
+    cprop_decl id = Command("command://notation/add-brackets");
+    cprop_decl title = MnemonicString("action", "Add brackets to element");
+    cprop_decl description = TranslatableString("action", "Add brackets to element");
     cprop_decl decoration = Decoration(muse::ui::IconCode::Code::BRACKET_PARENTHESES_SQUARE);
-    cprop_decl availabilities = Availability::UI;
-    cprop_decl redirect = AddAccidentalBracketsCommand(AccidentalBracketsMode::Brackets);
-};
-
-struct AddBracesCommand {
-    cprop_decl id = Command("command://notation/add-accidental-brackets/braces");
-    cprop_decl title = MnemonicString("action", "Add braces to element");
-    cprop_decl description = TranslatableString("action", "Add braces to element");
-    cprop_decl decoration = Decoration(muse::ui::IconCode::Code::BRACE);
-    cprop_decl availabilities = Availability::UI;
-    cprop_decl redirect = AddAccidentalBracketsCommand(AccidentalBracketsMode::Braces);
+    cprop_decl availabilities = Availability::All;
 };
 
 struct ToggleParenthesesCommand {

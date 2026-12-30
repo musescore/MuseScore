@@ -459,7 +459,6 @@
             <Note>
               <eid>UB_UB</eid>
               <Accidental>
-                <bracket>1</bracket>
                 <subtype>accidentalSharp</subtype>
                 <eid>VB_VB</eid>
                 </Accidental>
@@ -473,7 +472,6 @@
             <Note>
               <eid>XB_XB</eid>
               <Accidental>
-                <bracket>1</bracket>
                 <subtype>accidentalFlat</subtype>
                 <eid>YB_YB</eid>
                 </Accidental>
@@ -487,7 +485,6 @@
             <Note>
               <eid>aB_aB</eid>
               <Accidental>
-                <bracket>1</bracket>
                 <subtype>accidentalDoubleSharp</subtype>
                 <eid>bB_bB</eid>
                 </Accidental>
@@ -501,7 +498,6 @@
             <Note>
               <eid>dB_dB</eid>
               <Accidental>
-                <bracket>1</bracket>
                 <subtype>accidentalDoubleFlat</subtype>
                 <eid>eB_eB</eid>
                 </Accidental>
@@ -510,35 +506,81 @@
               </Note>
             </Chord>
           </voice>
+        <ParenGroup>
+          <Parenthesis>
+            <eid>fB_fB</eid>
+            </Parenthesis>
+          <Parenthesis>
+            <horizontalDirection>right</horizontalDirection>
+            <eid>gB_gB</eid>
+            </Parenthesis>
+          <Elements>
+            <ElementEID>VB_VB</ElementEID>
+            </Elements>
+          </ParenGroup>
+        <ParenGroup>
+          <Parenthesis>
+            <eid>hB_hB</eid>
+            </Parenthesis>
+          <Parenthesis>
+            <horizontalDirection>right</horizontalDirection>
+            <eid>iB_iB</eid>
+            </Parenthesis>
+          <Elements>
+            <ElementEID>YB_YB</ElementEID>
+            </Elements>
+          </ParenGroup>
+        <ParenGroup>
+          <Parenthesis>
+            <eid>jB_jB</eid>
+            </Parenthesis>
+          <Parenthesis>
+            <horizontalDirection>right</horizontalDirection>
+            <eid>kB_kB</eid>
+            </Parenthesis>
+          <Elements>
+            <ElementEID>bB_bB</ElementEID>
+            </Elements>
+          </ParenGroup>
+        <ParenGroup>
+          <Parenthesis>
+            <eid>lB_lB</eid>
+            </Parenthesis>
+          <Parenthesis>
+            <horizontalDirection>right</horizontalDirection>
+            <eid>mB_mB</eid>
+            </Parenthesis>
+          <Elements>
+            <ElementEID>eB_eB</ElementEID>
+            </Elements>
+          </ParenGroup>
         </Measure>
       <Measure>
-        <eid>fB_fB</eid>
+        <eid>nB_nB</eid>
         <voice>
           <Chord>
-            <eid>gB_gB</eid>
+            <eid>oB_oB</eid>
             <durationType>quarter</durationType>
             <Note>
-              <eid>hB_hB</eid>
+              <eid>pB_pB</eid>
               <Accidental>
-                <bracket>1</bracket>
                 <role>1</role>
                 <subtype>accidentalNatural</subtype>
-                <eid>iB_iB</eid>
+                <eid>qB_qB</eid>
                 </Accidental>
               <pitch>72</pitch>
               <tpc>14</tpc>
               </Note>
             </Chord>
           <Chord>
-            <eid>jB_jB</eid>
+            <eid>rB_rB</eid>
             <durationType>quarter</durationType>
             <Note>
-              <eid>kB_kB</eid>
+              <eid>sB_sB</eid>
               <Accidental>
-                <bracket>1</bracket>
                 <role>1</role>
                 <subtype>accidentalBakiyeFlat</subtype>
-                <eid>lB_lB</eid>
+                <eid>tB_tB</eid>
                 </Accidental>
               <pitch>72</pitch>
               <centOffset>-44</centOffset>
@@ -546,59 +588,17 @@
               </Note>
             </Chord>
           <Chord>
-            <eid>mB_mB</eid>
-            <durationType>quarter</durationType>
-            <Note>
-              <eid>nB_nB</eid>
-              <Accidental>
-                <bracket>1</bracket>
-                <role>1</role>
-                <subtype>accidentalBuyukMucennebFlat</subtype>
-                <eid>oB_oB</eid>
-                </Accidental>
-              <pitch>72</pitch>
-              <centOffset>-89</centOffset>
-              <tpc>14</tpc>
-              </Note>
-            </Chord>
-          <Chord>
-            <eid>pB_pB</eid>
-            <durationType>quarter</durationType>
-            <Note>
-              <eid>qB_qB</eid>
-              <Accidental>
-                <bracket>1</bracket>
-                <role>1</role>
-                <subtype>accidentalThreeQuarterTonesFlatZimmermann</subtype>
-                <eid>rB_rB</eid>
-                </Accidental>
-              <pitch>72</pitch>
-              <centOffset>-150</centOffset>
-              <tpc>14</tpc>
-              </Note>
-            </Chord>
-          </voice>
-        </Measure>
-      <Measure>
-        <eid>sB_sB</eid>
-        <LayoutBreak>
-          <eid>tB_tB</eid>
-          <subtype>line</subtype>
-          </LayoutBreak>
-        <voice>
-          <Chord>
             <eid>uB_uB</eid>
             <durationType>quarter</durationType>
             <Note>
               <eid>vB_vB</eid>
               <Accidental>
-                <bracket>1</bracket>
                 <role>1</role>
-                <subtype>accidentalQuarterToneFlatStein</subtype>
+                <subtype>accidentalBuyukMucennebFlat</subtype>
                 <eid>wB_wB</eid>
                 </Accidental>
               <pitch>72</pitch>
-              <centOffset>-50</centOffset>
+              <centOffset>-89</centOffset>
               <tpc>14</tpc>
               </Note>
             </Chord>
@@ -608,82 +608,84 @@
             <Note>
               <eid>yB_yB</eid>
               <Accidental>
-                <bracket>1</bracket>
                 <role>1</role>
-                <subtype>accidentalQuarterToneSharpStein</subtype>
+                <subtype>accidentalThreeQuarterTonesFlatZimmermann</subtype>
                 <eid>zB_zB</eid>
                 </Accidental>
               <pitch>72</pitch>
-              <centOffset>50</centOffset>
-              <tpc>14</tpc>
-              </Note>
-            </Chord>
-          <Chord>
-            <eid>0B_0B</eid>
-            <durationType>quarter</durationType>
-            <Note>
-              <eid>1B_1B</eid>
-              <Accidental>
-                <bracket>1</bracket>
-                <role>1</role>
-                <subtype>accidentalBuyukMucennebSharp</subtype>
-                <eid>2B_2B</eid>
-                </Accidental>
-              <pitch>72</pitch>
-              <centOffset>89</centOffset>
-              <tpc>14</tpc>
-              </Note>
-            </Chord>
-          <Chord>
-            <eid>3B_3B</eid>
-            <durationType>quarter</durationType>
-            <Note>
-              <eid>4B_4B</eid>
-              <Accidental>
-                <bracket>1</bracket>
-                <role>1</role>
-                <subtype>accidentalKucukMucennebSharp</subtype>
-                <eid>5B_5B</eid>
-                </Accidental>
-              <pitch>72</pitch>
-              <centOffset>56</centOffset>
+              <centOffset>-150</centOffset>
               <tpc>14</tpc>
               </Note>
             </Chord>
           </voice>
+        <ParenGroup>
+          <Parenthesis>
+            <eid>0B_0B</eid>
+            </Parenthesis>
+          <Parenthesis>
+            <horizontalDirection>right</horizontalDirection>
+            <eid>1B_1B</eid>
+            </Parenthesis>
+          <Elements>
+            <ElementEID>qB_qB</ElementEID>
+            </Elements>
+          </ParenGroup>
+        <ParenGroup>
+          <Parenthesis>
+            <eid>2B_2B</eid>
+            </Parenthesis>
+          <Parenthesis>
+            <horizontalDirection>right</horizontalDirection>
+            <eid>3B_3B</eid>
+            </Parenthesis>
+          <Elements>
+            <ElementEID>tB_tB</ElementEID>
+            </Elements>
+          </ParenGroup>
+        <ParenGroup>
+          <Parenthesis>
+            <eid>4B_4B</eid>
+            </Parenthesis>
+          <Parenthesis>
+            <horizontalDirection>right</horizontalDirection>
+            <eid>5B_5B</eid>
+            </Parenthesis>
+          <Elements>
+            <ElementEID>wB_wB</ElementEID>
+            </Elements>
+          </ParenGroup>
+        <ParenGroup>
+          <Parenthesis>
+            <eid>6B_6B</eid>
+            </Parenthesis>
+          <Parenthesis>
+            <horizontalDirection>right</horizontalDirection>
+            <eid>7B_7B</eid>
+            </Parenthesis>
+          <Elements>
+            <ElementEID>zB_zB</ElementEID>
+            </Elements>
+          </ParenGroup>
         </Measure>
       <Measure>
-        <eid>6B_6B</eid>
+        <eid>8B_8B</eid>
+        <LayoutBreak>
+          <eid>9B_9B</eid>
+          <subtype>line</subtype>
+          </LayoutBreak>
         <voice>
-          <Chord>
-            <eid>7B_7B</eid>
-            <durationType>quarter</durationType>
-            <Note>
-              <eid>8B_8B</eid>
-              <Accidental>
-                <bracket>1</bracket>
-                <role>1</role>
-                <subtype>accidentalThreeQuarterTonesSharpStein</subtype>
-                <eid>9B_9B</eid>
-                </Accidental>
-              <pitch>72</pitch>
-              <centOffset>150</centOffset>
-              <tpc>14</tpc>
-              </Note>
-            </Chord>
           <Chord>
             <eid>+B_+B</eid>
             <durationType>quarter</durationType>
             <Note>
               <eid>/B_/B</eid>
               <Accidental>
-                <bracket>1</bracket>
                 <role>1</role>
-                <subtype>accidentalThreeQuarterTonesSharpArrowUp</subtype>
+                <subtype>accidentalQuarterToneFlatStein</subtype>
                 <eid>AC_AC</eid>
                 </Accidental>
               <pitch>72</pitch>
-              <centOffset>150</centOffset>
+              <centOffset>-50</centOffset>
               <tpc>14</tpc>
               </Note>
             </Chord>
@@ -693,9 +695,8 @@
             <Note>
               <eid>CC_CC</eid>
               <Accidental>
-                <bracket>1</bracket>
                 <role>1</role>
-                <subtype>accidentalQuarterToneSharpArrowDown</subtype>
+                <subtype>accidentalQuarterToneSharpStein</subtype>
                 <eid>DC_DC</eid>
                 </Accidental>
               <pitch>72</pitch>
@@ -709,107 +710,110 @@
             <Note>
               <eid>FC_FC</eid>
               <Accidental>
-                <bracket>1</bracket>
                 <role>1</role>
-                <subtype>accidentalQuarterToneFlatArrowUp</subtype>
+                <subtype>accidentalBuyukMucennebSharp</subtype>
                 <eid>GC_GC</eid>
                 </Accidental>
               <pitch>72</pitch>
-              <centOffset>-50</centOffset>
+              <centOffset>89</centOffset>
+              <tpc>14</tpc>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>HC_HC</eid>
+            <durationType>quarter</durationType>
+            <Note>
+              <eid>IC_IC</eid>
+              <Accidental>
+                <role>1</role>
+                <subtype>accidentalKucukMucennebSharp</subtype>
+                <eid>JC_JC</eid>
+                </Accidental>
+              <pitch>72</pitch>
+              <centOffset>56</centOffset>
               <tpc>14</tpc>
               </Note>
             </Chord>
           </voice>
-        </Measure>
-      <Measure>
-        <eid>HC_HC</eid>
-        <voice>
-          <Chord>
-            <eid>IC_IC</eid>
-            <durationType>quarter</durationType>
-            <Note>
-              <eid>JC_JC</eid>
-              <Accidental>
-                <bracket>1</bracket>
-                <role>1</role>
-                <subtype>accidentalThreeQuarterTonesFlatArrowDown</subtype>
-                <eid>KC_KC</eid>
-                </Accidental>
-              <pitch>72</pitch>
-              <centOffset>-150</centOffset>
-              <tpc>14</tpc>
-              </Note>
-            </Chord>
-          <Chord>
+        <ParenGroup>
+          <Parenthesis>
+            <eid>KC_KC</eid>
+            </Parenthesis>
+          <Parenthesis>
+            <horizontalDirection>right</horizontalDirection>
             <eid>LC_LC</eid>
-            <durationType>quarter</durationType>
-            <Note>
-              <eid>MC_MC</eid>
-              <Accidental>
-                <bracket>1</bracket>
-                <role>1</role>
-                <subtype>accidentalQuarterToneSharpNaturalArrowUp</subtype>
-                <eid>NC_NC</eid>
-                </Accidental>
-              <pitch>72</pitch>
-              <centOffset>50</centOffset>
-              <tpc>14</tpc>
-              </Note>
-            </Chord>
-          <Chord>
+            </Parenthesis>
+          <Elements>
+            <ElementEID>AC_AC</ElementEID>
+            </Elements>
+          </ParenGroup>
+        <ParenGroup>
+          <Parenthesis>
+            <eid>MC_MC</eid>
+            </Parenthesis>
+          <Parenthesis>
+            <horizontalDirection>right</horizontalDirection>
+            <eid>NC_NC</eid>
+            </Parenthesis>
+          <Elements>
+            <ElementEID>DC_DC</ElementEID>
+            </Elements>
+          </ParenGroup>
+        <ParenGroup>
+          <Parenthesis>
             <eid>OC_OC</eid>
-            <durationType>quarter</durationType>
-            <Note>
-              <eid>PC_PC</eid>
-              <Accidental>
-                <bracket>1</bracket>
-                <role>1</role>
-                <subtype>accidentalQuarterToneFlatNaturalArrowDown</subtype>
-                <eid>QC_QC</eid>
-                </Accidental>
-              <pitch>72</pitch>
-              <centOffset>-50</centOffset>
-              <tpc>14</tpc>
-              </Note>
-            </Chord>
-          <Chord>
+            </Parenthesis>
+          <Parenthesis>
+            <horizontalDirection>right</horizontalDirection>
+            <eid>PC_PC</eid>
+            </Parenthesis>
+          <Elements>
+            <ElementEID>GC_GC</ElementEID>
+            </Elements>
+          </ParenGroup>
+        <ParenGroup>
+          <Parenthesis>
+            <eid>QC_QC</eid>
+            </Parenthesis>
+          <Parenthesis>
+            <horizontalDirection>right</horizontalDirection>
             <eid>RC_RC</eid>
-            <durationType>quarter</durationType>
-            <Note>
-              <eid>SC_SC</eid>
-              <Accidental>
-                <bracket>1</bracket>
-                <role>1</role>
-                <subtype>accidentalSori</subtype>
-                <eid>TC_TC</eid>
-                </Accidental>
-              <pitch>72</pitch>
-              <centOffset>33</centOffset>
-              <tpc>14</tpc>
-              </Note>
-            </Chord>
-          </voice>
+            </Parenthesis>
+          <Elements>
+            <ElementEID>JC_JC</ElementEID>
+            </Elements>
+          </ParenGroup>
         </Measure>
       <Measure>
-        <eid>UC_UC</eid>
-        <LayoutBreak>
-          <eid>VC_VC</eid>
-          <subtype>line</subtype>
-          </LayoutBreak>
+        <eid>SC_SC</eid>
         <voice>
+          <Chord>
+            <eid>TC_TC</eid>
+            <durationType>quarter</durationType>
+            <Note>
+              <eid>UC_UC</eid>
+              <Accidental>
+                <role>1</role>
+                <subtype>accidentalThreeQuarterTonesSharpStein</subtype>
+                <eid>VC_VC</eid>
+                </Accidental>
+              <pitch>72</pitch>
+              <centOffset>150</centOffset>
+              <tpc>14</tpc>
+              </Note>
+            </Chord>
           <Chord>
             <eid>WC_WC</eid>
             <durationType>quarter</durationType>
             <Note>
               <eid>XC_XC</eid>
               <Accidental>
-                <bracket>1</bracket>
                 <role>1</role>
-                <subtype>accidentalKoron</subtype>
+                <subtype>accidentalThreeQuarterTonesSharpArrowUp</subtype>
                 <eid>YC_YC</eid>
                 </Accidental>
               <pitch>72</pitch>
-              <centOffset>-67</centOffset>
+              <centOffset>150</centOffset>
               <tpc>14</tpc>
               </Note>
             </Chord>
@@ -818,33 +822,260 @@
             <durationType>quarter</durationType>
             <Note>
               <eid>aC_aC</eid>
+              <Accidental>
+                <role>1</role>
+                <subtype>accidentalQuarterToneSharpArrowDown</subtype>
+                <eid>bC_bC</eid>
+                </Accidental>
+              <pitch>72</pitch>
+              <centOffset>50</centOffset>
+              <tpc>14</tpc>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>cC_cC</eid>
+            <durationType>quarter</durationType>
+            <Note>
+              <eid>dC_dC</eid>
+              <Accidental>
+                <role>1</role>
+                <subtype>accidentalQuarterToneFlatArrowUp</subtype>
+                <eid>eC_eC</eid>
+                </Accidental>
+              <pitch>72</pitch>
+              <centOffset>-50</centOffset>
+              <tpc>14</tpc>
+              </Note>
+            </Chord>
+          </voice>
+        <ParenGroup>
+          <Parenthesis>
+            <eid>fC_fC</eid>
+            </Parenthesis>
+          <Parenthesis>
+            <horizontalDirection>right</horizontalDirection>
+            <eid>gC_gC</eid>
+            </Parenthesis>
+          <Elements>
+            <ElementEID>VC_VC</ElementEID>
+            </Elements>
+          </ParenGroup>
+        <ParenGroup>
+          <Parenthesis>
+            <eid>hC_hC</eid>
+            </Parenthesis>
+          <Parenthesis>
+            <horizontalDirection>right</horizontalDirection>
+            <eid>iC_iC</eid>
+            </Parenthesis>
+          <Elements>
+            <ElementEID>YC_YC</ElementEID>
+            </Elements>
+          </ParenGroup>
+        <ParenGroup>
+          <Parenthesis>
+            <eid>jC_jC</eid>
+            </Parenthesis>
+          <Parenthesis>
+            <horizontalDirection>right</horizontalDirection>
+            <eid>kC_kC</eid>
+            </Parenthesis>
+          <Elements>
+            <ElementEID>bC_bC</ElementEID>
+            </Elements>
+          </ParenGroup>
+        <ParenGroup>
+          <Parenthesis>
+            <eid>lC_lC</eid>
+            </Parenthesis>
+          <Parenthesis>
+            <horizontalDirection>right</horizontalDirection>
+            <eid>mC_mC</eid>
+            </Parenthesis>
+          <Elements>
+            <ElementEID>eC_eC</ElementEID>
+            </Elements>
+          </ParenGroup>
+        </Measure>
+      <Measure>
+        <eid>nC_nC</eid>
+        <voice>
+          <Chord>
+            <eid>oC_oC</eid>
+            <durationType>quarter</durationType>
+            <Note>
+              <eid>pC_pC</eid>
+              <Accidental>
+                <role>1</role>
+                <subtype>accidentalThreeQuarterTonesFlatArrowDown</subtype>
+                <eid>qC_qC</eid>
+                </Accidental>
+              <pitch>72</pitch>
+              <centOffset>-150</centOffset>
+              <tpc>14</tpc>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>rC_rC</eid>
+            <durationType>quarter</durationType>
+            <Note>
+              <eid>sC_sC</eid>
+              <Accidental>
+                <role>1</role>
+                <subtype>accidentalQuarterToneSharpNaturalArrowUp</subtype>
+                <eid>tC_tC</eid>
+                </Accidental>
+              <pitch>72</pitch>
+              <centOffset>50</centOffset>
+              <tpc>14</tpc>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>uC_uC</eid>
+            <durationType>quarter</durationType>
+            <Note>
+              <eid>vC_vC</eid>
+              <Accidental>
+                <role>1</role>
+                <subtype>accidentalQuarterToneFlatNaturalArrowDown</subtype>
+                <eid>wC_wC</eid>
+                </Accidental>
+              <pitch>72</pitch>
+              <centOffset>-50</centOffset>
+              <tpc>14</tpc>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>xC_xC</eid>
+            <durationType>quarter</durationType>
+            <Note>
+              <eid>yC_yC</eid>
+              <Accidental>
+                <role>1</role>
+                <subtype>accidentalSori</subtype>
+                <eid>zC_zC</eid>
+                </Accidental>
+              <pitch>72</pitch>
+              <centOffset>33</centOffset>
+              <tpc>14</tpc>
+              </Note>
+            </Chord>
+          </voice>
+        <ParenGroup>
+          <Parenthesis>
+            <eid>0C_0C</eid>
+            </Parenthesis>
+          <Parenthesis>
+            <horizontalDirection>right</horizontalDirection>
+            <eid>1C_1C</eid>
+            </Parenthesis>
+          <Elements>
+            <ElementEID>qC_qC</ElementEID>
+            </Elements>
+          </ParenGroup>
+        <ParenGroup>
+          <Parenthesis>
+            <eid>2C_2C</eid>
+            </Parenthesis>
+          <Parenthesis>
+            <horizontalDirection>right</horizontalDirection>
+            <eid>3C_3C</eid>
+            </Parenthesis>
+          <Elements>
+            <ElementEID>tC_tC</ElementEID>
+            </Elements>
+          </ParenGroup>
+        <ParenGroup>
+          <Parenthesis>
+            <eid>4C_4C</eid>
+            </Parenthesis>
+          <Parenthesis>
+            <horizontalDirection>right</horizontalDirection>
+            <eid>5C_5C</eid>
+            </Parenthesis>
+          <Elements>
+            <ElementEID>wC_wC</ElementEID>
+            </Elements>
+          </ParenGroup>
+        <ParenGroup>
+          <Parenthesis>
+            <eid>6C_6C</eid>
+            </Parenthesis>
+          <Parenthesis>
+            <horizontalDirection>right</horizontalDirection>
+            <eid>7C_7C</eid>
+            </Parenthesis>
+          <Elements>
+            <ElementEID>zC_zC</ElementEID>
+            </Elements>
+          </ParenGroup>
+        </Measure>
+      <Measure>
+        <eid>8C_8C</eid>
+        <LayoutBreak>
+          <eid>9C_9C</eid>
+          <subtype>line</subtype>
+          </LayoutBreak>
+        <voice>
+          <Chord>
+            <eid>+C_+C</eid>
+            <durationType>quarter</durationType>
+            <Note>
+              <eid>/C_/C</eid>
+              <Accidental>
+                <role>1</role>
+                <subtype>accidentalKoron</subtype>
+                <eid>AD_AD</eid>
+                </Accidental>
+              <pitch>72</pitch>
+              <centOffset>-67</centOffset>
+              <tpc>14</tpc>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>BD_BD</eid>
+            <durationType>quarter</durationType>
+            <Note>
+              <eid>CD_CD</eid>
               <pitch>72</pitch>
               <tpc>14</tpc>
               </Note>
             </Chord>
           <Chord>
-            <eid>bC_bC</eid>
+            <eid>DD_DD</eid>
             <durationType>quarter</durationType>
             <Note>
-              <eid>cC_cC</eid>
+              <eid>ED_ED</eid>
               <pitch>72</pitch>
               <tpc>14</tpc>
               </Note>
             </Chord>
           <Chord>
-            <eid>dC_dC</eid>
+            <eid>FD_FD</eid>
             <durationType>quarter</durationType>
             <Note>
-              <eid>eC_eC</eid>
+              <eid>GD_GD</eid>
               <pitch>72</pitch>
               <tpc>14</tpc>
               </Note>
             </Chord>
           <BarLine>
             <subtype>end</subtype>
-            <eid>fC_fC</eid>
+            <eid>HD_HD</eid>
             </BarLine>
           </voice>
+        <ParenGroup>
+          <Parenthesis>
+            <eid>ID_ID</eid>
+            </Parenthesis>
+          <Parenthesis>
+            <horizontalDirection>right</horizontalDirection>
+            <eid>JD_JD</eid>
+            </Parenthesis>
+          <Elements>
+            <ElementEID>AD_AD</ElementEID>
+            </Elements>
+          </ParenGroup>
         </Measure>
       </Staff>
     </Score>

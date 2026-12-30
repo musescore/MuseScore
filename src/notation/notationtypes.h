@@ -136,11 +136,6 @@ enum class RespellPitchesMode : unsigned char {
     Flats,
 };
 
-enum class AccidentalBracketsMode : unsigned char {
-    Brackets,
-    Braces,
-};
-
 enum class LayoutBreakMode : unsigned char {
     System,
     Page,
@@ -439,7 +434,6 @@ struct ScoreConfig
 enum class BracketsType : unsigned char
 {
     Brackets,
-    Braces,
     Parentheses
 };
 

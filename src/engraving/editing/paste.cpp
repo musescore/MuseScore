@@ -55,6 +55,7 @@
 #include "../dom/measure.h"
 #include "../dom/measurerepeat.h"
 #include "../dom/note.h"
+#include "../dom/parenthesis.h"
 #include "../dom/part.h"
 #include "../dom/rest.h"
 #include "../dom/score.h"
@@ -303,18 +304,16 @@ void Paste::repeatListSelection(Transaction& tx, Score* score)
     std::vector<EngravingItem*> toSelect;
     std::unordered_set<const Chord*> foundChords;
 
-    // Parenthesis logic: group new notes by the left parenthesis (if any) of their old equivalent. Once all
-    // new notes have been created we can call cmdAddParentheses on each group then set their offset & visibility
+    // Parenthesis logic: group new notes by the parenthesis key of their old equivalent. Once all
+    // new notes have been created we can call addParenthesesToNotes on each group and restore their state.
     // Use a vector of pairs to preserve insertion order
     using NoteList = std::vector<Note*>;
     struct ParenGroup {
         NoteList notes;
-        bool leftVisible = true;
-        bool rightVisible = true;
-        PointF leftOffset;
-        PointF rightOffset;
+        EditParentheses::ParenthesisPairState state;
     };
     std::vector<std::pair<const Parenthesis*, ParenGroup> > parenEntries;
+    std::vector<std::pair<const Chord*, Chord*> > createdChords;
 
     for (Note* n : notes) {
         if (n->isGrace() || n->incomingPartialTie() || n->outgoingPartialTie()) {
@@ -354,6 +353,9 @@ void Paste::repeatListSelection(Transaction& tx, Score* score)
         Chord* newChord = newNote->chord();
 
         newChord->updateArticulations(sourceChord->articulationSymbolIds());
+        if (!addFlag) {
+            createdChords.emplace_back(sourceChord, newChord);
+        }
 
         const TremoloSingleChord* oldTsc = sourceChord->tremoloSingleChord();
         if (!newChord->tremoloSingleChord() && oldTsc) {
@@ -365,13 +367,9 @@ void Paste::repeatListSelection(Transaction& tx, Score* score)
 
         toSelect.push_back(newNote);
 
-        const NoteParenthesisInfo* parenInfo = n->parenthesisInfo();
-        const Parenthesis* leftParen = parenInfo ? parenInfo->leftParen() : nullptr;
-        if (!leftParen) {
-            continue;
-        }
-        const Parenthesis* rightParen = parenInfo->rightParen();
-        IF_ASSERT_FAILED(rightParen) {
+        const ParenthesisGroup* parenGroup = n->elementParenthesisGroup();
+        const Parenthesis* anyParen = parenGroup ? parenGroup->anyParen() : nullptr;
+        if (!anyParen) {
             continue;
         }
 
@@ -390,8 +388,8 @@ void Paste::repeatListSelection(Transaction& tx, Score* score)
         }
 
         auto search = std::find_if(parenEntries.begin(), parenEntries.end(),
-                                   [leftParen](const std::pair<const Parenthesis*, ParenGroup>& p) {
-            return p.first == leftParen;
+                                   [anyParen](const std::pair<const Parenthesis*, ParenGroup>& p) {
+            return p.first == anyParen;
         });
         if (search != parenEntries.end()) {
             NoteList& nl = search->second.notes;
@@ -401,36 +399,58 @@ void Paste::repeatListSelection(Transaction& tx, Score* score)
 
         ParenGroup group;
         group.notes = std::move(notesForParen);
-        group.leftVisible = leftParen->visible();
-        group.rightVisible = rightParen->visible();
-        group.leftOffset = leftParen->offset();
-        group.rightOffset = rightParen->offset();
-        parenEntries.emplace_back(leftParen, std::move(group));
+        group.state = EditParentheses::ParenthesisPairState::capture(parenGroup);
+        parenEntries.emplace_back(anyParen, std::move(group));
+    }
+
+    // Recreate articulation parenthesis groups on newly repeated chords
+    for (const auto& [sourceChord, newChord] : createdChords) {
+        const ParenthesisGroupList* srcGroups = sourceChord->parenthesisGroups();
+        if (!srcGroups) {
+            continue;
+        }
+        for (const ParenthesisGroup* srcGroup : *srcGroups) {
+            if (!srcGroup || !srcGroup->anyParen()) {
+                continue;
+            }
+            std::vector<EngravingItem*> dstElements;
+            for (const EngravingItem* srcEl : srcGroup->elements()) {
+                if (!srcEl || !srcEl->isArticulationFamily()) {
+                    continue;
+                }
+                const SymId sym = toArticulation(srcEl)->symId();
+                for (Articulation* dstArtic : newChord->articulations()) {
+                    if (dstArtic->symId() == sym && !muse::contains(dstElements, static_cast<EngravingItem*>(dstArtic))) {
+                        dstElements.push_back(dstArtic);
+                        break;
+                    }
+                }
+            }
+            if (dstElements.empty()) {
+                continue;
+            }
+
+            const auto state = EditParentheses::ParenthesisPairState::capture(srcGroup);
+            EditParentheses::addParenthesisGroup(newChord, dstElements, /*addToLinked*/ true, state.generated);
+            EditParentheses::applyPairStateToParenthesisGroup(newChord, newChord->findParenthesisGroupForItem(dstElements.front()), state);
+        }
     }
 
     for (auto& [paren, group] : parenEntries) {
         EditParentheses::addParenthesesToNotes(tx, group.notes);
 
-        // Restore the original parentheses' visibility and offset on each newly-created pair...
-        std::unordered_set<const Parenthesis*> processedParens;
+        // Restore the original parentheses' properties on each newly-created pair...
+        std::unordered_set<const ParenthesisGroup*> processedGroups;
         for (Note* note : group.notes) {
-            const NoteParenthesisInfo* newParenInfo = note->parenthesisInfo();
-            Parenthesis* newLeftParen = newParenInfo ? newParenInfo->leftParen() : nullptr;
-            if (!newLeftParen || muse::contains(processedParens, static_cast<const Parenthesis*>(newLeftParen))) {
+            const ParenthesisGroup* newGroup = note->elementParenthesisGroup();
+            if (!newGroup || muse::contains(processedGroups, newGroup)) {
                 continue;
             }
-            processedParens.insert(newLeftParen);
+            processedGroups.insert(newGroup);
 
-            newLeftParen->undoSetVisible(group.leftVisible);
-            newLeftParen->undoChangeProperty(Pid::OFFSET, group.leftOffset);
-
-            Parenthesis* newRightParen = newParenInfo->rightParen();
-            IF_ASSERT_FAILED(newRightParen) {
-                continue;
+            if (Measure* m = note->findMeasure()) {
+                EditParentheses::applyPairStateToParenthesisGroup(m, newGroup, group.state);
             }
-
-            newRightParen->undoSetVisible(group.rightVisible);
-            newRightParen->undoChangeProperty(Pid::OFFSET, group.rightOffset);
         }
     }
 
@@ -648,6 +668,21 @@ void Paste::pasteSymbol(Transaction& tx, Score* score, muse::ByteArray& data, Mu
     if (score->selection().isNone()) {
         UNREACHABLE;
         tx.fail();
+        return;
+    }
+
+    if (el->isParenthesis()) {
+        const Parenthesis* prototype = toParenthesis(el.get());
+        const std::vector<EngravingItem*> targets = EditParentheses::collectTargetsForPrototype(
+            score, score->selection(), prototype, /*allowRangeNotes*/ true);
+
+        droppedElements = EditParentheses::applyParenthesisToItems(tx, targets, prototype);
+        if (droppedElements.empty()) {
+            tx.fail(EditError::NO_DEST);
+            return;
+        }
+
+        score->select(droppedElements);
         return;
     }
 

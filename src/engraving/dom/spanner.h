@@ -77,6 +77,10 @@ public:
     void moveToSystem(System* s);
     EngravingItem* layoutParent() const override;
     EngravingItem* accessibleParentItem() const override;
+    EngravingItemList accessibleChildren() const override;
+    void scanElements(std::function<void(EngravingItem*)> func) override;
+    bool acceptDrop(EditData& data) const override;
+    EngravingItem* drop(Transaction& tx, EditData& data) override;
 
     //! A segment is owned by its spanner; a system merely places it, see
     //! setSystem()/moveToSystem(). This overload hides EngravingItem::setOwnershipParent,

@@ -36,6 +36,7 @@ class TupletSettingsModel : public PropertiesPanelAbstractModel
     Q_PROPERTY(mu::propertiespanel::PropertyItem * numberType READ numberType CONSTANT)
     Q_PROPERTY(mu::propertiespanel::PropertyItem * bracketType READ bracketType CONSTANT)
     Q_PROPERTY(mu::propertiespanel::PropertyItem * lineThickness READ lineThickness CONSTANT)
+    Q_PROPERTY(mu::propertiespanel::PropertyItem * parentheses READ parentheses CONSTANT)
 
 public:
     explicit TupletSettingsModel(QObject* parent, const muse::modularity::ContextPtr& iocCtx, IElementRepositoryService* repository);
@@ -44,6 +45,7 @@ public:
     PropertyItem* numberType() const;
     PropertyItem* bracketType() const;
     PropertyItem* lineThickness() const;
+    PropertyItem* parentheses() const;
 
     Q_INVOKABLE QVariantList possibleNumberTypes() const;
     Q_INVOKABLE QVariantList possibleBracketTypes() const;
@@ -51,10 +53,13 @@ public:
 private:
     void createProperties() override;
     void loadProperties() override;
+    void onNotationChanged(const mu::engraving::PropertyIdSet& changedPropertyIdSet,
+                           const mu::engraving::StyleIdSet& changedStyleIdSet) override;
 
     PropertyItem* m_directionType = nullptr;
     PropertyItem* m_numberType = nullptr;
     PropertyItem* m_bracketType = nullptr;
     PropertyItem* m_lineThickness = nullptr;
+    PropertyItem* m_parentheses = nullptr;
 };
 }

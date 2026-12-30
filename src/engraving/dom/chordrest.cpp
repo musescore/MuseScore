@@ -179,6 +179,8 @@ bool ChordRest::acceptDrop(EditData& data) const
     case ElementType::TREMOLOBAR:
     case ElementType::HARP_DIAGRAM:
         return true;
+    case ElementType::PARENTHESIS:
+        return EngravingItem::acceptDrop(data);
     case ElementType::ACTION_ICON: {
         switch (toActionIcon(e)->actionType()) {
         case ActionIconType::BEAM_AUTO:
@@ -443,6 +445,9 @@ EngravingItem* ChordRest::drop(Transaction& tx, EditData& data)
         }
         break;
     }
+
+    case ElementType::PARENTHESIS:
+        return EngravingItem::drop(tx, data);
 
     default:
         if (e->isSpanner()) {

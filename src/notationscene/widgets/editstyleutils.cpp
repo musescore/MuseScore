@@ -108,6 +108,9 @@ QString EditStyleUtils::pageCodeForElement(const EngravingItem* element)
     case ElementType::ARPEGGIO:
         return "arpeggios";
 
+    case ElementType::PARENTHESIS:
+        return "parentheses";
+
     case ElementType::SLUR:
     case ElementType::SLUR_SEGMENT:
     case ElementType::TIE:

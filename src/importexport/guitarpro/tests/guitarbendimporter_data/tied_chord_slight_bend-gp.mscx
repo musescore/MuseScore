@@ -119,7 +119,6 @@
             <durationType>whole</durationType>
             <Note>
               <eid>R_R</eid>
-              <parentheses>both</parentheses>
               <Accidental>
                 <role>1</role>
                 <subtype>accidentalQuarterToneSharpArrowDown</subtype>
@@ -140,20 +139,20 @@
                 <track>0</track>
                 </GuitarBend>
               </Note>
-            <NoteParenGroup>
-              <Parenthesis>
-                <eid>U_U</eid>
-                </Parenthesis>
-              <Parenthesis>
-                <horizontalDirection>right</horizontalDirection>
-                <eid>V_V</eid>
-                </Parenthesis>
-              <Notes>
-                <NoteEID>R_R</NoteEID>
-                </Notes>
-              </NoteParenGroup>
             </Chord>
           </voice>
+        <ParenGroup>
+          <Parenthesis>
+            <eid>U_U</eid>
+            </Parenthesis>
+          <Parenthesis>
+            <horizontalDirection>right</horizontalDirection>
+            <eid>V_V</eid>
+            </Parenthesis>
+          <Elements>
+            <ElementEID>R_R</ElementEID>
+            </Elements>
+          </ParenGroup>
         </Measure>
       </Staff>
     </Score>

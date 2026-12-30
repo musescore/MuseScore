@@ -64,6 +64,10 @@ struct NoteParenPaddingTable : public ParenPaddingTable {
     void update(const MStyle& style) override;
 };
 
+struct AccidentalParenPaddingTable : public ParenPaddingTable {
+    void update(const MStyle& style) override;
+};
+
 struct KeySigParenPaddingTable : public ParenPaddingTable {
     void update(const MStyle& style) override;
 };
@@ -76,22 +80,36 @@ struct ClefParenPaddingTable : public ParenPaddingTable {
     void update(const MStyle& style) override;
 };
 
+struct BarLineParenPaddingTable : public ParenPaddingTable {
+    void update(const MStyle& style) override;
+};
+
+struct DefaultParenPaddingTable : public ParenPaddingTable {
+    void update(const MStyle& style) override;
+};
+
 struct ParenPaddingTables {
     void update(const MStyle& style)
     {
         noteParenPaddingTable.update(style);
+        accidentalParenPaddingTable.update(style);
         keySigParenPaddingTable.update(style);
         timeSigParenPaddingTable.update(style);
         clefParenPaddingTable.update(style);
+        barLineParenPaddingTable.update(style);
+        defaultParenPaddingTable.update(style);
     }
 
     const ParenPaddingTable& getTableFor(const EngravingItem* item) const;
 
 private:
     NoteParenPaddingTable noteParenPaddingTable;
+    AccidentalParenPaddingTable accidentalParenPaddingTable;
     KeySigParenPaddingTable keySigParenPaddingTable;
     TimeSigParenPaddingTable timeSigParenPaddingTable;
     ClefParenPaddingTable clefParenPaddingTable;
+    BarLineParenPaddingTable barLineParenPaddingTable;
+    DefaultParenPaddingTable defaultParenPaddingTable;
 };
 
 struct PaddingTables {

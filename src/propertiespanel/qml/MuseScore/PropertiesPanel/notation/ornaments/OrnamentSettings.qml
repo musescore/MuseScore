@@ -220,6 +220,8 @@ Column {
     }
 
     PlacementSection {
+        id: placementSection
+
         titleText: qsTrc("propertiespanel", "Placement")
         propertyItem: root.model ? root.model.placement : null
 
@@ -231,5 +233,14 @@ Column {
             { text: qsTrc("propertiespanel", "Above"), value: ArticulationTypes.TYPE_TOP },
             { text: qsTrc("propertiespanel", "Below"), value: ArticulationTypes.TYPE_BOTTOM }
         ]
+    }
+
+    ParenthesesSection {
+        id: parenthesesSection
+
+        propertyItem: root.model ? root.model.parentheses : null
+
+        navigationPanel: root.navigationPanel
+        navigationRowStart: placementSection.navigationRowEnd + 1
     }
 }

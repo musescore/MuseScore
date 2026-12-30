@@ -66,6 +66,8 @@ qt_add_qml_module(propertiespanel_qml
         notation/accidentals/accidentalsettingsmodel.h
         notation/ambituses/ambitussettingsmodel.cpp
         notation/ambituses/ambitussettingsmodel.h
+        notation/arpeggios/arpeggiosettingsmodel.cpp
+        notation/arpeggios/arpeggiosettingsmodel.h
         notation/articulations/articulationsettingsmodel.cpp
         notation/articulations/articulationsettingsmodel.h
         notation/barlines/barlinesettingsmodel.cpp
@@ -78,6 +80,8 @@ qt_add_qml_module(propertiespanel_qml
         notation/bends/bendsettingsmodel.h
         notation/brackets/bracketsettingsmodel.cpp
         notation/brackets/bracketsettingsmodel.h
+        notation/breaths/breathsettingsmodel.cpp
+        notation/breaths/breathsettingsmodel.h
         notation/chordsymbols/chordsymbolsettingsmodel.cpp
         notation/chordsymbols/chordsymbolsettingsmodel.h
         notation/clefs/clefsettingsmodel.cpp
@@ -158,6 +162,8 @@ qt_add_qml_module(propertiespanel_qml
         notation/notes/beams/beamsettingsmodel.h
         notation/notes/chords/chordsettingsmodel.cpp
         notation/notes/chords/chordsettingsmodel.h
+        notation/notes/dots/dotsettingsmodel.cpp
+        notation/notes/dots/dotsettingsmodel.h
         notation/notes/hooks/hooksettingsmodel.cpp
         notation/notes/hooks/hooksettingsmodel.h
         notation/notes/noteheads/noteheadgroupsmodel.cpp
@@ -170,6 +176,8 @@ qt_add_qml_module(propertiespanel_qml
         notation/notes/stems/stemsettingsmodel.h
         notation/ornaments/ornamentsettingsmodel.cpp
         notation/ornaments/ornamentsettingsmodel.h
+        notation/parentheses/parenthesissettingsmodel.cpp
+        notation/parentheses/parenthesissettingsmodel.h
         notation/playcounttext/playcounttextsettingsmodel.cpp
         notation/playcounttext/playcounttextsettingsmodel.h
         notation/rests/beams/restbeamsettingsmodel.cpp
@@ -219,7 +227,6 @@ qt_add_qml_module(propertiespanel_qml
         internal/ipropertiespanelpopupcontroller.h
         internal/propertiespanelpopupcontroller.cpp
         internal/propertiespanelpopupcontroller.h
-        types/accidentaltypes.h
         types/ambitustypes.h
         types/articulationtypes.h
         types/barlinetypes.h
@@ -234,6 +241,7 @@ qt_add_qml_module(propertiespanel_qml
         types/linetypes.h
         types/noteheadtypes.h
         types/ornamenttypes.h
+        types/parenthesistypes.h
         types/slurtietypes.h
         types/stafftypelabeltypes.h
         types/texttypes.h
@@ -254,6 +262,7 @@ qt_add_qml_module(propertiespanel_qml
         common/PropertiesPanelTabBar.qml
         common/PropertiesPanelTabButton.qml
         common/OffsetSection.qml
+        common/ParenthesesSection.qml
         common/PlacementSection.qml
         common/PropertiesPanelPopupButton.qml
         common/PropertyCheckBox.qml
@@ -284,11 +293,13 @@ qt_add_qml_module(propertiespanel_qml
         systemlayout/SystemPageLayoutSection.qml
         notation/accidentals/AccidentalSettings.qml
         notation/ambituses/AmbitusSettings.qml
+        notation/arpeggios/ArpeggioSettings.qml
         notation/articulations/ArticulationSettings.qml
         notation/barlines/BarlineSettings.qml
         notation/beams/BeamTypeSelector.qml
         notation/bends/BendSettings.qml
         notation/brackets/BracketSettings.qml
+        notation/breaths/BreathSettings.qml
         notation/chordsymbols/ChordSymbolSettings.qml
         notation/clefs/ClefSettings.qml
         notation/dynamics/DynamicsSettings.qml
@@ -347,12 +358,16 @@ qt_add_qml_module(propertiespanel_qml
         notation/NotationMultiElementView.qml
         notation/NotationSingleElementView.qml
         notation/notes/beams/BeamSettings.qml
+        notation/notes/dots/DotSettings.qml
         notation/notes/internal/NoteheadGroupSelector.qml
         notation/notes/internal/NoteheadTypeSelector.qml
         notation/notes/noteheads/HeadSettings.qml
         notation/notes/NoteSettings.qml
         notation/notes/stems/StemSettings.qml
         notation/ornaments/OrnamentSettings.qml
+        notation/parentheses/BracketGeometrySection.qml
+        notation/parentheses/ParenthesisGeometrySection.qml
+        notation/parentheses/ParenthesisSettings.qml
         notation/playcounttext/PlayCountSettings.qml
         notation/rests/beams/RestBeamSettings.qml
         notation/rests/RestSettings.qml
@@ -401,11 +416,13 @@ target_include_directories(propertiespanel_qml PRIVATE
     notation
     notation/accidentals
     notation/ambituses
+    notation/arpeggios
     notation/articulations
     notation/barlines
     notation/beams
     notation/bends
     notation/brackets
+    notation/breaths
     notation/chordsymbols
     notation/clefs
     notation/dynamics
@@ -427,10 +444,12 @@ target_include_directories(propertiespanel_qml PRIVATE
     notation/notes
     notation/notes/beams
     notation/notes/chords
+    notation/notes/dots
     notation/notes/hooks
     notation/notes/noteheads
     notation/notes/stems
     notation/ornaments
+    notation/parentheses
     notation/playcounttext
     notation/rests
     notation/rests/beams

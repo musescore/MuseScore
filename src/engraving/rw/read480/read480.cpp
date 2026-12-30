@@ -263,6 +263,7 @@ bool Read480::readScoreTag(Score* score, XmlReader& e, ReadContext& ctx)
     }
     ctx.setMMRestEndMeasures();
     ctx.connectNoteAnchoredSpanners();
+    ctx.resolvePendingParenGroups();
     if (e.error() != muse::XmlStreamReader::NoError) {
         if (e.error() == muse::XmlStreamReader::CustomError) {
             LOGE() << e.errorString();
@@ -422,6 +423,10 @@ void Read480::pasteStaff(Transaction& tx, XmlReader& e, Segment* dst, staff_idx_
             if (e.name() == "SpannerMap") {
                 spannerFound = true;
                 TRead::readScoreSpanners(score, e, ctx);
+                continue;
+            }
+            if (e.name() == "ParenGroup") {
+                TRead::readParenGroup(nullptr, e, ctx);
                 continue;
             }
             if (e.name() != "Staff") {
@@ -811,6 +816,7 @@ void Read480::pasteStaff(Transaction& tx, XmlReader& e, Segment* dst, staff_idx_
     }
 
     ctx.connectNoteAnchoredSpanners();
+    ctx.resolvePendingParenGroups();
 
     for (Score* s : score->scoreList()) {     // for all parts
         s->connectTies();

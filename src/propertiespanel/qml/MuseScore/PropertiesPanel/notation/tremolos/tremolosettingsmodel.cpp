@@ -26,6 +26,7 @@
 #include "translation.h"
 
 #include "engraving/dom/tremolotwochord.h"
+#include "engraving/editing/editparentheses.h"
 
 using namespace mu::propertiespanel;
 using namespace mu::engraving;
@@ -42,41 +43,92 @@ TremoloSettingsModel::TremoloSettingsModel(QObject* parent, const muse::modulari
 
 void TremoloSettingsModel::createProperties()
 {
-    m_style = buildPropertyItem(mu::engraving::Pid::TREMOLO_STYLE);
-    m_direction = buildPropertyItem(mu::engraving::Pid::STEM_DIRECTION);
+    m_style = buildPropertyItem(mu::engraving::Pid::TREMOLO_STYLE,
+                                [this](const Pid pid, const QVariant& newValue) {
+        setPropertyValue(m_twoChordTremolos, pid, newValue);
+        loadProperties();
+    },
+                                nullptr,
+                                [this](const Pid pid) {
+        resetPropertyValue(m_twoChordTremolos, pid);
+        loadProperties();
+    });
+    m_direction = buildPropertyItem(mu::engraving::Pid::STEM_DIRECTION,
+                                    [this](const Pid pid, const QVariant& newValue) {
+        setPropertyValue(m_twoChordTremolos, pid, newValue);
+        loadProperties();
+    },
+                                    nullptr,
+                                    [this](const Pid pid) {
+        resetPropertyValue(m_twoChordTremolos, pid);
+        loadProperties();
+    });
+    m_parentheses = buildParenthesesPropertyItem();
 }
 
 void TremoloSettingsModel::requestElements()
 {
-    // the tremolo section currently only has a style setting
-    // so only tremolos which can have custom styles make it appear
-
     m_elementList.clear();
+    m_twoChordTremolos.clear();
+
     for (EngravingItem* it : m_repository->findElementsByType(ElementType::TREMOLO_TWOCHORD)) {
         if (item_cast<TremoloTwoChord*>(it)->customStyleApplicable()) {
+            m_twoChordTremolos << it;
             m_elementList << it;
         }
+    }
+
+    for (EngravingItem* it : m_repository->findElementsByType(ElementType::TREMOLO_SINGLECHORD)) {
+        m_elementList << it;
     }
 }
 
 void TremoloSettingsModel::loadProperties(const PropertyIdSet& propertyIdSet)
 {
     if (muse::contains(propertyIdSet, Pid::TREMOLO_STYLE)) {
-        loadPropertyItem(m_style);
+        if (m_twoChordTremolos.isEmpty()) {
+            m_style->setIsVisible(false);
+            m_style->setIsEnabled(false);
+        } else {
+            loadPropertyItem(m_style, m_twoChordTremolos);
+            m_style->setIsVisible(true);
+        }
     }
     if (muse::contains(propertyIdSet, Pid::STEM_DIRECTION)) {
-        loadPropertyItem(m_direction);
+        if (m_twoChordTremolos.isEmpty()) {
+            m_direction->setIsVisible(false);
+            m_direction->setIsEnabled(false);
+        } else {
+            loadPropertyItem(m_direction, m_twoChordTremolos);
+            m_direction->setIsVisible(true);
+        }
     }
 }
 
 void TremoloSettingsModel::loadProperties()
 {
     loadProperties(PropertyIdSet { Pid::TREMOLO_STYLE, Pid::STEM_DIRECTION });
+    loadParenthesesPropertyItem(m_parentheses);
 }
 
-void TremoloSettingsModel::onNotationChanged(const PropertyIdSet& changedPropertyIdSet, const StyleIdSet&)
+void TremoloSettingsModel::onNotationChanged(const PropertyIdSet& changedPropertyIdSet, const StyleIdSet& changedStyleIdSet)
 {
     loadProperties(changedPropertyIdSet);
+
+    if (hasParenthesesChange(changedPropertyIdSet, changedStyleIdSet)) {
+        loadParenthesesPropertyItem(m_parentheses);
+    }
+}
+
+QList<EngravingItem*> TremoloSettingsModel::parenthesesTargetElements() const
+{
+    QList<EngravingItem*> targets;
+    for (EngravingItem* item : m_elementList) {
+        if (item && item->type() == ElementType::TREMOLO_SINGLECHORD && EditParentheses::canHaveParentheses(item)) {
+            targets.push_back(item);
+        }
+    }
+    return targets;
 }
 
 PropertyItem* TremoloSettingsModel::style() const
@@ -87,4 +139,9 @@ PropertyItem* TremoloSettingsModel::style() const
 PropertyItem* TremoloSettingsModel::direction() const
 {
     return m_direction;
+}
+
+PropertyItem* TremoloSettingsModel::parentheses() const
+{
+    return m_parentheses;
 }

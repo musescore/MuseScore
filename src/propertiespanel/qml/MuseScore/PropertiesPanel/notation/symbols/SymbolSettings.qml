@@ -100,4 +100,13 @@ Column {
         
         model: root.model ? root.model.symFonts : []
     }
+
+    ParenthesesSection {
+        id: parenthesesSection
+
+        propertyItem: root.model ? root.model.parentheses : null
+
+        navigationPanel: root.navigationPanel
+        navigationRowStart: scoreFontSection.navigationRowEnd + 1
+    }
 }

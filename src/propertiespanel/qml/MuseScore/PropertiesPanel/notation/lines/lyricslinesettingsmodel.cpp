@@ -60,6 +60,11 @@ PropertyItem* LyricsLineSettingsModel::placement() const
     return m_placement;
 }
 
+PropertyItem* LyricsLineSettingsModel::parentheses() const
+{
+    return m_parentheses;
+}
+
 bool LyricsLineSettingsModel::isPartialLyricsLine() const
 {
     return m_isPartialLyricsLine;
@@ -72,6 +77,7 @@ void LyricsLineSettingsModel::createProperties()
     m_thickness = buildPropertyItem(mu::engraving::Pid::LINE_WIDTH);
     m_verse = buildPropertyItem(mu::engraving::Pid::VERSE);
     m_placement = buildPropertyItem(mu::engraving::Pid::PLACEMENT);
+    m_parentheses = buildParenthesesPropertyItem();
 }
 
 void LyricsLineSettingsModel::loadProperties()
@@ -81,4 +87,15 @@ void LyricsLineSettingsModel::loadProperties()
     loadPropertyItem(m_thickness);
     loadPropertyItem(m_verse);
     loadPropertyItem(m_placement);
+    loadParenthesesPropertyItem(m_parentheses);
+}
+
+void LyricsLineSettingsModel::onNotationChanged(const mu::engraving::PropertyIdSet& changedPropertyIdSet,
+                                                const mu::engraving::StyleIdSet& changedStyleIdSet)
+{
+    ModelWithStaveCenteringOptions::onNotationChanged(changedPropertyIdSet, changedStyleIdSet);
+
+    if (hasParenthesesChange(changedPropertyIdSet, changedStyleIdSet)) {
+        loadParenthesesPropertyItem(m_parentheses);
+    }
 }

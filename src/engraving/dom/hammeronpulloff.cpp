@@ -68,7 +68,7 @@ void HammerOnPullOffSegment::scanElements(std::function<void(EngravingItem*)> fu
         hopo->scanElements(func);
     }
 
-    EngravingItem::scanElements(func);
+    SlurSegment::scanElements(func);
 }
 
 void HammerOnPullOffSegment::setTrack(track_idx_t idx)

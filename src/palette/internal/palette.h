@@ -88,6 +88,7 @@ public:
         StringTunings,
         Playback,
         Handbells,
+        Parenthesis,
         Custom
     };
     Q_ENUM(Type)
@@ -174,6 +175,8 @@ public:
 
     bool readFromFile(const QString& path);
     bool writeToFile(const QString& path) const;
+
+    static mu::engraving::ElementType parenthesisTargetTypeForPaletteType(Type type);
 
     static constexpr const char* mimeDataFormat = "application/musescore/palette";
 

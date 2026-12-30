@@ -21,6 +21,8 @@
  */
 #include "utils.h"
 
+#include <algorithm>
+
 #include "realfn.h"
 #include "engraving/dom/chord.h"
 #include "engraving/dom/factory.h"
@@ -148,26 +150,34 @@ Chord* getLocatedChord(mu::engraving::Score* score, Fraction tickFr, track_idx_t
 
 static void addParenthesesToNotes(Chord* ch, const std::vector<Note*>& notes)
 {
-    auto createParen = [ch](DirectionH dir) {
-        Parenthesis* p = Factory::createParenthesis(ch);
+    Measure* measure = ch->findMeasure();
+    if (!measure || notes.empty()) {
+        return;
+    }
+
+    auto createParen = [measure, ch](DirectionH dir) {
+        Parenthesis* p = Factory::createParenthesis(measure);
         p->setTrack(ch->track());
         p->setDirection(dir);
         return p;
     };
 
-    NoteParenthesisInfo* parenInfo = new NoteParenthesisInfo(createParen(DirectionH::LEFT), createParen(DirectionH::RIGHT), notes);
-    ch->addNoteParenthesisInfo(parenInfo);
+    std::vector<EngravingItem*> groupElements(notes.begin(), notes.end());
+    std::sort(groupElements.begin(), groupElements.end(), ParenthesisGroup::elementIsBefore);
+    measure->addParenthesisGroup(new ParenthesisGroup(createParen(DirectionH::LEFT), createParen(DirectionH::RIGHT),
+                                                      std::move(groupElements)));
 
     for (Note* n : notes) {
-        n->setProperty(Pid::HAS_PARENTHESES, PropertyValue::fromValue(ParenthesesMode::BOTH));
         n->setHideGeneratedParens(true);
     }
 }
 
 void createGhostNoteParenGroups(Chord* ch)
 {
-    if (!ch->noteParentheses().empty()) {
-        return;
+    for (const Note* n : ch->notes()) {
+        if (n && n->elementParenthesisGroup()) {
+            return;
+        }
     }
 
     const std::vector<Note*>& notes = ch->notes();

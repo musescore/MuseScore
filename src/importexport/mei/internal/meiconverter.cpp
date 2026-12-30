@@ -2831,7 +2831,7 @@ std::pair<libmei::Note, libmei::Accid> Convert::pitchToMEI(const engraving::Note
     pitch.tpc2 = note->tpc2();
     if (accid) {
         pitch.accidType = accid->accidentalType();
-        pitch.accidBracket = accid->bracket();
+        pitch.accidBracket = static_cast<engraving::AccidentalBracket>(accid->getProperty(engraving::Pid::ACCIDENTAL_BRACKET).toInt());
         // Not needed because relying on accidType
         // pitch.accidRole = accid->role();
     }

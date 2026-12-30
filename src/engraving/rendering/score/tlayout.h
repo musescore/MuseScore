@@ -235,7 +235,7 @@ public:
     static void layoutBoxLineSegment(BoxLineSegment* item, LayoutContext& ctx);
 
     static void layoutBracket(const Bracket* item, Bracket::LayoutData* ldata, const LayoutConfiguration& conf);
-    static void layoutBreath(const Breath* item, Breath::LayoutData* ldata, const LayoutConfiguration& conf);
+    static void layoutBreath(const Breath* item, Breath::LayoutData* ldata, const LayoutContext& ctx);
 
     static void layoutChord(Chord* item, LayoutContext& ctx);
     static void layoutChordLine(const ChordLine* item, ChordLine::LayoutData* ldata, const LayoutConfiguration& conf);
@@ -248,7 +248,7 @@ public:
 
     static void layoutExpression(const Expression* item, Expression::LayoutData* ldata);
 
-    static void layoutFermata(const Fermata* item, Fermata::LayoutData* ldata);
+    static void layoutFermata(const Fermata* item, Fermata::LayoutData* ldata, const LayoutContext& ctx);
     static void layoutFiguredBass(const FiguredBass* item, FiguredBass::LayoutData* ldata, const LayoutContext& ctx);
     static void layoutFingering(const Fingering* item, Fingering::LayoutData* ldata);
     static void layoutFretDiagram(const FretDiagram* item, FretDiagram::LayoutData* ldata, const LayoutContext& ctx);
@@ -312,7 +312,7 @@ public:
     static void layoutNoteLine(NoteLine* item, LayoutContext& ctx);
     static void layoutNoteLineSegment(NoteLineSegment* item, LayoutContext& ctx);
 
-    static void layoutOrnament(const Ornament* item, Ornament::LayoutData* ldata, const LayoutConfiguration& conf);
+    static void layoutOrnament(const Ornament* item, Ornament::LayoutData* ldata, const LayoutContext& ctx);
     static void layoutOrnamentCueNote(Ornament* item, LayoutContext& ctx);
 
     static void layoutOttava(Ottava* item, LayoutContext& ctx);

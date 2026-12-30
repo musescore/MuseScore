@@ -33,6 +33,7 @@ class OrnamentSettingsModel : public PropertiesPanelAbstractModel
     QML_UNCREATABLE("Not creatable from QML")
 
     Q_PROPERTY(mu::propertiespanel::PropertyItem * placement READ placement CONSTANT)
+    Q_PROPERTY(mu::propertiespanel::PropertyItem * parentheses READ parentheses CONSTANT)
 
     Q_PROPERTY(mu::propertiespanel::PropertyItem * intervalAbove READ intervalAbove CONSTANT)
     Q_PROPERTY(bool isIntervalAboveAvailable READ isIntervalAboveAvailable NOTIFY isIntervalAboveAvailableChanged)
@@ -56,8 +57,11 @@ public:
     void createProperties() override;
     void requestElements() override;
     void loadProperties() override;
+    void onNotationChanged(const mu::engraving::PropertyIdSet& changedPropertyIdSet,
+                           const mu::engraving::StyleIdSet& changedStyleIdSet) override;
 
     PropertyItem* placement() const;
+    PropertyItem* parentheses() const;
     PropertyItem* intervalAbove() const;
     PropertyItem* intervalBelow() const;
     PropertyItem* intervalStep() const;
@@ -90,9 +94,11 @@ private:
     void updateIsPerfectStep();
     void setIntervalStep(engraving::Pid id, mu::engraving::IntervalStep step);
     void setIntervalType(engraving::Pid id, mu::engraving::IntervalType type);
+    QList<mu::engraving::EngravingItem*> parenthesesTargetElements() const override;
 
 private:
     PropertyItem* m_placement = nullptr;
+    PropertyItem* m_parentheses = nullptr;
 
     PropertyItem* m_intervalAbove = nullptr;
     bool m_isIntervalAboveAvailable = false;

@@ -514,7 +514,9 @@ bool PaletteTreeModel::setData(const QModelIndex& index, const QVariant& value, 
                 cell->id = newCell->id;
             } else if (map.contains(mimeSymbolFormat)) {
                 const QByteArray elementMimeData = map[mimeSymbolFormat].toByteArray();
-                PaletteCellPtr newCell = PaletteCell::fromElementMimeData(elementMimeData, iocContext());
+                const Palette* pp = iptrToPalette(index.internalPointer());
+                const ElementType targetType = pp ? Palette::parenthesisTargetTypeForPaletteType(pp->type()) : ElementType::INVALID;
+                PaletteCellPtr newCell = PaletteCell::fromElementMimeData(elementMimeData, iocContext(), targetType);
 
                 cell->element = newCell->element;
                 cell->untranslatedElement = newCell->untranslatedElement;
@@ -674,7 +676,8 @@ bool PaletteTreeModel::dropMimeData(const QMimeData* data, Qt::DropAction action
                 cell->custom = true;
             }
         } else if (data->hasFormat(mimeSymbolFormat)) {
-            cell = PaletteCell::fromElementMimeData(data->data(mimeSymbolFormat), iocContext());
+            cell = PaletteCell::fromElementMimeData(data->data(mimeSymbolFormat), iocContext(),
+                                                    Palette::parenthesisTargetTypeForPaletteType(pp->type()));
             cell->custom = true;       // the cell is created by dropping an element so it is custom
         }
 

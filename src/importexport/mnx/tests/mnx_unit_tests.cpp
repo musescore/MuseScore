@@ -1398,10 +1398,13 @@ TEST_F(Mnx_UnitTests, fullMeasureRestEnclosuresRoundTrip)
     const std::string json = exportMnxJson(score.get());
     auto doc = mnx::Document::create(json.data(), json.size());
     ASSERT_TRUE(mnx::validation::schemaValidate(doc));
-    for (const auto measure : doc.parts()[0].measures()) {
-        const auto fullMeasure = measure.sequences()[0].fullMeasure();
+    const auto measures = doc.parts()[0].measures();
+    ASSERT_EQ(measures.size(), size_t(2));
+    for (size_t i = 0; i < measures.size(); ++i) {
+        const auto fullMeasure = measures[i].sequences()[0].fullMeasure();
         ASSERT_TRUE(fullMeasure && fullMeasure->markings() && fullMeasure->markings()->enclosure());
-        EXPECT_EQ(fullMeasure->markings()->enclosure()->symbol(), mnx::BracketEnclosureSymbol::Parentheses);
+        const auto expected = (i == 0) ? mnx::BracketEnclosureSymbol::Parentheses : mnx::BracketEnclosureSymbol::Brackets;
+        EXPECT_EQ(fullMeasure->markings()->enclosure()->symbol(), expected);
     }
 
     std::unique_ptr<MasterScore> roundTrip(importMnxFromJson(json, u"<fullMeasureEnclosures>/roundtrip.mnx"));

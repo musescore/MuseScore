@@ -99,7 +99,6 @@ PointF HarmonyLayout::calculateBoundingRect(const Harmony* item, Harmony::Layout
             newPosY = ypos - ((item->align() == AlignV::BOTTOM) ? -ldata->bbox().height() : 0.0);
         }
     } else {
-        layoutModifierParentheses(item, ctx);
         RectF bb;
         RectF hAlignBox;
         for (HarmonyRenderItem* renderItem : item->ldata()->renderItemList()) {
@@ -158,6 +157,9 @@ PointF HarmonyLayout::calculateBoundingRect(const Harmony* item, Harmony::Layout
 
         for (HarmonyRenderItem* renderItem : item->ldata()->renderItemList()) {
             renderItem->setOffset(PointF(xx, yy));
+            if (ChordSymbolParen* paren = dynamic_cast<ChordSymbolParen*>(renderItem)) {
+                paren->parenItem->mutldata()->setPos(paren->pos());
+            }
         }
 
         ldata->polychordDividerOffset = yy;
@@ -209,83 +211,54 @@ PointF HarmonyLayout::calculateBoundingRect(const Harmony* item, Harmony::Layout
     return newPos;
 }
 
-void HarmonyLayout::layoutModifierParentheses(const Harmony* item, const LayoutContext& ctx)
+void HarmonyLayout::layoutModifierParentheses(const Harmony* item, const std::vector<HarmonyRenderItem*>& itemList,
+                                              const LayoutContext& ctx)
 {
     const double spatium = item->spatium();
-    const std::vector<HarmonyRenderItem*>& itemList = item->ldata()->renderItemList();
-    const double smuflParens = ctx.conf().styleB(Sid::harmonyParenUseSmuflSym);
-    // Layout parentheses
+    // Layout parentheses via shared ParenthesisLayout::layoutInternalParenthesis
     std::vector<ChordSymbolParen*> openingParenStack;
     double lastTextSegHeight = 0.0;
     double lastTextSegTop = 0.0;
     double rootRefHeight = 0.0;
-    double rootCapHeight = 0.0;
     double parenExtension = 0.1 * spatium * (item->size() / 10.0);
+
+    auto layoutSingleInternalParen = [&](ChordSymbolParen* parenRenderItem, double topY, double bottomY) {
+        if (!parenRenderItem || !parenRenderItem->parenItem) {
+            return;
+        }
+        double startY = topY - parenExtension;
+        double height = (bottomY - topY) + 2 * parenExtension;
+        if (!std::isfinite(height) || height <= 0.0) {
+            height = lastTextSegHeight > 0.0 ? lastTextSegHeight
+                     : (rootRefHeight > 0.0 ? rootRefHeight
+                        : FontMetrics::capHeight(item->font()));
+        }
+        if (!std::isfinite(startY) || muse::RealIsEqual(DBL_MAX, topY)) {
+            startY = lastTextSegTop;
+        }
+        ParenthesisLayout::layoutInternalParenthesis(parenRenderItem->parenItem, startY, startY + height,
+                                                     item->mag(), 1.0, ctx);
+        parenRenderItem->sety(parenRenderItem->parenItem->ldata()->pos().y());
+    };
+
     for (HarmonyRenderItem* renderItem : itemList) {
         if (ChordSymbolParen* curParen = dynamic_cast<ChordSymbolParen*>(renderItem)) {
             if (curParen->parenItem->direction() == DirectionH::LEFT) {
                 // Opening paren
                 openingParenStack.push_back(curParen);
-                if (ctx.conf().styleB(Sid::harmonyParenUseSmuflSym)) {
-                    curParen->parenItem->mutldata()->symId = SymId::csymParensLeftTall;
-                }
             } else {
                 // Closing paren
                 ChordSymbolParen* openingParen = openingParenStack.empty() ? nullptr : openingParenStack.back();
                 if (!openingParen) {
+                    layoutSingleInternalParen(curParen, lastTextSegTop, lastTextSegTop + lastTextSegHeight);
                     continue;
                 }
                 openingParenStack.pop_back();
                 curParen->top = openingParen->top;
                 curParen->bottom = openingParen->bottom;
 
-                // Layout parenthesis pair
-                double startY = openingParen->top - parenExtension;
-                double height = (openingParen->bottom - openingParen->top) + 2 * parenExtension;
-                if (std::isinf(height)) {
-                    height = lastTextSegHeight;
-                }
-                if (muse::RealIsEqual(DBL_MAX, startY)) {
-                    startY = lastTextSegTop;
-                }
-
-                if (smuflParens) {
-                    double symHeight = item->symHeight(SymId::csymParensRightTall);
-                    double scale = height / symHeight;
-                    curParen->parenItem->mutldata()->symId = SymId::csymParensRightTall;
-                    curParen->parenItem->mutldata()->symScale = scale;
-                    openingParen->parenItem->mutldata()->symScale = scale;
-
-                    curParen->sety(startY + height);
-                    openingParen->sety(startY + height);
-
-                    ParenthesisLayout::createSmuflShape(openingParen->parenItem, openingParen->parenItem->mutldata());
-                    ParenthesisLayout::createSmuflShape(curParen->parenItem, curParen->parenItem->mutldata());
-                } else {
-                    const double scale = (height - 2 * parenExtension) / rootCapHeight;
-                    const double mag = openingParen->parenItem->ldata()->mag();
-                    static constexpr double HEIGHT_TO_WIDTH_RATIO = 20;
-                    const double midPointThickness = height / HEIGHT_TO_WIDTH_RATIO * mag * 1 / std::sqrt(scale);
-                    const double endPointThickness = 0.03;
-                    const double shoulder = 0.2 * height * std::pow(mag, 0.1) * 1 / std::sqrt(scale);
-
-                    openingParen->parenItem->mutldata()->startY = startY;
-                    openingParen->sety(startY);
-                    openingParen->parenItem->mutldata()->height = height;
-                    openingParen->parenItem->mutldata()->midPointThickness.set_value(midPointThickness);
-                    openingParen->parenItem->mutldata()->endPointThickness.set_value(endPointThickness);
-                    openingParen->parenItem->mutldata()->shoulderWidth = shoulder;
-
-                    curParen->parenItem->mutldata()->startY = startY;
-                    curParen->sety(startY);
-                    curParen->parenItem->mutldata()->height = height;
-                    curParen->parenItem->mutldata()->midPointThickness.set_value(midPointThickness);
-                    curParen->parenItem->mutldata()->endPointThickness.set_value(endPointThickness);
-                    curParen->parenItem->mutldata()->shoulderWidth = shoulder;
-
-                    ParenthesisLayout::createPathAndShape(openingParen->parenItem, openingParen->parenItem->mutldata());
-                    ParenthesisLayout::createPathAndShape(curParen->parenItem, curParen->parenItem->mutldata());
-                }
+                layoutSingleInternalParen(openingParen, openingParen->top, openingParen->bottom);
+                layoutSingleInternalParen(curParen, openingParen->top, openingParen->bottom);
 
                 double closingPos = openingParen->closingParenPos;
                 if (muse::RealIsEqual(-DBL_MAX, closingPos)) {
@@ -305,13 +278,9 @@ void HarmonyLayout::layoutModifierParentheses(const Harmony* item, const LayoutC
             lastTextSegHeight = textSeg->height();
             lastTextSegTop = textSeg->tightBoundingRect().translated(textSeg->pos()).y();
             if (muse::RealIsNull(rootRefHeight)) {
-                rootRefHeight = textSeg->height();
                 double top = textSeg->tightBoundingRect().translated(textSeg->pos()).y();
-                double bottom =  textSeg->pos().y();
-                double height = (bottom - top) + 2 * parenExtension;
-
-                rootRefHeight = height;
-                rootCapHeight = textSeg->capHeight();
+                double bottom = textSeg->pos().y();
+                rootRefHeight = (bottom - top) + 2 * parenExtension;
             }
             if (!openingParenStack.empty()) {
                 ChordSymbolParen* topParen = openingParenStack.back();
@@ -325,12 +294,28 @@ void HarmonyLayout::layoutModifierParentheses(const Harmony* item, const LayoutC
         }
     }
 
-    auto computePadding = [](HarmonyRenderItem* item1, HarmonyRenderItem* item2) {
-        bool item1Paren = item1->type() == HarmonyRenderItemType::PAREN;
-        bool item2Paren = item2->type() == HarmonyRenderItemType::PAREN;
+    // Handle any unmatched opening parentheses (e.g. after isolated single-side deletion)
+    for (ChordSymbolParen* unmatched : openingParenStack) {
+        layoutSingleInternalParen(unmatched, unmatched->top, unmatched->bottom);
+    }
+
+    const bool hasCustomSmuflPad = !ctx.conf().style().isDefault(Sid::harmonyParenSmuflPadding);
+    const double smuflInnerPad = ctx.conf().styleAbsolute(Sid::harmonyParenSmuflPadding) * item->mag();
+    auto computePadding = [hasCustomSmuflPad, smuflInnerPad](HarmonyRenderItem* item1, HarmonyRenderItem* item2) {
+        const ChordSymbolParen* p1 = dynamic_cast<const ChordSymbolParen*>(item1);
+        const ChordSymbolParen* p2 = dynamic_cast<const ChordSymbolParen*>(item2);
+
+        if (hasCustomSmuflPad) {
+            if (p1 && !p2 && p1->parenItem->direction() == DirectionH::LEFT && p1->parenItem->useSmuflSymbol()) {
+                return smuflInnerPad;
+            }
+            if (!p1 && p2 && p2->parenItem->direction() == DirectionH::RIGHT && p2->parenItem->useSmuflSymbol()) {
+                return smuflInnerPad;
+            }
+        }
 
         double padding = 0.0;
-        if (item1Paren && item2Paren) {
+        if (p1 && p2) {
             padding = std::min(item1->rightPadding(), item2->leftPadding());
         } else {
             padding = std::max(item1->rightPadding(), item2->leftPadding());
@@ -353,20 +338,23 @@ void HarmonyLayout::layoutModifierParentheses(const Harmony* item, const LayoutC
         double padding = i != 0 ? computePadding(itemList.at(i - 1), renderItem) : 0.0;
 
         if (ChordSymbolParen* paren = dynamic_cast<ChordSymbolParen*>(renderItem)) {
+            const bool isSmufl = paren->parenItem->ldata()->symId() != SymId::noSym;
+            const RectF pBbox = paren->parenItem->ldata()->bbox();
+            const double leftOriginShift = -pBbox.left();
             if (paren->parenItem->direction() == DirectionH::LEFT) {
-                double heightToRefRatio = std::max(paren->height(), rootRefHeight) / rootRefHeight;
-                bool scaleParenWidth = !smuflParens && !prevParen && !muse::RealIsEqual(heightToRefRatio, 1.0);
-                const double PAREN_PADDING_SCALER = 0.6;
-                double scaledParenWidth = paren->parenItem->width() * PAREN_PADDING_SCALER / heightToRefRatio;
+                const bool isRoundDrawn = !isSmufl && paren->parenItem->parenthesisStyle() == ParenthesisStyle::PARENTHESIS;
+                const double heightToRefRatio = rootRefHeight > 0.0 ? std::max(paren->height(), rootRefHeight) / rootRefHeight : 1.0;
+                const bool scaleParenWidth = isRoundDrawn && !prevParen && !muse::RealIsEqual(heightToRefRatio, 1.0);
+                static constexpr double PAREN_PADDING_SCALER = 0.6;
+                const double scaledParenWidth = pBbox.width() * PAREN_PADDING_SCALER / heightToRefRatio;
+                const double parenWidth = scaleParenWidth ? scaledParenWidth : pBbox.width();
 
-                double parenWidth = scaleParenWidth ? scaledParenWidth : paren->parenItem->width();
-
-                double parenAdjust = additionalSpace + padding + (smuflParens ? 0.0 : parenWidth);
+                const double parenAdjust = additionalSpace + padding + (scaleParenWidth ? parenWidth : leftOriginShift);
                 paren->movex(parenAdjust);
                 additionalSpace += parenWidth + padding;
             } else if (paren->parenItem->direction() == DirectionH::RIGHT) {
-                paren->movex(additionalSpace + padding);
-                additionalSpace += paren->parenItem->width() + padding;
+                paren->movex(additionalSpace + padding + leftOriginShift);
+                additionalSpace += pBbox.width() + padding;
             }
             prevParen = true;
         } else if (TextSegment* ts = dynamic_cast<TextSegment*>(renderItem)) {
@@ -388,6 +376,7 @@ void HarmonyLayout::render(Harmony* item, Harmony::LayoutData* ldata, const Layo
         delete renderItem;
     }
     ldata->renderItemList.mut_value().clear();
+    item->internalParentheses()->resetLayoutData(/*skipDraw*/ true);
     if (item->harmonyType() == HarmonyType::ROMAN) {
         renderRomanNumeral(item, ldata);
         return;
@@ -426,11 +415,10 @@ void HarmonyLayout::render(Harmony* item, Harmony::LayoutData* ldata, const Layo
 
     for (size_t i = item->chords().size(); i > 0; i--) {
         harmonyCtx.info = item->chords().at(i - 1);
+        harmonyCtx.chordIdx = static_cast<int>(i - 1);
+        harmonyCtx.internalParenCursor = 0;
+        harmonyCtx.usePersistentParens = true;
         renderSingleHarmony(item, ldata, harmonyCtx, ctx);
-
-        chordTextSegments.emplace(std::pair<double, std::vector<HarmonyRenderItem*> > { harmonyCtx.x(), harmonyCtx.renderItemList });
-        ldata->renderItemList.mut_value().insert(ldata->renderItemList.mut_value().end(),
-                                                 harmonyCtx.renderItemList.begin(), harmonyCtx.renderItemList.end());
 
         // Measure divider spacing from lowest baseline and highest cap-height in segments
         double rootBaseline = harmonyCtx.renderItemList.empty() ? -DBL_MAX : harmonyCtx.renderItemList.front()->y();
@@ -444,15 +432,30 @@ void HarmonyLayout::render(Harmony* item, Harmony::LayoutData* ldata, const Layo
         double diff = rootBaseline - bottomBaseline;
         if (bottomBaseline > rootBaseline) {
             for (HarmonyRenderItem* renderItem : harmonyCtx.renderItemList) {
-                if (TextSegment* ts = dynamic_cast<TextSegment*>(renderItem)) {
-                    ts->movey(diff);
-                }
+                renderItem->movey(diff);
             }
         }
         if (i == item->chords().size()) {
             // Set baseline for bottom chord
             ldata->baseline = -diff;
         }
+
+        // Lay out each polychord row's internal parentheses independently so horizontal space
+        // adjustments stay isolated per row and polychord row alignment sees the final paren widths.
+        layoutModifierParentheses(item, harmonyCtx.renderItemList, ctx);
+
+        double rowRight = -DBL_MAX;
+        for (const HarmonyRenderItem* renderItem : harmonyCtx.renderItemList) {
+            const RectF r = renderItem->tightBoundingRect().translated(renderItem->x(), renderItem->y());
+            if (r.isValid()) {
+                rowRight = std::max(rowRight, r.right());
+            }
+        }
+        const double rowWidth = (rowRight > -DBL_MAX) ? std::max(rowRight, harmonyCtx.x()) : harmonyCtx.x();
+
+        chordTextSegments.emplace(std::pair<double, std::vector<HarmonyRenderItem*> > { rowWidth, harmonyCtx.renderItemList });
+        ldata->renderItemList.mut_value().insert(ldata->renderItemList.mut_value().end(),
+                                                 harmonyCtx.renderItemList.begin(), harmonyCtx.renderItemList.end());
 
         double topCapHeight = DBL_MAX;
         for (const HarmonyRenderItem* renderItem : harmonyCtx.renderItemList) {
@@ -466,7 +469,9 @@ void HarmonyLayout::render(Harmony* item, Harmony::LayoutData* ldata, const Layo
             break;
         }
 
-        assert(!muse::RealIsEqual(topCapHeight, DBL_MAX));
+        if (muse::RealIsEqual(topCapHeight, DBL_MAX)) {
+            topCapHeight = harmonyCtx.y() - FontMetrics::capHeight(item->font());
+        }
 
         harmonyCtx.setx(0);
         harmonyCtx.sety(topCapHeight);
@@ -564,6 +569,30 @@ void HarmonyLayout::doRenderSingleHarmony(Harmony* item, Harmony::LayoutData* ld
         if (cd) {
             render(item, ldata, stackModifiers ? cd->renderListStacked : cd->renderList, harmonyCtx, ctx, 0);
         }
+    } else if (item->harmonyType() != HarmonyType::ROMAN && (info->textName().contains(u'(') || info->textName().contains(u')'))) {
+        // Tokenize parentheses in unparsed/rootless chord text (e.g. polychord subchord "(#13)")
+        // so they bind to Harmony's persistent internal parentheses just like parsed modifiers.
+        const String& raw = info->textName();
+        String chunk;
+        auto flushChunk = [&]() {
+            if (!chunk.isEmpty()) {
+                render(item, ldata, chunk, harmonyCtx);
+                chunk.clear();
+            }
+        };
+        for (size_t idx = 0; idx < raw.size(); ++idx) {
+            const Char ch = raw.at(idx);
+            if (ch == u'(') {
+                flushChunk();
+                renderActionParen(item, std::make_shared<RenderActionParenLeft>(), harmonyCtx);
+            } else if (ch == u')') {
+                flushChunk();
+                renderActionParen(item, std::make_shared<RenderActionParenRight>(), harmonyCtx);
+            } else {
+                chunk.append(ch);
+            }
+        }
+        flushChunk();
     } else {
         render(item, ldata, info->textName(), harmonyCtx);
     }
@@ -636,8 +665,10 @@ void HarmonyLayout::renderSingleHarmony(Harmony* item, Harmony::LayoutData* ldat
         }
     }
 
-    // Render parens if both
+    // Render parens if both (dual-capo parens and the secondary capo chord copy are layout-generated)
+    const bool prevPersistent = harmonyCtx.usePersistentParens;
     if (displayCapo == DisplayCapoChordType::BOTH) {
+        harmonyCtx.usePersistentParens = false;
         RenderActionParenPtr p = std::make_shared<RenderActionParenLeft>();
         renderActionParen(item, p, harmonyCtx);
     }
@@ -649,6 +680,7 @@ void HarmonyLayout::renderSingleHarmony(Harmony* item, Harmony::LayoutData* ldat
         RenderActionParenPtr p = std::make_shared<RenderActionParenRight>();
         renderActionParen(item, p, harmonyCtx);
     }
+    harmonyCtx.usePersistentParens = prevPersistent;
 }
 
 //---------------------------------------------------------
@@ -858,13 +890,28 @@ void HarmonyLayout::renderActionScale(const RenderActionScalePtr& a, HarmonyRend
 
 void HarmonyLayout::renderActionParen(Harmony* item, const RenderActionParenPtr& a, HarmonyRenderCtx& harmonyCtx)
 {
+    if (harmonyCtx.usePersistentParens) {
+        const auto& entries = item->internalParentheses()->items();
+        for (size_t idx = harmonyCtx.internalParenCursor; idx < entries.size(); ++idx) {
+            const InternalParenthesisSlot& slot = entries[idx];
+            if (slot.paren && slot.section == harmonyCtx.chordIdx && slot.paren->direction() == a->direction()) {
+                harmonyCtx.internalParenCursor = idx + 1;
+                ChordSymbolParen* parenItem = new ChordSymbolParen(slot.paren, harmonyCtx.hAlign, harmonyCtx.x(), harmonyCtx.y(),
+                                                                   /*owns*/ false);
+                harmonyCtx.renderItemList.push_back(parenItem);
+                return;
+            }
+        }
+    }
+
     Parenthesis* p = Factory::createParenthesis(item);
     p->setDirection(a->direction());
     p->setColor(item->color());
     p->setFollowParentColor(true);
     p->setGenerated(true);
+    p->styleChanged();
 
-    ChordSymbolParen* parenItem = new ChordSymbolParen(p, harmonyCtx.hAlign, harmonyCtx.x(), harmonyCtx.y());
+    ChordSymbolParen* parenItem = new ChordSymbolParen(p, harmonyCtx.hAlign, harmonyCtx.x(), harmonyCtx.y(), /*owns*/ true);
     harmonyCtx.renderItemList.push_back(parenItem);
 }
 

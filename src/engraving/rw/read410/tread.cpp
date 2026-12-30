@@ -1719,7 +1719,7 @@ void TRead::read(Accidental* a, XmlReader& e, ReadContext& ctx)
         if (tag == "bracket") {
             int i = e.readInt();
             if (i == 0 || i == 1 || i == 2) {
-                a->setBracket(AccidentalBracket(i));
+                a->setProperty(Pid::ACCIDENTAL_BRACKET, i);
             }
         } else if (tag == "subtype") {
             a->setSubtype(e.readAsciiText());

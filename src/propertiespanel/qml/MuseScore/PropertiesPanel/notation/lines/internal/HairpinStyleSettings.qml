@@ -150,5 +150,14 @@ FocusableItem {
                 navigationRowStart: heightSection.navigationRowEnd + 1
             }
         }
+
+        ParenthesesSection {
+            id: parenthesesSection
+
+            propertyItem: root.model ? root.model.parentheses : null
+
+            navigationPanel: root.navigationPanel
+            navigationRowStart: continuousHeightSection.navigationRowEnd + 1
+        }
     }
 }

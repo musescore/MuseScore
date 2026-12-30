@@ -83,9 +83,14 @@ private:
 };
 
 struct ChordSymbolParen : HarmonyRenderItem {
-    ChordSymbolParen(Parenthesis* p, bool hAlign, double _x, double _y)
-        : HarmonyRenderItem(hAlign, _x, _y), parenItem(p) {}
-    ~ChordSymbolParen() { delete parenItem; }
+    ChordSymbolParen(Parenthesis* p, bool hAlign, double _x, double _y, bool owns = false)
+        : HarmonyRenderItem(hAlign, _x, _y), parenItem(p), ownsParen(owns) {}
+    ~ChordSymbolParen()
+    {
+        if (ownsParen) {
+            delete parenItem;
+        }
+    }
 
     RectF boundingRect() const override { return parenItem->shape().bbox(); }
     RectF tightBoundingRect() const override { return parenItem->shape().bbox(); }
@@ -95,6 +100,7 @@ struct ChordSymbolParen : HarmonyRenderItem {
     double closingParenPos = -DBL_MAX;
 
     Parenthesis* parenItem = nullptr;
+    bool ownsParen = false;
 
     double height() const override { return parenItem->height(); }
 
@@ -275,7 +281,7 @@ public:
     double baseLine() const override;
     void spatiumChanged(double oldValue, double newValue) override;
     void localSpatiumChanged(double oldValue, double newValue) override;
-    void setHarmony(const String& s);
+    void setHarmony(const String& s, bool parseOuterParens = true);
 
     int subtype() const override { return static_cast<int>(harmonyType()); }
 
@@ -303,6 +309,11 @@ public:
     Color curColor(const rendering::PaintOptions& opt) const override;
     void setColor(const Color& color) override;
 
+    const InternalParenthesisList* internalParentheses() const override { return &m_internalParens; }
+    InternalParenthesisList* internalParentheses() override { return &m_internalParens; }
+    bool removeInternalParenthesis(Parenthesis* paren, bool removePair, bool removeLinked) override;
+    void syncInternalParentheses();
+
     bool doNotStackModifiers() const { return m_doNotStackModifiers; }
 
     NoteCaseType rootRenderCase(HarmonyInfo* info) const;
@@ -329,7 +340,7 @@ public:
 private:
     std::vector<HarmonyInfo*> m_chords;
 
-    const std::vector<const ChordDescription*> parseHarmony(const String& s, bool syntaxOnly = false);
+    const std::vector<const ChordDescription*> parseHarmony(const String& s, bool syntaxOnly = false, bool parseOuterParens = true);
     const ChordDescription* parseSingleHarmony(const String& s, HarmonyInfo* info, bool syntaxOnly = false);
 
     Sid getPropertyStyle(Pid) const override;
@@ -355,5 +366,7 @@ private:
     double m_fontSize = 10.0;
     String m_fontFamily = u"";
     FontStyle m_fontStyle;
+
+    InternalParenthesisList m_internalParens;
 };
 } // namespace mu::engraving

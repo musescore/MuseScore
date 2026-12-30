@@ -194,6 +194,7 @@
         {"command": "command://notation/make-into-page",  "sequences": ["Alt+P"], "autorepeat": false},
         {"command": "command://notation/lock-all-systems-and-pages",  "sequences": ["Ctrl+Alt+P"], "autorepeat": false},
         {"command": "command://notation/add-parentheses",  "sequences": ["("]},
+        {"command": "command://notation/add-brackets",  "sequences": ["["]},
         {"command": "command://notation/toggle-mmrest",  "sequences": ["Ctrl+Shift+M"], "autorepeat": false},
         {"command": "command://notation/toggle-note-input/toggle-insert-mode",  "sequences": ["Ctrl+I"]},
         {"command": "command://notation/view/context-menu-of-selection",  "sequences": ["Shift+F10","Ctrl+Shift+F10"]},

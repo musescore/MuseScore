@@ -276,6 +276,8 @@ void TRead::readItem(EngravingItem* item, XmlReader& xml, ReadContext& ctx)
         break;
     case ElementType::PALM_MUTE: read(item_cast<PalmMute*>(item), xml, ctx);
         break;
+    case ElementType::PARENTHESIS: read(item_cast<Parenthesis*>(item), xml, ctx);
+        break;
     case ElementType::PARTIAL_LYRICSLINE: read(item_cast<PartialLyricsLine*>(item), xml, ctx);
         break;
     case ElementType::PARTIAL_TIE: read(item_cast<PartialTie*>(item), xml, ctx);
@@ -490,6 +492,8 @@ PropertyValue TRead::readPropertyValue(Pid id, XmlReader& e, ReadContext& ctx)
         return PropertyValue(TConv::fromXml(e.readAsciiText(), PartialSpannerDirection::OUTGOING));
     case P_TYPE::PARENTHESES_MODE:
         return PropertyValue(TConv::fromXml(e.readAsciiText(), ParenthesesMode::NONE));
+    case P_TYPE::PARENTHESIS_STYLE:
+        return PropertyValue(TConv::fromXml(e.readAsciiText(), ParenthesisStyle::PARENTHESIS));
     case P_TYPE::AUTO_CUSTOM_HIDE:
         return PropertyValue(TConv::fromXml(e.readAsciiText(), AutoCustomHide::AUTO));
     case P_TYPE::MARKER_TYPE:
@@ -587,12 +591,53 @@ bool TRead::readItemProperties(EngravingItem* item, XmlReader& e, ReadContext& c
     } else if (TRead::readProperty(item, tag, e, ctx, Pid::PLACEMENT)) {
     } else if (tag == "z") {
         item->setZ(e.readInt());
-    } else if (TRead::readProperty(item, tag, e, ctx, Pid::HAS_PARENTHESES)) {
+    } else if (tag == propertyName(Pid::HAS_PARENTHESES)) {
+        // Construct parentheses directly without pushing undo commands during XML read / clipboard paste;
+        // subsequent <Parenthesis> child elements cleanly replace these placeholders in EngravingItem::add().
+        const ParenthesesMode mode = readPropertyValue(Pid::HAS_PARENTHESES, e, ctx).value<ParenthesesMode>();
+        if (!ctx.shouldSkipProperty(Pid::HAS_PARENTHESES)) {
+            if (item->isNote() && !ctx.pasteMode()) {
+                item->setProperty(Pid::HAS_PARENTHESES, mode);
+            } else {
+                auto ensureDirectParen = [item, &ctx](DirectionH dir) {
+                    Parenthesis* existing = (dir == DirectionH::LEFT) ? item->leftParen() : item->rightParen();
+                    if (existing) {
+                        return;
+                    }
+                    Parenthesis* p = Factory::createParenthesis(item);
+                    p->setDirection(dir);
+                    p->setTrack(ctx.track());
+                    p->setVisible(item->visible());
+                    item->add(p);
+                };
+                if (mode & ParenthesesMode::LEFT) {
+                    ensureDirectParen(DirectionH::LEFT);
+                }
+                if (mode & ParenthesesMode::RIGHT) {
+                    ensureDirectParen(DirectionH::RIGHT);
+                }
+            }
+        }
     } else if (tag == "Parenthesis") {
         Parenthesis* p = Factory::createParenthesis(item);
         TRead::read(p, e, ctx);
         p->setTrack(ctx.track());
         item->add(p);
+    } else if (tag == "ParenGroup") {
+        readParenGroup(item, e, ctx);
+    } else if (tag == "InternalParenthesis") {
+        const int idx = e.intAttribute("idx", -1);
+        InternalParenthesisList* internalParens = item->internalParentheses();
+        while (e.readNextStartElement()) {
+            const AsciiStringView childTag(e.name());
+            if (childTag == "Parenthesis" && idx >= 0 && internalParens) {
+                Parenthesis* loaded = Factory::createParenthesis(item->score()->dummy());
+                TRead::read(loaded, e, ctx);
+                internalParens->setSerializedOverride(static_cast<size_t>(idx), loaded);
+            } else {
+                e.unknown();
+            }
+        }
     } else {
         return false;
     }
@@ -637,6 +682,11 @@ static void discardSpannerEID(Spanner* spanner)
     for (const EngravingObject* item : spanner->spannerSegments()) {
         if (item->eid().isValid()) {
             eidRegister->removeItem(item);
+        }
+    }
+    for (const Parenthesis* paren : { spanner->leftParen(), spanner->rightParen() }) {
+        if (paren && paren->eid().isValid()) {
+            eidRegister->removeItem(paren);
         }
     }
     if (spanner->eid().isValid()) {
@@ -1789,13 +1839,11 @@ bool TRead::readProperties(Ambitus* a, XmlReader& e, ReadContext& ctx)
 
 void TRead::read(Accidental* a, XmlReader& e, ReadContext& ctx)
 {
+    int legacyBracket = 0;
     while (e.readNextStartElement()) {
         const AsciiStringView tag(e.name());
         if (tag == "bracket") {
-            int i = e.readInt();
-            if (i == 0 || i == 1 || i == 2) {
-                a->setBracket(AccidentalBracket(i));
-            }
+            legacyBracket = e.readInt();
         } else if (tag == "subtype") {
             a->setSubtype(e.readAsciiText());
         } else if (tag == "role") {
@@ -1806,6 +1854,38 @@ void TRead::read(Accidental* a, XmlReader& e, ReadContext& ctx)
         } else if (readItemProperties(a, e, ctx)) {
         } else {
             e.unknown();
+        }
+    }
+
+    // Legacy read-compat: convert <bracket>1/2 (PARENTHESIS/BRACKET) to universal parentheses; ignore BRACE (3)
+    if ((legacyBracket == 1 || legacyBracket == 2) && !a->leftParen() && !a->rightParen()) {
+        const ParenthesisStyle style = (legacyBracket == 2) ? ParenthesisStyle::BRACKET : ParenthesisStyle::PARENTHESIS;
+        const ParenthesisStyle styledDefault = ctx.style().styleV(Sid::parenthesisStyleAccidentals).value<ParenthesisStyle>();
+        auto configureParen = [a, style, styledDefault](Parenthesis* p, DirectionH dir) {
+            p->setDirection(dir);
+            p->setTrack(a->track());
+            p->setParenthesisStyle(style);
+            if (style != styledDefault) {
+                p->setPropertyFlags(Pid::PARENTHESIS_STYLE, PropertyFlags::UNSTYLED);
+            }
+        };
+
+        if (a->ownershipParent() && a->ownershipParent()->isNote()) {
+            Measure* owner = a->findMeasure();
+            Parenthesis* leftParen = Factory::createParenthesis(owner ? static_cast<DummyParentOr<EngravingItem> >(owner) : ctx.dummy());
+            Parenthesis* rightParen = Factory::createParenthesis(owner ? static_cast<DummyParentOr<EngravingItem> >(owner) : ctx.dummy());
+            configureParen(leftParen, DirectionH::LEFT);
+            configureParen(rightParen, DirectionH::RIGHT);
+            ctx.addPendingParenGroup(owner, leftParen, rightParen, {}, { a });
+        } else {
+            Parenthesis* leftParen = Factory::createParenthesis(a);
+            Parenthesis* rightParen = Factory::createParenthesis(a);
+            configureParen(leftParen, DirectionH::LEFT);
+            configureParen(rightParen, DirectionH::RIGHT);
+            a->add(leftParen);
+            a->add(rightParen);
+            leftParen->styleChanged();
+            rightParen->styleChanged();
         }
     }
 }
@@ -3528,9 +3608,30 @@ void TRead::read(Parenthesis* p, XmlReader& xml, ReadContext& ctx)
     while (xml.readNextStartElement()) {
         const AsciiStringView tag(xml.name());
         if (TRead::readProperty(p, tag, xml, ctx, Pid::HORIZONTAL_DIRECTION)) {
+        } else if (TRead::readProperty(p, tag, xml, ctx, Pid::PARENTHESIS_TOP_EXTENSION)) {
+        } else if (TRead::readProperty(p, tag, xml, ctx, Pid::PARENTHESIS_BOTTOM_EXTENSION)) {
+        } else if (TRead::readProperty(p, tag, xml, ctx, Pid::BRACKET_HOOK_POS)) {
+        } else if (TRead::readProperty(p, tag, xml, ctx, Pid::PARENTHESIS_SYNC_PAIR)) {
+        } else if (TRead::readProperty(p, tag, xml, ctx, Pid::PARENTHESIS_SPAN_STAFF)) {
+        } else if (TRead::readProperty(p, tag, xml, ctx, Pid::PARENTHESIS_SPAN_STAVES_ABOVE)) {
+        } else if (TRead::readProperty(p, tag, xml, ctx, Pid::PARENTHESIS_SPAN_STAVES_BELOW)) {
+        } else if (tag == "paletteMode") {
+            p->setPaletteMode(TConv::fromXml(xml.readAsciiText(), ParenthesesMode::NONE));
+        } else if (tag == "paletteTargetType") {
+            p->setPaletteTargetType(TConv::fromXml(xml.readAsciiText(), ElementType::INVALID));
+        } else if (tag == "partner") {
+            p->setPartnerEid(EID::fromStdString(xml.readAsciiText()));
+        } else if (TRead::readStyledProperty(p, tag, xml, ctx)) {
         } else if (!readItemProperties(p, xml, ctx)) {
             xml.unknown();
         }
+    }
+
+    if (p->partnerEid().isValid()) {
+        if (!p->eid().isValid()) {
+            p->assignNewEID();
+        }
+        ctx.addPendingPartnerParen(p->eid());
     }
 }
 
@@ -3870,20 +3971,24 @@ String TRead::lineBreakFromTag(const String& str)
 
 void TRead::readNoteParenGroup(Chord* ch, XmlReader& e, ReadContext& ctx)
 {
+    // Legacy read-compat: migrate <NoteParenGroup> directly into a Measure-owned ParenthesisGroup
+    Measure* owner = ch ? ch->findMeasure() : nullptr;
     Parenthesis* leftParen = nullptr;
     Parenthesis* rightParen = nullptr;
-    std::vector<Note*> notes;
+    std::vector<EID> noteEIDs;
     while (e.readNextStartElement()) {
         const AsciiStringView t(e.name());
 
         if (t == "Parenthesis") {
-            Parenthesis* paren = Factory::createParenthesis(ch);
+            Parenthesis* paren = Factory::createParenthesis(owner ? static_cast<DummyParentOr<EngravingItem> >(owner) : ctx.dummy());
             TRead::read(paren, e, ctx);
             paren->setTrack(ctx.track());
 
             if (paren->direction() == DirectionH::LEFT) {
+                delete leftParen;
                 leftParen = paren;
             } else {
+                delete rightParen;
                 rightParen = paren;
             }
         } else if (t == "Notes") {
@@ -3895,15 +4000,7 @@ void TRead::readNoteParenGroup(Chord* ch, XmlReader& e, ReadContext& ctx)
                     IF_ASSERT_FAILED(eid.isValid()) {
                         continue;
                     }
-                    if (ctx.pasteMode()) {
-                        eid = ctx.resolvePastedEID(eid);
-                    }
-                    EIDRegister* eidRegister = ctx.score()->masterScore()->eidRegister();
-                    EngravingObject* obj = eidRegister->itemFromEID(eid);
-                    IF_ASSERT_FAILED(obj && obj->isNote()) {
-                        continue;
-                    }
-                    notes.push_back(toNote(obj));
+                    noteEIDs.push_back(eid);
                 } else {
                     e.unknown();
                 }
@@ -3913,19 +4010,105 @@ void TRead::readNoteParenGroup(Chord* ch, XmlReader& e, ReadContext& ctx)
         }
     }
 
-    if (!leftParen) {
-        leftParen = Factory::createParenthesis(ch);
-        leftParen->setTrack(ctx.track());
+    if (noteEIDs.empty()) {
+        delete leftParen;
+        delete rightParen;
+        return;
     }
 
-    if (!rightParen) {
-        rightParen = Factory::createParenthesis(ch);
+    ctx.addPendingParenGroup(owner, leftParen, rightParen, std::move(noteEIDs));
+}
+
+void TRead::readParenGroup(EngravingItem* owner, XmlReader& e, ReadContext& ctx)
+{
+    Parenthesis* leftParen = nullptr;
+    Parenthesis* rightParen = nullptr;
+    std::vector<EID> elementEIDs;
+
+    while (e.readNextStartElement()) {
+        const AsciiStringView t(e.name());
+
+        if (t == "Parenthesis") {
+            Parenthesis* paren = Factory::createParenthesis(owner ? static_cast<DummyParentOr<EngravingItem> >(owner) : ctx.dummy());
+            TRead::read(paren, e, ctx);
+            paren->setTrack(paren->spanStaff() ? trackZeroVoice(ctx.track()) : ctx.track());
+
+            if (paren->direction() == DirectionH::LEFT) {
+                delete leftParen;
+                leftParen = paren;
+            } else {
+                delete rightParen;
+                rightParen = paren;
+            }
+        } else if (t == "Elements") {
+            while (e.readNextStartElement()) {
+                const AsciiStringView elemTag(e.name());
+                if (elemTag == "ElementEID") {
+                    AsciiStringView s = e.readAsciiText();
+                    EID eid = EID::fromStdString(s);
+                    IF_ASSERT_FAILED(eid.isValid()) {
+                        continue;
+                    }
+                    elementEIDs.push_back(eid);
+                } else {
+                    e.unknown();
+                }
+            }
+        } else {
+            e.unknown();
+        }
+    }
+
+    // Defer Measure-owned and clipboard groups so cross-staff EIDs can resolve after all staves are read
+    if (!owner || owner->isMeasure()) {
+        if (elementEIDs.empty()) {
+            delete leftParen;
+            delete rightParen;
+            return;
+        }
+        ctx.addPendingParenGroup(owner, leftParen, rightParen, std::move(elementEIDs));
+        return;
+    }
+
+    if (elementEIDs.empty() || !owner->parenthesisGroups()) {
+        delete leftParen;
+        delete rightParen;
+        return;
+    }
+
+    std::vector<EngravingItem*> elements;
+    elements.reserve(elementEIDs.size());
+    EIDRegister* eidRegister = ctx.score()->masterScore()->eidRegister();
+    for (EID eid : elementEIDs) {
+        if (ctx.pasteMode()) {
+            eid = ctx.resolvePastedEID(eid);
+        }
+        EngravingObject* obj = eidRegister->itemFromEID(eid);
+        if (!obj || !obj->isEngravingItem()) {
+            LOGW() << "ParenGroup ElementEID not found or not an EngravingItem: " << eid.toStdString();
+            continue;
+        }
+        EngravingItem* el = toEngravingItem(obj);
+        if (!owner->findParenthesisGroupForItem(el)) {
+            elements.push_back(el);
+        }
+    }
+
+    if (elements.empty()) {
+        delete leftParen;
+        delete rightParen;
+        return;
+    }
+
+    if (!leftParen && !rightParen) {
+        leftParen = Factory::createParenthesis(owner);
+        leftParen->setTrack(ctx.track());
+        rightParen = Factory::createParenthesis(owner);
         rightParen->setDirection(DirectionH::RIGHT);
         rightParen->setTrack(ctx.track());
     }
 
-    NoteParenthesisInfo* noteParenInfo = new NoteParenthesisInfo(leftParen, rightParen, notes);
-    ch->addNoteParenthesisInfo(noteParenInfo);
+    owner->addParenthesisGroup(new ParenthesisGroup(leftParen, rightParen, std::move(elements)));
 }
 
 bool TRead::readProperties(Spanner* s, XmlReader& e, ReadContext& ctx)

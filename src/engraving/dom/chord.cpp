@@ -30,6 +30,7 @@
 #include "../editing/addremoveelement.h"
 #include "../editing/editchord.h"
 #include "../editing/editnote.h"
+#include "../editing/editparentheses.h"
 #include "../editing/navigation.h"
 
 #include "accidental.h"
@@ -78,28 +79,6 @@
 using namespace mu::engraving;
 
 namespace mu::engraving {
-NoteParenthesisInfo::NoteParenthesisInfo (Parenthesis* lParen, Parenthesis* rParen, std::vector<Note*> nList)
-    : m_leftParen(lParen), m_rightParen(rParen), m_notes(nList)
-{
-    std::sort(m_notes.begin(), m_notes.end(), noteIsBefore);
-}
-
-NoteParenthesisInfo::~NoteParenthesisInfo()
-{
-    delete m_leftParen;
-    delete m_rightParen;
-}
-
-void NoteParenthesisInfo::insertNote(Note* note)
-{
-    m_notes.insert(std::upper_bound(m_notes.begin(), m_notes.end(), note, noteIsBefore), note);
-}
-
-void NoteParenthesisInfo::removeNote(Note* note)
-{
-    muse::remove(m_notes, note);
-}
-
 //---------------------------------------------------------
 //   upNote
 //---------------------------------------------------------
@@ -394,27 +373,71 @@ Chord::Chord(const Chord& c, bool link)
         }
     }
 
-    if (!c.noteParentheses().empty()) {
-        for (const NoteParenthesisInfo* info : c.noteParentheses()) {
-            Parenthesis* newLeftParen = toParenthesis(info->leftParen()->clone());
-            newLeftParen->setOwnershipParent(this);
-            Parenthesis* newRightParen = toParenthesis(info->rightParen()->clone());
-            newRightParen->setOwnershipParent(this);
-
-            if (link && !info->leftParen()->generated()) {
-                score()->undo(new Link(newLeftParen, info->leftParen()));
+    if (!c.m_parenGroups.empty()) {
+        // Map grouped source child items to their cloned counterparts by index
+        auto mapGroupElement = [&c, this](const EngravingItem* srcEl) -> EngravingItem* {
+            if (!srcEl) {
+                return nullptr;
             }
-            if (link && !info->rightParen()->generated()) {
-                score()->undo(new Link(newRightParen, info->rightParen()));
+            if (srcEl->isArticulationFamily()) {
+                auto it = std::find(c.m_articulations.begin(), c.m_articulations.end(), srcEl);
+                if (it != c.m_articulations.end()) {
+                    const size_t idx = static_cast<size_t>(std::distance(c.m_articulations.begin(), it));
+                    return idx < m_articulations.size() ? m_articulations[idx] : nullptr;
+                }
+            } else if (srcEl->isNote()) {
+                auto it = std::find(c.m_notes.begin(), c.m_notes.end(), srcEl);
+                if (it != c.m_notes.end()) {
+                    const size_t idx = static_cast<size_t>(std::distance(c.m_notes.begin(), it));
+                    return idx < m_notes.size() ? m_notes[idx] : nullptr;
+                }
+            } else {
+                const ElementList& srcList = c.el();
+                auto it = std::find(srcList.begin(), srcList.end(), srcEl);
+                if (it != srcList.end()) {
+                    const size_t idx = static_cast<size_t>(std::distance(srcList.begin(), it));
+                    return idx < el().size() ? el()[idx] : nullptr;
+                }
+            }
+            return nullptr;
+        };
+
+        for (const ParenthesisGroup* group : c.m_parenGroups) {
+            if (!group) {
+                continue;
+            }
+            std::vector<EngravingItem*> newElements;
+            newElements.reserve(group->size());
+            for (const EngravingItem* srcEl : group->elements()) {
+                if (EngravingItem* mapped = mapGroupElement(srcEl)) {
+                    newElements.push_back(mapped);
+                }
+            }
+            if (newElements.empty()) {
+                continue;
             }
 
-            std::vector<Note*> newNotes;
-            newNotes.reserve(info->notes().size());
-            for (Note* note : info->notes()) {
-                newNotes.push_back(findNote(note->pitch()));
+            Parenthesis* newLeftParen = nullptr;
+            if (group->leftParen()) {
+                newLeftParen = toParenthesis(group->leftParen()->clone());
+                newLeftParen->setOwnershipParent(this);
+                newLeftParen->setTrack(track());
+                if (link && !group->leftParen()->generated()) {
+                    score()->undo(new Link(newLeftParen, group->leftParen()));
+                }
             }
 
-            m_noteParens.push_back(new NoteParenthesisInfo(newLeftParen, newRightParen, newNotes));
+            Parenthesis* newRightParen = nullptr;
+            if (group->rightParen()) {
+                newRightParen = toParenthesis(group->rightParen()->clone());
+                newRightParen->setOwnershipParent(this);
+                newRightParen->setTrack(track());
+                if (link && !group->rightParen()->generated()) {
+                    score()->undo(new Link(newRightParen, group->rightParen()));
+                }
+            }
+
+            m_parenGroups.push_back(new ParenthesisGroup(newLeftParen, newRightParen, std::move(newElements)));
         }
     }
 }
@@ -434,6 +457,14 @@ void Chord::undoUnlink()
     }
     for (Articulation* a : m_articulations) {
         a->undoUnlink();
+    }
+    for (ParenthesisGroup* group : m_parenGroups) {
+        if (group->leftParen()) {
+            group->leftParen()->undoUnlink();
+        }
+        if (group->rightParen()) {
+            group->rightParen()->undoUnlink();
+        }
     }
 /*      if (_glissando)
             _glissando->undoUnlink(); */
@@ -458,6 +489,9 @@ void Chord::undoUnlink()
 
 Chord::~Chord()
 {
+    ParenthesisGroupList parenGroups = std::move(m_parenGroups);
+    m_parenGroups.clear();
+    muse::DeleteAll(parenGroups);
     muse::DeleteAll(m_articulations);
 
     if (tremoloTwoChord()) {
@@ -475,7 +509,6 @@ Chord::~Chord()
     muse::DeleteAll(m_ledgerLines);
     muse::DeleteAll(m_graceNotes);
     muse::DeleteAll(m_notes);
-    muse::DeleteAll(m_noteParens);
 }
 
 #ifndef ENGRAVING_NO_ACCESSIBILITY
@@ -617,6 +650,7 @@ void Chord::add(EngravingItem* e)
         e->setOwnershipParent(this);
     }
     e->setTrack(track());
+
     switch (e->type()) {
     case ElementType::NOTE:
     {
@@ -651,6 +685,10 @@ void Chord::add(EngravingItem* e)
             m_notes.push_back(note);
         }
         note->connectTiedNotes();
+        if (Accidental* acc = note->accidental()) {
+            acc->promoteDirectParenthesesToMeasure();
+        }
+        note->promoteDirectParenthesesToMeasure();
         if (voice() && measure() && note->visible()) {
             measure()->setHasVoices(staffIdx(), true);
         }
@@ -689,6 +727,12 @@ void Chord::add(EngravingItem* e)
         size_t idx = gc->m_graceIndex;
         gc->setFlag(ElementFlag::MOVABLE, true);
         m_graceNotes.insert(m_graceNotes.begin() + idx, gc);
+        for (Note* n : gc->notes()) {
+            if (Accidental* acc = n->accidental()) {
+                acc->promoteDirectParenthesesToMeasure();
+            }
+            n->promoteDirectParenthesesToMeasure();
+        }
     }
     break;
     case ElementType::LEDGER_LINE:
@@ -747,7 +791,12 @@ void Chord::remove(EngravingItem* e)
             for (Spanner* s : note->spannerFor()) {
                 note->removeSpannerFor(s);
             }
-            EditChord::removeChordParentheses(this, { note });
+            if (Measure* m = findMeasure()) {
+                if (const ParenthesisGroup* grp = m->findParenthesisGroupForItem(note)) {
+                    const bool isGen = grp->anyParen() && grp->anyParen()->generated();
+                    EditParentheses::removeElementsFromParenthesisGroup(m, { note }, /*removeFromLinked*/ false, isGen);
+                }
+            }
         } else {
             LOGD("Chord::remove() note %p not found!", e);
         }
@@ -807,16 +856,6 @@ void Chord::remove(EngravingItem* e)
         if (!muse::remove(m_articulations, a)) {
             LOGD("Chord::remove(): articulation not found");
         }
-    }
-    break;
-    case ElementType::PARENTHESIS: {
-        NoteParenthesisInfo* parenInfo = findNoteParenthesisInfo(toParenthesis(e));
-        IF_ASSERT_FAILED(parenInfo) {
-            LOGD() << "Chord::remove(): This parenthesis does not belong to this chord";
-            return;
-        }
-        EditChord::removeChordParentheses(this, parenInfo->notes());
-        break;
     }
     break;
     default:
@@ -974,6 +1013,14 @@ void Chord::setTrack(track_idx_t val)
 {
     ChordRest::setTrack(val);
     processSiblings([val](EngravingItem* e) { e->setTrack(val); }, true);
+    for (ParenthesisGroup* group : m_parenGroups) {
+        if (group->leftParen()) {
+            group->leftParen()->setTrack(val);
+        }
+        if (group->rightParen()) {
+            group->rightParen()->setTrack(val);
+        }
+    }
 }
 
 bool Chord::shouldCombineVoice() const
@@ -994,6 +1041,14 @@ void Chord::setScore(Score* s)
 {
     ChordRest::setScore(s);
     processSiblings([s](EngravingItem* e) { e->setScore(s); }, true);
+    for (ParenthesisGroup* group : m_parenGroups) {
+        if (group->leftParen()) {
+            group->leftParen()->setScore(s);
+        }
+        if (group->rightParen()) {
+            group->rightParen()->setScore(s);
+        }
+    }
 }
 
 Fraction Chord::endTickIncludingTied() const
@@ -1262,19 +1317,19 @@ void Chord::scanElements(std::function<void(EngravingItem*)> func)
         func(m_hook);
     }
     if (m_stem) {
-        func(m_stem);
+        m_stem->scanElements(func);
     }
     if (m_stemSlash) {
         func(m_stemSlash);
     }
     if (m_arpeggio) {
-        func(m_arpeggio);
+        m_arpeggio->scanElements(func);
     }
     if (m_tremoloTwoChord && (tremoloChordType() != TremoloChordType::TremoloSecondChord)) {
         func(m_tremoloTwoChord);
     }
     if (m_tremoloSingleChord) {
-        func(m_tremoloSingleChord);
+        m_tremoloSingleChord->scanElements(func);
     }
     const Staff* st = staff();
     if ((st && st->showLedgerLines(tick())) || !st) {       // also for palette
@@ -1292,82 +1347,37 @@ void Chord::scanElements(std::function<void(EngravingItem*)> func)
         e->scanElements(func);
     }
 
-    for (auto& p : m_noteParens) {
-        p->leftParen()->scanElements(func);
-        p->rightParen()->scanElements(func);
+    for (ParenthesisGroup* group : m_parenGroups) {
+        if (group->leftParen()) {
+            group->leftParen()->scanElements(func);
+        }
+        if (group->rightParen()) {
+            group->rightParen()->scanElements(func);
+        }
     }
     ChordRest::scanElements(func);
 }
 
-NoteParenthesisInfo* Chord::findNoteParenthesisInfo(const Parenthesis* paren)
+void Chord::addParenthesisGroup(ParenthesisGroup* group)
 {
-    for (NoteParenthesisInfo* infoPtr : m_noteParens) {
-        if (paren == infoPtr->leftParen() || paren == infoPtr->rightParen()) {
-            return infoPtr;
-        }
-    }
-
-    return nullptr;
-}
-
-const NoteParenthesisInfo* Chord::findNoteParenthesisInfo(const Note* note) const
-{
-    for (const NoteParenthesisInfo* infoPtr : m_noteParens) {
-        for (const Note* parenNote : infoPtr->notes()) {
-            if (parenNote == note) {
-                return infoPtr;
-            }
-        }
-    }
-
-    DO_ASSERT(u"Parentheses are not in chord");
-    return nullptr;
-}
-
-void Chord::addNoteParenthesisInfo(NoteParenthesisInfo* noteParenInfo)
-{
-    m_noteParens.push_back(noteParenInfo);
-}
-
-void Chord::removeNoteParenthesisInfo(const NoteParenthesisInfo* noteParenInfo)
-{
-    if (m_noteParens.empty()) {
+    if (!group || muse::contains(m_parenGroups, group)) {
         return;
     }
-
-    if (!noteParenInfo) {
-        return;
+    m_parenGroups.push_back(group);
+    if (group->leftParen()) {
+        group->leftParen()->styleChanged();
     }
-
-    auto it = std::find_if(m_noteParens.begin(), m_noteParens.end(), [noteParenInfo](const NoteParenthesisInfo* ptr) {
-        return ptr == noteParenInfo;
-    });
-
-    if (it != m_noteParens.end()) {
-        m_noteParens.erase(it);
+    if (group->rightParen()) {
+        group->rightParen()->styleChanged();
     }
 }
 
-void Chord::addNoteToParenthesisInfo(Note* note, const Parenthesis* paren)
+void Chord::removeParenthesisGroup(const ParenthesisGroup* group)
 {
-    NoteParenthesisInfo* noteParenInfo = findNoteParenthesisInfo(paren);
-
-    if (!noteParenInfo) {
+    if (!group) {
         return;
     }
-
-    noteParenInfo->insertNote(note);
-}
-
-void Chord::removeNoteFromParenthesisInfo(Note* note, const Parenthesis* paren)
-{
-    NoteParenthesisInfo* noteParenInfo = findNoteParenthesisInfo(paren);
-
-    if (!noteParenInfo) {
-        return;
-    }
-
-    noteParenInfo->removeNote(note);
+    muse::remove(m_parenGroups, const_cast<ParenthesisGroup*>(group));
 }
 
 //---------------------------------------------------------
@@ -2008,6 +2018,10 @@ bool Chord::endsNoteAnchoredLine() const
 
 void Chord::removeMarkings(bool keepTremolo)
 {
+    ParenthesisGroupList parenGroups = std::move(m_parenGroups);
+    m_parenGroups.clear();
+    muse::DeleteAll(parenGroups);
+
     if (m_tremoloSingleChord && !keepTremolo) {
         remove(m_tremoloSingleChord);
     }

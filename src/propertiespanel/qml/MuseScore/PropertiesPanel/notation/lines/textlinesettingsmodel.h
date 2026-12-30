@@ -63,6 +63,8 @@ class TextLineSettingsModel : public ModelWithVoiceAndPositionOptions
     Q_PROPERTY(mu::propertiespanel::PropertyItem * position READ position CONSTANT)
     Q_PROPERTY(bool isCenterOnStaffAvailable READ isCenterOnStaffAvailable NOTIFY isCenterOnStaffAvailableChanged)
 
+    Q_PROPERTY(mu::propertiespanel::PropertyItem * parentheses READ parentheses CONSTANT)
+
     Q_PROPERTY(mu::propertiespanel::PropertyItem * beginningText READ beginningText CONSTANT)
     Q_PROPERTY(mu::propertiespanel::PropertyItem * beginningTextOffset READ beginningTextOffset CONSTANT)
 
@@ -116,6 +118,8 @@ public:
     // Combines placement and centring on the staff (a Position); only for lines that can be centred
     PropertyItem* position() const;
     bool isCenterOnStaffAvailable() const;
+
+    PropertyItem* parentheses() const;
 
     PropertyItem* beginningText() const;
     PropertyItem* beginningTextOffset() const;
@@ -196,6 +200,8 @@ private:
     PropertyItem* m_placement = nullptr;
     PropertyItem* m_position = nullptr;
     bool m_isCenterOnStaffAvailable = false;
+
+    PropertyItem* m_parentheses = nullptr;
 
     PropertyItem* m_thickness = nullptr;
     PropertyItem* m_dashLineLength = nullptr;

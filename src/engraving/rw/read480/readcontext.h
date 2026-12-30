@@ -35,10 +35,12 @@
 namespace mu::engraving {
 class Beam;
 class DummyParent;
+class EngravingItem;
 class EngravingObject;
 class LinkedObjects;
 class Measure;
 class MStyle;
+class Parenthesis;
 class Score;
 class Spanner;
 class Staff;
@@ -131,7 +133,19 @@ public:
     void addNoteAnchoredSpannerEndEl(Spanner* spanner, EID endElementEID);
     void connectNoteAnchoredSpanners();
 
+    void addPendingParenGroup(EngravingItem* owner, Parenthesis* leftParen, Parenthesis* rightParen, std::vector<EID> elementEIDs,
+                              std::vector<EngravingItem*> directElements = {});
+    void addPendingPartnerParen(EID parenEid);
+    void resolvePendingParenGroups();
+
 private:
+    struct PendingParenGroup {
+        EngravingItem* owner = nullptr;
+        Parenthesis* leftParen = nullptr;
+        Parenthesis* rightParen = nullptr;
+        std::vector<EID> elementEIDs;
+        std::vector<EngravingItem*> directElements;
+    };
     Score* m_score = nullptr;
 
     bool _pasteMode = false;  // modifies read behaviour on paste operation
@@ -164,5 +178,7 @@ private:
     std::unordered_map<EID, EID> m_pastedEIDs;
 
     std::map<Spanner*, std::pair<EID, EID> > m_incompleteNoteAnchoredSpanners;
+    std::vector<PendingParenGroup> m_pendingParenGroups;
+    std::vector<EID> m_pendingPartnerParenEids;
 };
 }

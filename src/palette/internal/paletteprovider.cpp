@@ -284,7 +284,10 @@ bool UserPaletteController::insert(const QModelIndex& parent, int row, const QVa
             }
         }
     } else if (mimeData.contains(mimeSymbolFormat) && (action == Qt::CopyAction)) {
-        cell = PaletteCell::fromElementMimeData(mimeData[mimeSymbolFormat].toByteArray(), iocContext());
+        const QVariant typeVar = parent.data(PaletteTreeModel::PaletteTypeRole);
+        const Palette::Type paletteType = typeVar.isValid() ? typeVar.value<Palette::Type>() : Palette::Type::Unknown;
+        cell = PaletteCell::fromElementMimeData(mimeData[mimeSymbolFormat].toByteArray(), iocContext(),
+                                                Palette::parenthesisTargetTypeForPaletteType(paletteType));
     }
 
     if (!cell) {

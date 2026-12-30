@@ -22,6 +22,7 @@
 
 #include "line.h"
 
+#include <set>
 #include <vector>
 
 #include "containers.h"
@@ -217,7 +218,20 @@ void LineSegment::startDragGrip(EditData& ed)
 
 bool LineSegment::isEditAllowed(EditData& ed) const
 {
-    return ed.modifiers & ShiftModifier;
+    if (!(ed.modifiers & ShiftModifier)) {
+        return false;
+    }
+
+    static const std::set<int> editKeys {
+        Key_Left,
+        Key_Right,
+        Key_Up,
+        Key_Down,
+        Key_Home,
+        Key_End
+    };
+
+    return muse::contains(editKeys, ed.key);
 }
 
 //---------------------------------------------------------

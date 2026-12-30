@@ -209,6 +209,7 @@ QString EngravingStyleModel::typeToString(P_TYPE pt) const
     case P_TYPE::LH_TAPPING_SYMBOL: return "Int";
     case P_TYPE::RH_TAPPING_SYMBOL: return "Int";
     case P_TYPE::PARENTHESES_MODE:   return "Int";
+    case P_TYPE::PARENTHESIS_STYLE:  return "Int";
     case P_TYPE::PLAY_COUNT_PRESET:   return "Int";
     case P_TYPE::MARKER_TYPE:         return "Int";
     case P_TYPE::FERMATA_TYPE:        return "Int";

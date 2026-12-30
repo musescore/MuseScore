@@ -72,6 +72,11 @@ PropertyItem* GlissandoSettingsModel::dashGapLength() const
     return m_dashGapLength;
 }
 
+PropertyItem* GlissandoSettingsModel::parentheses() const
+{
+    return m_parentheses;
+}
+
 QVariantList GlissandoSettingsModel::possibleLineTypes() const
 {
     QMap<mu::engraving::GlissandoType, QString> types {
@@ -109,6 +114,7 @@ void GlissandoSettingsModel::createProperties()
     m_lineStyle = buildPropertyItem(mu::engraving::Pid::LINE_STYLE, applyPropertyValueAndUpdateAvailability);
     m_dashLineLength = buildPropertyItem(mu::engraving::Pid::DASH_LINE_LEN);
     m_dashGapLength = buildPropertyItem(mu::engraving::Pid::DASH_GAP_LEN);
+    m_parentheses = buildParenthesesPropertyItem();
 }
 
 void GlissandoSettingsModel::loadProperties()
@@ -121,8 +127,17 @@ void GlissandoSettingsModel::loadProperties()
     loadPropertyItem(m_lineStyle);
     loadPropertyItem(m_dashLineLength);
     loadPropertyItem(m_dashGapLength);
+    loadParenthesesPropertyItem(m_parentheses);
 
     onUpdateGlissPropertiesAvailability();
+}
+
+void GlissandoSettingsModel::onNotationChanged(const mu::engraving::PropertyIdSet& changedPropertyIdSet,
+                                               const mu::engraving::StyleIdSet& changedStyleIdSet)
+{
+    if (hasParenthesesChange(changedPropertyIdSet, changedStyleIdSet)) {
+        loadParenthesesPropertyItem(m_parentheses);
+    }
 }
 
 void GlissandoSettingsModel::onUpdateGlissPropertiesAvailability()

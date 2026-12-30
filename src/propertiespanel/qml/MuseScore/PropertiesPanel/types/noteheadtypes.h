@@ -92,13 +92,5 @@ enum class SchemeType {
     SCHEME_SHAPE_NOTE_7_WALKER = int(engraving::NoteHeadScheme::HEAD_SHAPE_NOTE_7_WALKER)
 };
 Q_ENUM_NS(SchemeType)
-
-enum class ParenthesesType {
-    PAREN_NONE = int(engraving::ParenthesesMode::NONE),
-    PAREN_LEFT = int(engraving::ParenthesesMode::LEFT),
-    PAREN_RIGHT = int(engraving::ParenthesesMode::RIGHT),
-    PAREN_BOTH = int(engraving::ParenthesesMode::BOTH)
-};
-Q_ENUM_NS(ParenthesesType)
 }
 }

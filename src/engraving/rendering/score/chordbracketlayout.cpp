@@ -161,7 +161,17 @@ Shape ChordBracketLayout::bracketCollisionShape(const ChordBracket* bracket, con
         std::swap(top, bottom);
     }
 
-    return Shape(RectF(x, top, bracket->width(), bottom - top), bracket);
+    Shape result;
+    const Shape srcShape = bracket->shape();
+    if (srcShape.empty()) {
+        const RectF b = bracket->ldata()->bbox();
+        result.add(RectF(x + b.left(), top, b.width(), bottom - top), bracket);
+    } else {
+        for (const ShapeElement& el : srcShape.elements()) {
+            result.add(RectF(x + el.left(), top, el.width(), bottom - top), el.item() ? el.item() : bracket);
+        }
+    }
+    return result;
 }
 
 //---------------------------------------------------------
@@ -185,7 +195,20 @@ void ChordBracketLayout::layoutHorizontal(ChordBracket* bracket)
 
         Chord* chord = toChord(item);
         Shape chordShape = chord->shape();
-        chordShape.removeTypes({ ElementType::CHORD_BRACKET });
+        chordShape.remove_if([](const ShapeElement& el) {
+            const EngravingItem* elItem = el.item();
+            if (!elItem) {
+                return false;
+            }
+            if (elItem->isChordBracket()) {
+                return true;
+            }
+            if (elItem->isParenthesis()) {
+                const EngravingItem* parenOwner = elItem->ownershipParentItem();
+                return parenOwner && parenOwner->isChordBracket();
+            }
+            return false;
+        });
         chordShape.translate(chord->pos());
         if (chordShape.empty()) {
             continue;

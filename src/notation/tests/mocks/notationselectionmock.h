@@ -58,6 +58,11 @@ public:
 
     MOCK_METHOD(bool, elementsSelected, (const mu::engraving::ElementTypeSet&), (const, override));
     MOCK_METHOD(bool, isOnSharedStave, (), (const, override));
+
+    MOCK_METHOD(bool, hasIsolatedParentheses, (), (const, override));
+    MOCK_METHOD(bool, isParenthesisIsolated, (const mu::engraving::Parenthesis*), (const, override));
+    MOCK_METHOD(void, setParenthesisIsolated, (const mu::engraving::Parenthesis*, bool), (override));
+    MOCK_METHOD(void, clearParenthesisIsolation, (), (override));
 };
 }
 

@@ -70,6 +70,10 @@ void BSymbol::add(EngravingItem* e)
         m_leafs.push_back(e);
         toBSymbol(e)->setZ(z() - 1);        // draw on top of parent
         e->added();
+    } else if (e->isParenthesis()) {
+        e->setOwnershipParent(this);
+        EngravingItem::add(e);
+        e->added();
     } else {
         LOGD("BSymbol::add: unsupported type %s", e->typeName());
     }
@@ -81,7 +85,7 @@ void BSymbol::add(EngravingItem* e)
 
 void BSymbol::scanElements(std::function<void(EngravingItem*)> func)
 {
-    func(this);
+    EngravingItem::scanElements(func);
     for (EngravingItem* e : m_leafs) {
         e->scanElements(func);
     }
@@ -99,6 +103,9 @@ void BSymbol::remove(EngravingItem* e)
         } else {
             LOGD("BSymbol::remove: element <%s> not found", e->typeName());
         }
+    } else if (e->isParenthesis()) {
+        EngravingItem::remove(e);
+        e->removed();
     } else {
         LOGD("BSymbol::remove: unsupported type %s", e->typeName());
     }
@@ -110,6 +117,10 @@ void BSymbol::remove(EngravingItem* e)
 
 bool BSymbol::acceptDrop(EditData& data) const
 {
+    if (data.dropElement && data.dropElement->isParenthesis()) {
+        return EngravingItem::acceptDrop(data);
+    }
+
     return data.dropElement->isSymbol() || data.dropElement->isImage();
 }
 
@@ -117,9 +128,12 @@ bool BSymbol::acceptDrop(EditData& data) const
 //   drop
 //---------------------------------------------------------
 
-EngravingItem* BSymbol::drop(Transaction&, EditData& data)
+EngravingItem* BSymbol::drop(Transaction& tx, EditData& data)
 {
     EngravingItem* el = data.dropElement;
+    if (el && el->isParenthesis()) {
+        return EngravingItem::drop(tx, data);
+    }
     if (el->isSymbol() || el->isImage()) {
         el->setOwnershipParent(this);
         PointF p = data.pos - pageBoundingRect().topLeft() - data.dragOffset;

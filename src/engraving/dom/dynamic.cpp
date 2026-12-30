@@ -313,6 +313,10 @@ HairpinSegment* Dynamic::findSnapBeforeHairpinAcrossSystemBreak() const
 
 bool Dynamic::acceptDrop(EditData& ed) const
 {
+    if (ed.dropElement && ed.dropElement->isParenthesis()) {
+        return EngravingItem::acceptDrop(ed);
+    }
+
     ElementType droppedType = ed.dropElement->type();
     return droppedType == ElementType::DYNAMIC || droppedType == ElementType::EXPRESSION || droppedType == ElementType::HAIRPIN;
 }
@@ -320,6 +324,10 @@ bool Dynamic::acceptDrop(EditData& ed) const
 EngravingItem* Dynamic::drop(Transaction& tx, EditData& ed)
 {
     EngravingItem* item = ed.dropElement;
+
+    if (item && item->isParenthesis()) {
+        return EngravingItem::drop(tx, ed);
+    }
 
     if (item->isHairpin()) {
         EditHairpin::addHairpinToDynamic(tx, score(), toHairpin(item), this);

@@ -331,6 +331,7 @@ constexpr bool autoplaceAppliesToType(ElementType type)
     case ElementType::HARP_DIAGRAM:
     case ElementType::STICKING:
     case ElementType::STAVE_SHARING_CHANGE:
+    case ElementType::PARENTHESIS:
         return true;
     default:
         return false;
@@ -967,6 +968,11 @@ constexpr void operator&=(ParenthesesMode& t1, const ParenthesesMode& t2)
     t1i &= static_cast<int>(t2);
     t1 = ParenthesesMode(t1i);
 }
+
+enum class ParenthesisStyle : unsigned char {
+    PARENTHESIS = 0,
+    BRACKET = 1,
+};
 
 enum RepeatPlayCountPreset : unsigned char {
     X_N,

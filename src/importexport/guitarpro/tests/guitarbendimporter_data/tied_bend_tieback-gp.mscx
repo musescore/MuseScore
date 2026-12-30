@@ -100,7 +100,6 @@
             <durationType>quarter</durationType>
             <Note>
               <eid>O_O</eid>
-              <parentheses>both</parentheses>
               <Accidental>
                 <subtype>accidentalSharp</subtype>
                 <eid>P_P</eid>
@@ -119,25 +118,12 @@
                 <track>0</track>
                 </GuitarBend>
               </Note>
-            <NoteParenGroup>
-              <Parenthesis>
-                <eid>R_R</eid>
-                </Parenthesis>
-              <Parenthesis>
-                <horizontalDirection>right</horizontalDirection>
-                <eid>S_S</eid>
-                </Parenthesis>
-              <Notes>
-                <NoteEID>O_O</NoteEID>
-                </Notes>
-              </NoteParenGroup>
             </Chord>
           <Chord>
-            <eid>T_T</eid>
+            <eid>R_R</eid>
             <durationType>quarter</durationType>
             <Note>
-              <eid>U_U</eid>
-              <parentheses>both</parentheses>
+              <eid>S_S</eid>
               <pitch>64</pitch>
               <tpc>18</tpc>
               <fret>5</fret>
@@ -147,29 +133,41 @@
                 <bendStartTimeFactor>0</bendStartTimeFactor>
                 <bendEndTimeFactor>0.5</bendEndTimeFactor>
                 <startElement>O_O</startElement>
-                <endElement>U_U</endElement>
-                <eid>V_V</eid>
+                <endElement>S_S</endElement>
+                <eid>T_T</eid>
                 <track>0</track>
                 </GuitarBend>
               </Note>
-            <NoteParenGroup>
-              <Parenthesis>
-                <eid>W_W</eid>
-                </Parenthesis>
-              <Parenthesis>
-                <horizontalDirection>right</horizontalDirection>
-                <eid>X_X</eid>
-                </Parenthesis>
-              <Notes>
-                <NoteEID>U_U</NoteEID>
-                </Notes>
-              </NoteParenGroup>
             </Chord>
           <Rest>
-            <eid>Y_Y</eid>
+            <eid>U_U</eid>
             <durationType>quarter</durationType>
             </Rest>
           </voice>
+        <ParenGroup>
+          <Parenthesis>
+            <eid>V_V</eid>
+            </Parenthesis>
+          <Parenthesis>
+            <horizontalDirection>right</horizontalDirection>
+            <eid>W_W</eid>
+            </Parenthesis>
+          <Elements>
+            <ElementEID>O_O</ElementEID>
+            </Elements>
+          </ParenGroup>
+        <ParenGroup>
+          <Parenthesis>
+            <eid>X_X</eid>
+            </Parenthesis>
+          <Parenthesis>
+            <horizontalDirection>right</horizontalDirection>
+            <eid>Y_Y</eid>
+            </Parenthesis>
+          <Elements>
+            <ElementEID>S_S</ElementEID>
+            </Elements>
+          </ParenGroup>
         </Measure>
       </Staff>
     </Score>

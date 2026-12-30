@@ -22,6 +22,7 @@
 
 #pragma once
 
+#include <optional>
 #include <vector>
 
 #include "engravingitem.h"
@@ -254,9 +255,9 @@ public:
     void setRole(AccidentalRole r) { m_role = r; }
     AccidentalRole role() const { return m_role; }
 
-    AccidentalBracket bracket() const { return m_bracket; }
-    void setBracket(AccidentalBracket val) { m_bracket = val; }
-    bool parentNoteHasParentheses() const;
+    bool hasParentheses() const;
+    std::optional<ParenthesisStyle> parenthesisStyle() const;
+    void promoteDirectParenthesesToMeasure();
 
     bool isSmall() const { return m_isSmall; }
     void setSmall(bool val) { m_isSmall = val; }
@@ -322,7 +323,6 @@ private:
     Accidental(DummyParentOr<Note, Ambitus, Ornament, Trill, TrillSegment> parent);
 
     AccidentalType m_accidentalType = AccidentalType::NONE;
-    AccidentalBracket m_bracket = AccidentalBracket::NONE;
     AccidentalRole m_role = AccidentalRole::AUTO;
     bool m_isSmall = false;
     int m_stackingOrderOffset = 0;

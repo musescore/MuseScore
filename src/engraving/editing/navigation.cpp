@@ -22,6 +22,8 @@
 
 #include "navigation.h"
 
+#include <optional>
+
 #include "../dom/box.h"
 #include "../dom/chord.h"
 #include "../dom/engravingitem.h"
@@ -35,6 +37,7 @@
 #include "../dom/mscore.h"
 #include "../dom/note.h"
 #include "../dom/pagelockindicator.h"
+#include "../dom/parenthesis.h"
 #include "../dom/rest.h"
 #include "../dom/score.h"
 #include "../dom/segment.h"
@@ -142,6 +145,113 @@ static EngravingItem* prevElementForSpannerSegment(const SpannerSegment* spanner
 
     Note* note = toNote(elSt);
     return note->prevElement();
+}
+
+//---------------------------------------------------------
+//   Parenthesis navigation helpers
+//---------------------------------------------------------
+
+struct ScopedSelectionOverride {
+    Score* score = nullptr;
+    EngravingItem* tempEl = nullptr;
+    Selection savedSelection;
+    bool tempWasSelected = false;
+
+    ScopedSelectionOverride(Score* s, EngravingItem* el)
+        : score(s), tempEl(el), savedSelection(s->selection()), tempWasSelected(el->selected())
+    {
+        Selection tmp(s);
+        tmp.add(el);
+        tmp.setState(SelState::LIST);
+        score->selection() = tmp;
+    }
+
+    ~ScopedSelectionOverride()
+    {
+        tempEl->setSelected(tempWasSelected);
+        score->selection() = savedSelection;
+    }
+};
+
+static EngravingItem* groupNavigationAnchor(const ParenthesisGroup* group)
+{
+    if (!group) {
+        return nullptr;
+    }
+
+    const std::vector<EngravingItem*>& elements = group->elements();
+    for (auto it = elements.rbegin(); it != elements.rend(); ++it) {
+        EngravingItem* el = *it;
+        if (el && !el->ldata()->isSkipDraw() && el->isInteractionAvailable()) {
+            return el;
+        }
+    }
+    for (auto it = elements.rbegin(); it != elements.rend(); ++it) {
+        if (*it) {
+            return *it;
+        }
+    }
+    return nullptr;
+}
+
+static std::vector<Parenthesis*> trailingParentheses(const EngravingItem* host)
+{
+    std::vector<Parenthesis*> result;
+    if (!host || host->isParenthesis()) {
+        return result;
+    }
+
+    auto appendIfNavigable = [&result](Parenthesis* paren) {
+        if (paren && paren->selectable() && !paren->ldata()->isSkipDraw() && paren->isInteractionAvailable()) {
+            result.push_back(paren);
+        }
+    };
+
+    if (host->isSpannerSegment()) {
+        if (const Spanner* sp = toSpannerSegment(host)->spanner()) {
+            if (Parenthesis* lp = sp->leftParen(); lp && lp->spannerSegment() == host) {
+                appendIfNavigable(lp);
+            }
+            if (Parenthesis* rp = sp->rightParen(); rp && rp->spannerSegment() == host) {
+                appendIfNavigable(rp);
+            }
+        }
+        return result;
+    }
+
+    appendIfNavigable(host->leftParen());
+    appendIfNavigable(host->rightParen());
+
+    if (const ParenthesisGroup* group = host->elementParenthesisGroup()) {
+        if (groupNavigationAnchor(group) == host) {
+            appendIfNavigable(group->leftParen());
+            appendIfNavigable(group->rightParen());
+        }
+    }
+
+    return result;
+}
+
+static EngravingItem* parenthesisNavigationHost(const Parenthesis* paren)
+{
+    EngravingItem* owner = paren ? paren->ownershipParentItem() : nullptr;
+    if (!owner) {
+        return nullptr;
+    }
+
+    if (owner->isSpanner()) {
+        return paren->spannerSegment();
+    }
+
+    if (const ParenthesisGroup* group = owner->findParenthesisGroup(paren)) {
+        return groupNavigationAnchor(group);
+    }
+
+    if (owner->leftParen() == paren || owner->rightParen() == paren) {
+        return owner;
+    }
+
+    return nullptr;
 }
 
 //---------------------------------------------------------
@@ -441,9 +551,10 @@ EngravingItem* Navigation::lastElement(Score* score, bool frame)
         }
         if (re) {
             if (re->isChord()) {
-                return toChord(re)->notes().front();
+                re = toChord(re)->notes().front();
             }
-            return re;
+            const std::vector<Parenthesis*> parens = trailingParentheses(re);
+            return !parens.empty() ? parens.back() : re;
         }
         seg = seg->prev1MM(SegmentType::All);
     }
@@ -725,6 +836,26 @@ EngravingItem* Score::nextElement()
     if (!e) {
         return nullptr;
     }
+
+    std::optional<ScopedSelectionOverride> selectionOverride;
+    if (e->isParenthesis()) {
+        Parenthesis* paren = toParenthesis(e);
+        if (EngravingItem* host = parenthesisNavigationHost(paren)) {
+            const std::vector<Parenthesis*> parens = trailingParentheses(host);
+            auto it = std::find(parens.begin(), parens.end(), paren);
+            if (it != parens.end() && std::next(it) != parens.end()) {
+                return *std::next(it);
+            }
+            selectionOverride.emplace(this, host);
+            e = host;
+        }
+    } else {
+        const std::vector<Parenthesis*> parens = trailingParentheses(e);
+        if (!parens.empty()) {
+            return parens.front();
+        }
+    }
+
     staff_idx_t staffId = e->staffIdx();
     while (e) {
         switch (e->type()) {
@@ -980,12 +1111,8 @@ EngravingItem* Score::nextElement()
 //   prevElement
 //---------------------------------------------------------
 
-EngravingItem* Score::prevElement()
+static EngravingItem* findRawPrevElement(Score* score, EngravingItem* e)
 {
-    EngravingItem* e = getSelectedElement();
-    if (!e) {
-        return nullptr;
-    }
     staff_idx_t staffId = e->staffIdx();
     while (e) {
         switch (e->type()) {
@@ -1163,7 +1290,7 @@ EngravingItem* Score::prevElement()
         case ElementType::FBOX: {
             auto boxChildren = toChildPairsSet(e);
 
-            EngravingItem* selectedElement = getSelectedElement();
+            EngravingItem* selectedElement = score->getSelectedElement();
 
             for (auto child = boxChildren.rbegin(); child != boxChildren.rend(); child++) {
                 if (selectedElement != child->first) {
@@ -1181,7 +1308,7 @@ EngravingItem* Score::prevElement()
             if (!mb) {
                 break;
             } else if (mb->isMeasure()) {
-                ChordRest* cr = selection().currentCR();
+                ChordRest* cr = score->selection().currentCR();
                 staff_idx_t si = cr ? cr->staffIdx() : 0;
                 Segment* s = toMeasure(mb)->last();
                 if (s) {
@@ -1254,7 +1381,37 @@ EngravingItem* Score::prevElement()
         }
         e = e->layoutParent();
     }
-    return Navigation::firstElement(score());
+    return Navigation::firstElement(score);
+}
+
+EngravingItem* Score::prevElement()
+{
+    EngravingItem* e = getSelectedElement();
+    if (!e) {
+        return nullptr;
+    }
+
+    if (e->isParenthesis()) {
+        Parenthesis* paren = toParenthesis(e);
+        if (EngravingItem* host = parenthesisNavigationHost(paren)) {
+            const std::vector<Parenthesis*> parens = trailingParentheses(host);
+            auto it = std::find(parens.begin(), parens.end(), paren);
+            if (it != parens.end() && it != parens.begin()) {
+                return *std::prev(it);
+            }
+            return host;
+        }
+    }
+
+    EngravingItem* prev = findRawPrevElement(this, e);
+    if (prev && prev != e) {
+        const std::vector<Parenthesis*> parens = trailingParentheses(prev);
+        if (!parens.empty()) {
+            return parens.back();
+        }
+    }
+
+    return prev;
 }
 
 //---------------------------------------------------------

@@ -29,8 +29,6 @@ class AccidentalsPageModel : public AbstractStyleDialogModel
 {
     Q_OBJECT
 
-    Q_PROPERTY(mu::notation::StyleItem * bracketedAccidentalPadding READ bracketedAccidentalPadding CONSTANT)
-
     Q_PROPERTY(mu::notation::StyleItem * accidFollowNoteOffset READ accidFollowNoteOffset CONSTANT)
     Q_PROPERTY(mu::notation::StyleItem * alignAccidentalOctavesAcrossSubChords READ alignAccidentalOctavesAcrossSubChords CONSTANT)
     Q_PROPERTY(mu::notation::StyleItem * keepAccidentalSecondsTogether READ keepAccidentalSecondsTogether CONSTANT)
@@ -41,7 +39,6 @@ class AccidentalsPageModel : public AbstractStyleDialogModel
 public:
     explicit AccidentalsPageModel(QObject* parent = nullptr);
 
-    StyleItem* bracketedAccidentalPadding() const;
     StyleItem* accidFollowNoteOffset() const;
     StyleItem* alignAccidentalOctavesAcrossSubChords() const;
     StyleItem* keepAccidentalSecondsTogether() const;

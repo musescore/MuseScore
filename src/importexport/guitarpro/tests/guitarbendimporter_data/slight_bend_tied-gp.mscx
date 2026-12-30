@@ -138,7 +138,6 @@
             <durationType>eighth</durationType>
             <Note>
               <eid>P_P</eid>
-              <parentheses>both</parentheses>
               <Accidental>
                 <role>1</role>
                 <subtype>accidentalQuarterToneFlatArrowUp</subtype>
@@ -159,24 +158,12 @@
                 <track>0</track>
                 </GuitarBend>
               </Note>
-            <NoteParenGroup>
-              <Parenthesis>
-                <eid>V_V</eid>
-                </Parenthesis>
-              <Parenthesis>
-                <horizontalDirection>right</horizontalDirection>
-                <eid>W_W</eid>
-                </Parenthesis>
-              <Notes>
-                <NoteEID>P_P</NoteEID>
-                </Notes>
-              </NoteParenGroup>
             </Chord>
           <Chord>
-            <eid>X_X</eid>
+            <eid>V_V</eid>
             <durationType>eighth</durationType>
             <Note>
-              <eid>Y_Y</eid>
+              <eid>W_W</eid>
               <pitch>68</pitch>
               <tpc>10</tpc>
               <fret>14</fret>
@@ -185,18 +172,18 @@
                 <guitarBendType>slight-bend</guitarBendType>
                 <bendStartTimeFactor>0</bendStartTimeFactor>
                 <bendEndTimeFactor>1</bendEndTimeFactor>
-                <startElement>Y_Y</startElement>
-                <endElement>Y_Y</endElement>
-                <eid>Z_Z</eid>
+                <startElement>W_W</startElement>
+                <endElement>W_W</endElement>
+                <eid>X_X</eid>
                 <track>0</track>
                 </GuitarBend>
               </Note>
             </Chord>
           <Chord>
-            <eid>a_a</eid>
+            <eid>Y_Y</eid>
             <durationType>half</durationType>
             <Note>
-              <eid>b_b</eid>
+              <eid>Z_Z</eid>
               <pitch>68</pitch>
               <tpc>10</tpc>
               <fret>14</fret>
@@ -204,9 +191,21 @@
               </Note>
             </Chord>
           <BarLine>
-            <eid>c_c</eid>
+            <eid>a_a</eid>
             </BarLine>
           </voice>
+        <ParenGroup>
+          <Parenthesis>
+            <eid>b_b</eid>
+            </Parenthesis>
+          <Parenthesis>
+            <horizontalDirection>right</horizontalDirection>
+            <eid>c_c</eid>
+            </Parenthesis>
+          <Elements>
+            <ElementEID>P_P</ElementEID>
+            </Elements>
+          </ParenGroup>
         </Measure>
       <Measure>
         <eid>d_d</eid>
@@ -216,7 +215,6 @@
             <durationType>half</durationType>
             <Note>
               <eid>f_f</eid>
-              <parentheses>both</parentheses>
               <Accidental>
                 <role>1</role>
                 <subtype>accidentalQuarterToneFlatArrowUp</subtype>
@@ -231,30 +229,30 @@
                 <guitarBendType>bend</guitarBendType>
                 <bendStartTimeFactor>0</bendStartTimeFactor>
                 <bendEndTimeFactor>1</bendEndTimeFactor>
-                <startElement>b_b</startElement>
+                <startElement>Z_Z</startElement>
                 <endElement>f_f</endElement>
                 <eid>h_h</eid>
                 <track>0</track>
                 </GuitarBend>
               </Note>
-            <NoteParenGroup>
-              <Parenthesis>
-                <eid>i_i</eid>
-                </Parenthesis>
-              <Parenthesis>
-                <horizontalDirection>right</horizontalDirection>
-                <eid>j_j</eid>
-                </Parenthesis>
-              <Notes>
-                <NoteEID>f_f</NoteEID>
-                </Notes>
-              </NoteParenGroup>
             </Chord>
           <Rest>
-            <eid>k_k</eid>
+            <eid>i_i</eid>
             <durationType>half</durationType>
             </Rest>
           </voice>
+        <ParenGroup>
+          <Parenthesis>
+            <eid>j_j</eid>
+            </Parenthesis>
+          <Parenthesis>
+            <horizontalDirection>right</horizontalDirection>
+            <eid>k_k</eid>
+            </Parenthesis>
+          <Elements>
+            <ElementEID>f_f</ElementEID>
+            </Elements>
+          </ParenGroup>
         </Measure>
       </Staff>
     </Score>

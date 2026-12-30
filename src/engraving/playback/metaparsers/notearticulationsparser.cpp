@@ -24,6 +24,7 @@
 
 #include "dom/measure.h"
 #include "dom/note.h"
+#include "dom/parenthesis.h"
 #include "dom/spanner.h"
 #include "dom/laissezvib.h"
 
@@ -171,7 +172,7 @@ void NoteArticulationsParser::parsePlayingTechnique(const RenderingContext& ctx,
 
 void NoteArticulationsParser::parseGhostNote(const Note* note, const RenderingContext& ctx, mpe::ArticulationMap& result)
 {
-    if (!note->ghost() && !note->parenthesisInfo()) {
+    if (!note->ghost() && !note->elementParenthesisGroup()) {
         return;
     }
 

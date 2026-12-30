@@ -32,6 +32,7 @@ class ClefSettingsModel : public PropertiesPanelAbstractModel
     QML_ELEMENT;
     QML_UNCREATABLE("Not creatable from QML")
 
+    Q_PROPERTY(mu::propertiespanel::PropertyItem * parentheses READ parentheses CONSTANT)
     Q_PROPERTY(mu::propertiespanel::PropertyItem * shouldShowCourtesy READ shouldShowCourtesy CONSTANT)
     Q_PROPERTY(mu::propertiespanel::PropertyItem * clefToBarlinePosition READ clefToBarlinePosition CONSTANT)
     Q_PROPERTY(bool isClefToBarPosAvailable READ isClefToBarPosAvailable NOTIFY isClefToBarPosAvailableChanged)
@@ -43,7 +44,10 @@ public:
     void createProperties() override;
     void requestElements() override;
     void loadProperties() override;
+    void onNotationChanged(const mu::engraving::PropertyIdSet& changedPropertyIdSet,
+                           const mu::engraving::StyleIdSet& changedStyleIdSet) override;
 
+    PropertyItem* parentheses() const;
     PropertyItem* shouldShowCourtesy() const;
     PropertyItem* clefToBarlinePosition() const;
 
@@ -59,6 +63,7 @@ signals:
     void isCourtesyClefAvailableChanged(bool newValue);
 
 private:
+    PropertyItem* m_parentheses = nullptr;
     PropertyItem* m_shouldShowCourtesy = nullptr;
     PropertyItem* m_clefToBarlinePosition = nullptr;
 

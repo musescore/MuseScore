@@ -46,6 +46,7 @@
 #include "measurerepeat.h"
 #include "note.h"
 #include "page.h"
+#include "parenthesis.h"
 #include "part.h"
 #include "playcounttext.h"
 #include "partialtie.h"
@@ -1273,9 +1274,27 @@ std::vector<EngravingItem*> collectSystemObjects(const Score* score, const std::
 std::unordered_set<EngravingItem*> collectElementsAnchoredToChordRest(const ChordRest* cr)
 {
     std::unordered_set<EngravingItem*> elems;
+    auto addGroupParens = [&elems](const ParenthesisGroup* group) {
+        if (!group) {
+            return;
+        }
+        if (group->leftParen()) {
+            elems.emplace(group->leftParen());
+        }
+        if (group->rightParen()) {
+            elems.emplace(group->rightParen());
+        }
+    };
+
     for (EngravingItem* lyric : cr->lyrics()) {
         elems.emplace(lyric);
     }
+    if (const ParenthesisGroupList* groups = cr->parenthesisGroups()) {
+        for (const ParenthesisGroup* group : *groups) {
+            addGroupParens(group);
+        }
+    }
+    addGroupParens(cr->elementParenthesisGroup());
     if (!cr->isChord()) {
         return elems;
     }
@@ -1300,6 +1319,11 @@ std::unordered_set<EngravingItem*> collectElementsAnchoredToChordRest(const Chor
         elems.emplace(grace);
         for (Articulation* gArt : grace->articulations()) {
             elems.emplace(gArt);
+        }
+        if (const ParenthesisGroupList* gGroups = grace->parenthesisGroups()) {
+            for (const ParenthesisGroup* gGroup : *gGroups) {
+                addGroupParens(gGroup);
+            }
         }
         if (TremoloSingleChord* gTremSing = grace->tremoloSingleChord()) {
             elems.emplace(gTremSing);
@@ -1354,11 +1378,19 @@ std::unordered_set<EngravingItem*> collectElementsAnchoredToNote(const Note* not
             elems.emplace(sp);
         }
     }
-    const NoteParenthesisInfo* noteParenInfo = note->parenthesisInfo();
-    if (noteParenInfo && noteParenInfo->notes().size()) {
-        elems.emplace(noteParenInfo->leftParen());
-        elems.emplace(noteParenInfo->rightParen());
-    }
+    auto addItemGroupParens = [&elems](const EngravingItem* item) {
+        if (const ParenthesisGroup* parenGroup = item ? item->elementParenthesisGroup() : nullptr;
+            parenGroup&& !parenGroup->empty()) {
+            if (parenGroup->leftParen()) {
+                elems.emplace(parenGroup->leftParen());
+            }
+            if (parenGroup->rightParen()) {
+                elems.emplace(parenGroup->rightParen());
+            }
+        }
+    };
+    addItemGroupParens(note);
+    addItemGroupParens(note->accidental());
     return elems;
 }
 

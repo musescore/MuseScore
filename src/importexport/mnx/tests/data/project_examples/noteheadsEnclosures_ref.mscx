@@ -181,17 +181,21 @@
             </Chord>
           <Rest>
             <eid>X_X</eid>
-            <parentheses>both</parentheses>
-            <Parenthesis>
-              <eid>Y_Y</eid>
-              </Parenthesis>
-            <Parenthesis>
-              <horizontalDirection>right</horizontalDirection>
-              <eid>Z_Z</eid>
-              </Parenthesis>
             <durationType>quarter</durationType>
             </Rest>
           </voice>
+        <ParenGroup>
+          <Parenthesis>
+            <eid>Y_Y</eid>
+            </Parenthesis>
+          <Parenthesis>
+            <horizontalDirection>right</horizontalDirection>
+            <eid>Z_Z</eid>
+            </Parenthesis>
+          <Elements>
+            <ElementEID>X_X</ElementEID>
+            </Elements>
+          </ParenGroup>
         </Measure>
       <Measure>
         <eid>a_a</eid>
@@ -201,7 +205,6 @@
             <durationType>half</durationType>
             <Note>
               <eid>c_c</eid>
-              <parentheses>both</parentheses>
               <Accidental>
                 <subtype>accidentalSharp</subtype>
                 <eid>d_d</eid>
@@ -209,84 +212,95 @@
               <pitch>73</pitch>
               <tpc>21</tpc>
               </Note>
-            <NoteParenGroup>
-              <Parenthesis>
-                <eid>e_e</eid>
-                </Parenthesis>
-              <Parenthesis>
-                <horizontalDirection>right</horizontalDirection>
-                <eid>f_f</eid>
-                </Parenthesis>
-              <Notes>
-                <NoteEID>c_c</NoteEID>
-                </Notes>
-              </NoteParenGroup>
             </Chord>
           <Chord>
-            <eid>g_g</eid>
+            <eid>e_e</eid>
             <durationType>half</durationType>
             <Note>
-              <eid>h_h</eid>
+              <eid>f_f</eid>
               <pitch>76</pitch>
               <tpc>18</tpc>
               </Note>
             <Note>
-              <eid>i_i</eid>
-              <parentheses>both</parentheses>
+              <eid>g_g</eid>
               <pitch>79</pitch>
               <tpc>15</tpc>
               <head>cross</head>
               </Note>
-            <NoteParenGroup>
-              <Parenthesis>
-                <eid>j_j</eid>
-                </Parenthesis>
-              <Parenthesis>
-                <horizontalDirection>right</horizontalDirection>
-                <eid>k_k</eid>
-                </Parenthesis>
-              <Notes>
-                <NoteEID>i_i</NoteEID>
-                </Notes>
-              </NoteParenGroup>
             </Chord>
           </voice>
+        <ParenGroup>
+          <Parenthesis>
+            <eid>h_h</eid>
+            </Parenthesis>
+          <Parenthesis>
+            <horizontalDirection>right</horizontalDirection>
+            <eid>i_i</eid>
+            </Parenthesis>
+          <Elements>
+            <ElementEID>c_c</ElementEID>
+            </Elements>
+          </ParenGroup>
+        <ParenGroup>
+          <Parenthesis>
+            <parenthesisStyle>bracket</parenthesisStyle>
+            <eid>j_j</eid>
+            </Parenthesis>
+          <Parenthesis>
+            <horizontalDirection>right</horizontalDirection>
+            <parenthesisStyle>bracket</parenthesisStyle>
+            <eid>k_k</eid>
+            </Parenthesis>
+          <Elements>
+            <ElementEID>g_g</ElementEID>
+            </Elements>
+          </ParenGroup>
         </Measure>
       <Measure>
         <eid>l_l</eid>
         <voice>
           <Rest>
             <eid>m_m</eid>
-            <parentheses>both</parentheses>
-            <Parenthesis>
-              <eid>n_n</eid>
-              </Parenthesis>
-            <Parenthesis>
-              <horizontalDirection>right</horizontalDirection>
-              <eid>o_o</eid>
-              </Parenthesis>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           </voice>
+        <ParenGroup>
+          <Parenthesis>
+            <eid>n_n</eid>
+            </Parenthesis>
+          <Parenthesis>
+            <horizontalDirection>right</horizontalDirection>
+            <eid>o_o</eid>
+            </Parenthesis>
+          <Elements>
+            <ElementEID>m_m</ElementEID>
+            </Elements>
+          </ParenGroup>
         </Measure>
       <Measure>
         <eid>p_p</eid>
         <voice>
           <Rest>
             <eid>q_q</eid>
-            <parentheses>both</parentheses>
-            <Parenthesis>
-              <eid>r_r</eid>
-              </Parenthesis>
-            <Parenthesis>
-              <horizontalDirection>right</horizontalDirection>
-              <eid>s_s</eid>
-              </Parenthesis>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           </voice>
+        <ParenGroup>
+          <Parenthesis>
+            <parenthesisStyle>bracket</parenthesisStyle>
+            <eid>r_r</eid>
+            </Parenthesis>
+          <Parenthesis>
+            <horizontalDirection>right</horizontalDirection>
+            <parenthesisStyle>bracket</parenthesisStyle>
+            <eid>s_s</eid>
+            </Parenthesis>
+          <Elements>
+            <ElementEID>q_q</ElementEID>
+            </Elements>
+          </ParenGroup>
         </Measure>
       </Staff>
     </Score>

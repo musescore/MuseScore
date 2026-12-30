@@ -32,6 +32,7 @@ class StemSettingsModel : public PropertiesPanelAbstractModel
     QML_ELEMENT;
     QML_UNCREATABLE("Not creatable from QML")
 
+    Q_PROPERTY(mu::propertiespanel::PropertyItem * parentheses READ parentheses CONSTANT)
     Q_PROPERTY(mu::propertiespanel::PropertyItem * thickness READ thickness CONSTANT)
     Q_PROPERTY(mu::propertiespanel::PropertyItem * length READ length CONSTANT)
     Q_PROPERTY(mu::propertiespanel::PropertyItem * offset READ offset CONSTANT)
@@ -42,6 +43,7 @@ class StemSettingsModel : public PropertiesPanelAbstractModel
 public:
     explicit StemSettingsModel(QObject* parent, const muse::modularity::ContextPtr& iocCtx, IElementRepositoryService* repository);
 
+    PropertyItem* parentheses() const;
     PropertyItem* thickness() const;
     PropertyItem* length() const;
 
@@ -67,6 +69,7 @@ private:
 
     bool shouldUpdateWhenEmpty() const override;
 
+    PropertyItem* m_parentheses = nullptr;
     PropertyItem* m_thickness = nullptr;
     PropertyItem* m_length = nullptr;
     PointFPropertyItem* m_offset = nullptr;

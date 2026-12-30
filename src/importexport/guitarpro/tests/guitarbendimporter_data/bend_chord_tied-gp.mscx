@@ -202,7 +202,6 @@
             <durationType>quarter</durationType>
             <Note>
               <eid>f_f</eid>
-              <parentheses>both</parentheses>
               <Accidental>
                 <subtype>accidentalFlat</subtype>
                 <eid>g_g</eid>
@@ -223,7 +222,6 @@
               </Note>
             <Note>
               <eid>c_c</eid>
-              <parentheses>both</parentheses>
               <pitch>67</pitch>
               <tpc>15</tpc>
               <fret>7</fret>
@@ -238,35 +236,35 @@
                 <track>0</track>
                 </GuitarBend>
               </Note>
-            <NoteParenGroup>
-              <Parenthesis>
-                <eid>j_j</eid>
-                </Parenthesis>
-              <Parenthesis>
-                <horizontalDirection>right</horizontalDirection>
-                <eid>k_k</eid>
-                </Parenthesis>
-              <Notes>
-                <NoteEID>f_f</NoteEID>
-                </Notes>
-              </NoteParenGroup>
-            <NoteParenGroup>
-              <Parenthesis>
-                <eid>l_l</eid>
-                </Parenthesis>
-              <Parenthesis>
-                <horizontalDirection>right</horizontalDirection>
-                <eid>m_m</eid>
-                </Parenthesis>
-              <Notes>
-                <NoteEID>c_c</NoteEID>
-                </Notes>
-              </NoteParenGroup>
             </Chord>
           <BarLine>
-            <eid>n_n</eid>
+            <eid>j_j</eid>
             </BarLine>
           </voice>
+        <ParenGroup>
+          <Parenthesis>
+            <eid>k_k</eid>
+            </Parenthesis>
+          <Parenthesis>
+            <horizontalDirection>right</horizontalDirection>
+            <eid>l_l</eid>
+            </Parenthesis>
+          <Elements>
+            <ElementEID>f_f</ElementEID>
+            </Elements>
+          </ParenGroup>
+        <ParenGroup>
+          <Parenthesis>
+            <eid>m_m</eid>
+            </Parenthesis>
+          <Parenthesis>
+            <horizontalDirection>right</horizontalDirection>
+            <eid>n_n</eid>
+            </Parenthesis>
+          <Elements>
+            <ElementEID>c_c</ElementEID>
+            </Elements>
+          </ParenGroup>
         </Measure>
       <Measure>
         <eid>o_o</eid>

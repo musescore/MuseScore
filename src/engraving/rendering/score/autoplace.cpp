@@ -26,6 +26,7 @@
 
 #include "dom/chordrest.h"
 #include "dom/lyrics.h"
+#include "dom/parenthesis.h"
 #include "dom/score.h"
 #include "dom/segment.h"
 #include "dom/slurtie.h"
@@ -235,6 +236,23 @@ bool Autoplace::itemsShouldIgnoreEachOther(const EngravingItem* itemToAutoplace,
     const EngravingItem* skylineItemOwner = itemInSkyline->ownershipParentItem();
     if (itemInSkyline->isText() && skylineItemOwner && skylineItemOwner->isSLineSegment()) {
         return itemsShouldIgnoreEachOther(itemToAutoplace, skylineItemOwner);
+    }
+
+    if (itemInSkyline->isParenthesis() && skylineItemOwner) {
+        const Parenthesis* paren = toParenthesis(itemInSkyline);
+        if (const ParenthesisGroup* group = paren->enclosingGroup(); group && !group->empty()) {
+            if (group->contains(itemToAutoplace)) {
+                return true;
+            }
+            return itemsShouldIgnoreEachOther(itemToAutoplace, group->elements().front());
+        }
+        if (const SpannerSegment* spSeg = paren->spannerSegment()) {
+            return itemsShouldIgnoreEachOther(itemToAutoplace, spSeg);
+        }
+        if (!skylineItemOwner->isChord() && !skylineItemOwner->isClef()
+            && !skylineItemOwner->isKeySig() && !skylineItemOwner->isTimeSig()) {
+            return itemsShouldIgnoreEachOther(itemToAutoplace, skylineItemOwner);
+        }
     }
 
     ElementType type1 = itemToAutoplace->type();

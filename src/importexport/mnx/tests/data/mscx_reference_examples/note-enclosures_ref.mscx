@@ -113,24 +113,23 @@
             <durationType>whole</durationType>
             <Note>
               <eid>J_J</eid>
-              <parentheses>both</parentheses>
               <pitch>72</pitch>
               <tpc>14</tpc>
               </Note>
-            <NoteParenGroup>
-              <Parenthesis>
-                <eid>K_K</eid>
-                </Parenthesis>
-              <Parenthesis>
-                <horizontalDirection>right</horizontalDirection>
-                <eid>L_L</eid>
-                </Parenthesis>
-              <Notes>
-                <NoteEID>J_J</NoteEID>
-                </Notes>
-              </NoteParenGroup>
             </Chord>
           </voice>
+        <ParenGroup>
+          <Parenthesis>
+            <eid>K_K</eid>
+            </Parenthesis>
+          <Parenthesis>
+            <horizontalDirection>right</horizontalDirection>
+            <eid>L_L</eid>
+            </Parenthesis>
+          <Elements>
+            <ElementEID>J_J</ElementEID>
+            </Elements>
+          </ParenGroup>
         </Measure>
       <Measure>
         <eid>M_M</eid>
@@ -140,24 +139,25 @@
             <durationType>whole</durationType>
             <Note>
               <eid>O_O</eid>
-              <parentheses>both</parentheses>
               <pitch>72</pitch>
               <tpc>14</tpc>
               </Note>
-            <NoteParenGroup>
-              <Parenthesis>
-                <eid>P_P</eid>
-                </Parenthesis>
-              <Parenthesis>
-                <horizontalDirection>right</horizontalDirection>
-                <eid>Q_Q</eid>
-                </Parenthesis>
-              <Notes>
-                <NoteEID>O_O</NoteEID>
-                </Notes>
-              </NoteParenGroup>
             </Chord>
           </voice>
+        <ParenGroup>
+          <Parenthesis>
+            <parenthesisStyle>bracket</parenthesisStyle>
+            <eid>P_P</eid>
+            </Parenthesis>
+          <Parenthesis>
+            <horizontalDirection>right</horizontalDirection>
+            <parenthesisStyle>bracket</parenthesisStyle>
+            <eid>Q_Q</eid>
+            </Parenthesis>
+          <Elements>
+            <ElementEID>O_O</ElementEID>
+            </Elements>
+          </ParenGroup>
         </Measure>
       <Measure>
         <eid>R_R</eid>
@@ -167,24 +167,23 @@
             <durationType>whole</durationType>
             <Note>
               <eid>T_T</eid>
-              <parentheses>both</parentheses>
               <pitch>66</pitch>
               <tpc>20</tpc>
               </Note>
-            <NoteParenGroup>
-              <Parenthesis>
-                <eid>U_U</eid>
-                </Parenthesis>
-              <Parenthesis>
-                <horizontalDirection>right</horizontalDirection>
-                <eid>V_V</eid>
-                </Parenthesis>
-              <Notes>
-                <NoteEID>T_T</NoteEID>
-                </Notes>
-              </NoteParenGroup>
             </Chord>
           </voice>
+        <ParenGroup>
+          <Parenthesis>
+            <eid>U_U</eid>
+            </Parenthesis>
+          <Parenthesis>
+            <horizontalDirection>right</horizontalDirection>
+            <eid>V_V</eid>
+            </Parenthesis>
+          <Elements>
+            <ElementEID>T_T</ElementEID>
+            </Elements>
+          </ParenGroup>
         </Measure>
       <Measure>
         <eid>W_W</eid>
@@ -194,24 +193,25 @@
             <durationType>whole</durationType>
             <Note>
               <eid>Y_Y</eid>
-              <parentheses>both</parentheses>
               <pitch>66</pitch>
               <tpc>20</tpc>
               </Note>
-            <NoteParenGroup>
-              <Parenthesis>
-                <eid>Z_Z</eid>
-                </Parenthesis>
-              <Parenthesis>
-                <horizontalDirection>right</horizontalDirection>
-                <eid>a_a</eid>
-                </Parenthesis>
-              <Notes>
-                <NoteEID>Y_Y</NoteEID>
-                </Notes>
-              </NoteParenGroup>
             </Chord>
           </voice>
+        <ParenGroup>
+          <Parenthesis>
+            <parenthesisStyle>bracket</parenthesisStyle>
+            <eid>Z_Z</eid>
+            </Parenthesis>
+          <Parenthesis>
+            <horizontalDirection>right</horizontalDirection>
+            <parenthesisStyle>bracket</parenthesisStyle>
+            <eid>a_a</eid>
+            </Parenthesis>
+          <Elements>
+            <ElementEID>Y_Y</ElementEID>
+            </Elements>
+          </ParenGroup>
         </Measure>
       <Measure>
         <eid>b_b</eid>
@@ -222,28 +222,27 @@
             <durationType>half</durationType>
             <Note>
               <eid>d_d</eid>
-              <parentheses>both</parentheses>
               <pitch>66</pitch>
               <tpc>20</tpc>
               </Note>
-            <NoteParenGroup>
-              <Parenthesis>
-                <eid>e_e</eid>
-                </Parenthesis>
-              <Parenthesis>
-                <horizontalDirection>right</horizontalDirection>
-                <eid>f_f</eid>
-                </Parenthesis>
-              <Notes>
-                <NoteEID>d_d</NoteEID>
-                </Notes>
-              </NoteParenGroup>
             </Chord>
           <Rest>
-            <eid>g_g</eid>
+            <eid>e_e</eid>
             <durationType>quarter</durationType>
             </Rest>
           </voice>
+        <ParenGroup>
+          <Parenthesis>
+            <eid>f_f</eid>
+            </Parenthesis>
+          <Parenthesis>
+            <horizontalDirection>right</horizontalDirection>
+            <eid>g_g</eid>
+            </Parenthesis>
+          <Elements>
+            <ElementEID>d_d</ElementEID>
+            </Elements>
+          </ParenGroup>
         </Measure>
       <Measure>
         <eid>h_h</eid>
@@ -258,24 +257,25 @@
               </Note>
             <Note>
               <eid>k_k</eid>
-              <parentheses>both</parentheses>
               <pitch>67</pitch>
               <tpc>15</tpc>
               </Note>
-            <NoteParenGroup>
-              <Parenthesis>
-                <eid>l_l</eid>
-                </Parenthesis>
-              <Parenthesis>
-                <horizontalDirection>right</horizontalDirection>
-                <eid>m_m</eid>
-                </Parenthesis>
-              <Notes>
-                <NoteEID>k_k</NoteEID>
-                </Notes>
-              </NoteParenGroup>
             </Chord>
           </voice>
+        <ParenGroup>
+          <Parenthesis>
+            <parenthesisStyle>bracket</parenthesisStyle>
+            <eid>l_l</eid>
+            </Parenthesis>
+          <Parenthesis>
+            <horizontalDirection>right</horizontalDirection>
+            <parenthesisStyle>bracket</parenthesisStyle>
+            <eid>m_m</eid>
+            </Parenthesis>
+          <Elements>
+            <ElementEID>k_k</ElementEID>
+            </Elements>
+          </ParenGroup>
         </Measure>
       <Measure>
         <eid>n_n</eid>
@@ -285,25 +285,24 @@
             <durationType>whole</durationType>
             <Note>
               <eid>p_p</eid>
-              <parentheses>both</parentheses>
               <pitch>50</pitch>
               <tpc>16</tpc>
               <head>cross</head>
               </Note>
-            <NoteParenGroup>
-              <Parenthesis>
-                <eid>q_q</eid>
-                </Parenthesis>
-              <Parenthesis>
-                <horizontalDirection>right</horizontalDirection>
-                <eid>r_r</eid>
-                </Parenthesis>
-              <Notes>
-                <NoteEID>p_p</NoteEID>
-                </Notes>
-              </NoteParenGroup>
             </Chord>
           </voice>
+        <ParenGroup>
+          <Parenthesis>
+            <eid>q_q</eid>
+            </Parenthesis>
+          <Parenthesis>
+            <horizontalDirection>right</horizontalDirection>
+            <eid>r_r</eid>
+            </Parenthesis>
+          <Elements>
+            <ElementEID>p_p</ElementEID>
+            </Elements>
+          </ParenGroup>
         </Measure>
       </Staff>
     </Score>

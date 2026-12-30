@@ -187,7 +187,7 @@ void NotationCommandController::init()
     registerCommand<AddFiguredBassCommand>(&Controller::addFiguredBass);
 
     // add brackets commands
-    registerCommand<AddAccidentalBracketsCommand>(&Controller::addAccidentalBrackets);
+    registerCommand<AddBracketsCommand>(&Controller::addBrackets);
     registerCommand<ToggleParenthesesCommand>(&Controller::toggleParentheses);
 
     // clef commands
@@ -505,6 +505,7 @@ muse::Ret NotationCommandController::resetState()
 
     if (interaction->isGripEditStarted()) {
         // Exit grip edit but leave element selected
+        interaction->selection()->clearParenthesisIsolation();
         interaction->endEditElement();
         return muse::make_ok();
     }
@@ -2259,17 +2260,14 @@ muse::Ret NotationCommandController::addFiguredBass()
     return muse::make_ok();
 }
 
-muse::Ret NotationCommandController::addAccidentalBrackets(const AddAccidentalBracketsCommand& command)
+muse::Ret NotationCommandController::addBrackets()
 {
     auto interaction = currentNotationInteraction();
     if (!interaction) {
         return muse::make_ret(Ret::Code::InternalError);
     }
 
-    const BracketsType type = command.mode == AccidentalBracketsMode::Brackets
-                              ? BracketsType::Brackets
-                              : BracketsType::Braces;
-    interaction->addBracketsToSelection(type);
+    interaction->addBracketsToSelection(BracketsType::Brackets);
     return muse::make_ok();
 }
 

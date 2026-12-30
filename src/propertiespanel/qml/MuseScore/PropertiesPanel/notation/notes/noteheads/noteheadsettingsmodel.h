@@ -34,12 +34,11 @@ class NoteheadSettingsModel : public PropertiesPanelAbstractModel
 
     Q_PROPERTY(mu::propertiespanel::PropertyItem * isHeadHidden READ isHeadHidden CONSTANT)
     Q_PROPERTY(mu::propertiespanel::PropertyItem * isHeadSmall READ isHeadSmall CONSTANT)
-    Q_PROPERTY(mu::propertiespanel::PropertyItem * hasHeadParentheses READ hasHeadParentheses CONSTANT)
+    Q_PROPERTY(mu::propertiespanel::PropertyItem * parentheses READ parentheses CONSTANT)
     Q_PROPERTY(mu::propertiespanel::PropertyItem * headDirection READ headDirection CONSTANT)
     Q_PROPERTY(mu::propertiespanel::PropertyItem * headGroup READ headGroup CONSTANT)
     Q_PROPERTY(mu::propertiespanel::PropertyItem * headType READ headType CONSTANT)
     Q_PROPERTY(mu::propertiespanel::PropertyItem * headSystem READ headSystem CONSTANT)
-    Q_PROPERTY(mu::propertiespanel::PropertyItem * dotPosition READ dotPosition CONSTANT)
     Q_PROPERTY(mu::propertiespanel::PropertyItem * offset READ offset CONSTANT)
     Q_PROPERTY(bool isTrillCueNote READ isTrillCueNote NOTIFY isTrillCueNoteChanged)
 
@@ -48,12 +47,11 @@ public:
 
     PropertyItem* isHeadHidden() const;
     PropertyItem* isHeadSmall() const;
-    PropertyItem* hasHeadParentheses() const;
+    PropertyItem* parentheses() const;
     PropertyItem* headDirection() const;
     PropertyItem* headGroup() const;
     PropertyItem* headType() const;
     PropertyItem* headSystem() const;
-    PropertyItem* dotPosition() const;
     PropertyItem* offset() const;
     bool isTrillCueNote() const;
 
@@ -77,12 +75,11 @@ private:
 
     PropertyItem* m_isHeadHidden = nullptr;
     PropertyItem* m_isHeadSmall = nullptr;
-    PropertyItem* m_hasHeadParentheses = nullptr;
+    PropertyItem* m_parentheses = nullptr;
     PropertyItem* m_headDirection = nullptr;
     PropertyItem* m_headGroup = nullptr;
     PropertyItem* m_headType = nullptr;
     PropertyItem* m_headSystem = nullptr;
-    PropertyItem* m_dotPosition = nullptr;
     PointFPropertyItem* m_offset = nullptr;
     bool m_isTrillCueNote = false;
 };

@@ -83,6 +83,7 @@ static const QStringList ALL_PAGE_CODES {
     "tuplets",
     "arpeggios",
     "chord-brackets",
+    "parentheses",
     "slurs-and-ties",
     "dynamics-hairpins",
     "volta",
@@ -895,6 +896,15 @@ void EditStyle::classBegin()
     bendsPage.widget->setMinimumSize(224, 60);
     connect(bendsPage.view->rootObject(), SIGNAL(goToTextStylePage(QString)), this, SLOT(goToTextStylePage(QString)));
     PageBend->layout()->addWidget(bendsPage.widget);
+
+    // ====================================================
+    //  PARENTHESES AND BRACKETS (QML)
+    // ====================================================
+
+    auto parenthesesPage = createQmlWidget(
+        PageParentheses,
+        QUrl(QString::fromUtf8("qrc:/qt/qml/MuseScore/NotationScene/styledialog/ParenthesesPage.qml")));
+    PageParentheses->layout()->addWidget(parenthesesPage.widget);
 
     // ====================================================
     //  SLURS AND TIES (QML)

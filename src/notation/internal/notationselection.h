@@ -92,6 +92,11 @@ public:
     bool elementsSelected(const mu::engraving::ElementTypeSet& types) const override;
     bool isOnSharedStave() const override;
 
+    bool hasIsolatedParentheses() const override;
+    bool isParenthesisIsolated(const mu::engraving::Parenthesis* paren) const override;
+    void setParenthesisIsolated(const mu::engraving::Parenthesis* paren, bool isolated = true) override;
+    void clearParenthesisIsolation() override;
+
     muse::Ret select(SelectionTarget target);
     muse::Ret addToSelection(SelectionTarget target);
     muse::Ret select(const std::vector<EngravingItem*>& items, SelectType type = SelectType::REPLACE, staff_idx_t staffIdx = 0,

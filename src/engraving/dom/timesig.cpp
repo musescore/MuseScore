@@ -22,6 +22,7 @@
 
 #include "timesig.h"
 
+#include <algorithm>
 #include <functional>
 
 #include "style/style.h"
@@ -60,8 +61,22 @@ TimeSig::TimeSig(DummyParentOr<Segment> parent)
     m_stretch.set(1, 1);
     m_sig.set(0, 1);                 // initialize to invalid
     m_timeSigType      = TimeSigType::NORMAL;
-    m_largeParentheses = false;
     setMinDistance(0.5_sp); // TODO: style
+}
+
+TimeSig::TimeSig(const TimeSig& ts)
+    : EngravingItem(ts)
+{
+    m_numeratorString = ts.m_numeratorString;
+    m_denominatorString = ts.m_denominatorString;
+    m_sig = ts.m_sig;
+    m_stretch = ts.m_stretch;
+    m_groups = ts.m_groups;
+    m_scale = ts.m_scale;
+    m_timeSigType = ts.m_timeSigType;
+    m_showCourtesySig = ts.m_showCourtesySig;
+    _isCourtesy = ts._isCourtesy;
+    m_internalParens.cloneFrom(ts.m_internalParens, this);
 }
 
 void TimeSig::setOwnershipParent(DummyParentOr<Segment> parent)
@@ -87,9 +102,9 @@ void TimeSig::setSig(const Fraction& f, TimeSigType st)
 {
     m_sig              = f;
     m_timeSigType      = st;
-    m_largeParentheses = false;
     m_numeratorString.clear();
     m_denominatorString.clear();
+    syncInternalParentheses();
 }
 
 //---------------------------------------------------------
@@ -98,7 +113,7 @@ void TimeSig::setSig(const Fraction& f, TimeSigType st)
 
 bool TimeSig::acceptDrop(EditData& data) const
 {
-    return data.dropElement->isTimeSig();
+    return data.dropElement->isTimeSig() || EngravingItem::acceptDrop(data);
 }
 
 //---------------------------------------------------------
@@ -132,6 +147,9 @@ EngravingItem* TimeSig::drop(Transaction& tx, EditData& data)
         EditTimeSig::addTimeSig(tx, score(), measure()->nextMeasure(), staffIdx(), toTimeSig(e), false);
         return nullptr;
     }
+    if (e->isParenthesis()) {
+        return EngravingItem::drop(tx, data);
+    }
     delete e;
     return nullptr;
 }
@@ -145,6 +163,7 @@ void TimeSig::setNumeratorString(const String& a)
 {
     if (m_timeSigType == TimeSigType::NORMAL) {
         m_numeratorString = a;
+        syncInternalParentheses();
     }
 }
 
@@ -157,6 +176,7 @@ void TimeSig::setDenominatorString(const String& a)
 {
     if (m_timeSigType == TimeSigType::NORMAL) {
         m_denominatorString = a;
+        syncInternalParentheses();
     }
 }
 
@@ -171,6 +191,7 @@ void TimeSig::setFrom(const TimeSig* ts)
     m_denominatorString = ts->m_denominatorString;
     m_sig               = ts->m_sig;
     m_stretch           = ts->m_stretch;
+    syncInternalParentheses();
 }
 
 //---------------------------------------------------------
@@ -256,6 +277,7 @@ bool TimeSig::setProperty(Pid propertyId, const PropertyValue& v)
         break;
     case Pid::TIMESIG_TYPE:
         m_timeSigType = (TimeSigType)(v.toInt());
+        syncInternalParentheses();
         break;
     case Pid::SCALE:
         m_scale = v.value<ScaleF>();
@@ -485,5 +507,32 @@ void TimeSig::removed()
     }
 
     score()->updateTicksAndTimeSigMapLater();
+}
+
+void TimeSig::syncInternalParentheses()
+{
+    std::vector<InternalParenthesisSpec> specs;
+    if (m_timeSigType == TimeSigType::NORMAL) {
+        InternalParenthesisList::collectSpecsFromString(m_numeratorString, /*section*/ 0, specs, /*includeSquareBrackets*/ true);
+        InternalParenthesisList::collectSpecsFromString(m_denominatorString, /*section*/ 1, specs, /*includeSquareBrackets*/ true);
+    }
+    m_internalParens.sync(this, specs);
+}
+
+bool TimeSig::removeInternalParenthesis(Parenthesis* paren, bool removePair, bool /*removeLinked*/)
+{
+    const InternalParenthesisSlot* slot = m_internalParens.findSlot(paren);
+    if (!slot) {
+        return false;
+    }
+
+    const Pid targetPid = (slot->section == 0) ? Pid::NUMERATOR_STRING : Pid::DENOMINATOR_STRING;
+    String updated = (slot->section == 0) ? m_numeratorString : m_denominatorString;
+    if (!m_internalParens.eraseCharsForParenthesis(score(), paren, removePair, updated)) {
+        return false;
+    }
+
+    undoChangeProperty(targetPid, updated);
+    return true;
 }
 }

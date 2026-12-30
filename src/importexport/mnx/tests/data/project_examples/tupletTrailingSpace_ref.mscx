@@ -141,7 +141,6 @@
             <Note>
               <eid>O_O</eid>
               <Accidental>
-                <bracket>1</bracket>
                 <role>1</role>
                 <subtype>accidentalNatural</subtype>
                 <eid>P_P</eid>
@@ -182,12 +181,26 @@
               </Note>
             </Chord>
           </voice>
+        <ParenGroup>
+          <Parenthesis>
+            <eid>V_V</eid>
+            <track>0</track>
+            </Parenthesis>
+          <Parenthesis>
+            <horizontalDirection>right</horizontalDirection>
+            <eid>W_W</eid>
+            <track>0</track>
+            </Parenthesis>
+          <Elements>
+            <ElementEID>P_P</ElementEID>
+            </Elements>
+          </ParenGroup>
         </Measure>
       <Measure>
-        <eid>V_V</eid>
+        <eid>X_X</eid>
         <voice>
           <Tuplet>
-            <eid>W_W</eid>
+            <eid>Y_Y</eid>
             <normalNotes>2</normalNotes>
             <actualNotes>3</actualNotes>
             <baseNote>quarter</baseNote>
@@ -197,15 +210,15 @@
               </Number>
             </Tuplet>
           <Chord>
-            <eid>X_X</eid>
+            <eid>Z_Z</eid>
             <durationType>quarter</durationType>
             <StemDirection>down</StemDirection>
             <Note>
-              <eid>Y_Y</eid>
+              <eid>a_a</eid>
               <Tie>
                 <startElement>U_U</startElement>
-                <endElement>Y_Y</endElement>
-                <eid>Z_Z</eid>
+                <endElement>a_a</endElement>
+                <eid>b_b</eid>
                 <track>1</track>
                 <up>down</up>
                 </Tie>
@@ -214,12 +227,12 @@
               </Note>
             </Chord>
           <Rest>
-            <eid>a_a</eid>
+            <eid>c_c</eid>
             <visible>0</visible>
             <durationType>quarter</durationType>
             </Rest>
           <Rest>
-            <eid>b_b</eid>
+            <eid>d_d</eid>
             <visible>0</visible>
             <durationType>quarter</durationType>
             </Rest>
@@ -237,39 +250,39 @@
             <concertClefType>F</concertClefType>
             <transposingClefType>F</transposingClefType>
             <isHeader>1</isHeader>
-            <eid>c_c</eid>
+            <eid>e_e</eid>
             </Clef>
           <KeySig>
-            <eid>d_d</eid>
+            <eid>f_f</eid>
             <concertKey>0</concertKey>
             </KeySig>
           <TimeSig>
-            <eid>e_e</eid>
+            <eid>g_g</eid>
             <sigN>3</sigN>
             <sigD>2</sigD>
             </TimeSig>
           <StaffText>
-            <eid>f_f</eid>
+            <eid>h_h</eid>
             <placement>below</placement>
             <text><sym>keyboardPedalPed</sym> sempre</text>
             </StaffText>
           <Chord>
-            <eid>g_g</eid>
+            <eid>i_i</eid>
             <dots>1</dots>
             <durationType>whole</durationType>
             <Articulation>
               <subtype>articAccentAbove</subtype>
-              <eid>h_h</eid>
+              <eid>j_j</eid>
               </Articulation>
             <Note>
-              <eid>i_i</eid>
+              <eid>k_k</eid>
               <Accidental>
                 <subtype>accidentalFlat</subtype>
-                <eid>j_j</eid>
+                <eid>l_l</eid>
                 </Accidental>
               <LaissezVib>
-                <startElement>i_i</startElement>
-                <eid>k_k</eid>
+                <startElement>k_k</startElement>
+                <eid>m_m</eid>
                 <track>4</track>
                 <up>up</up>
                 </LaissezVib>
@@ -277,14 +290,14 @@
               <tpc>9</tpc>
               </Note>
             <Note>
-              <eid>l_l</eid>
+              <eid>n_n</eid>
               <Accidental>
                 <subtype>accidentalFlat</subtype>
-                <eid>m_m</eid>
+                <eid>o_o</eid>
                 </Accidental>
               <LaissezVib>
-                <startElement>l_l</startElement>
-                <eid>n_n</eid>
+                <startElement>n_n</startElement>
+                <eid>p_p</eid>
                 <track>4</track>
                 <up>up</up>
                 </LaissezVib>
@@ -295,59 +308,59 @@
           </voice>
         <voice>
           <Rest>
-            <eid>o_o</eid>
+            <eid>q_q</eid>
             <durationType>quarter</durationType>
             </Rest>
           <Chord>
-            <eid>p_p</eid>
+            <eid>r_r</eid>
             <durationType>quarter</durationType>
             <Articulation>
               <subtype>articAccentBelow</subtype>
-              <eid>q_q</eid>
+              <eid>s_s</eid>
               </Articulation>
             <Note>
-              <eid>r_r</eid>
+              <eid>t_t</eid>
               <pitch>40</pitch>
               <tpc>18</tpc>
               </Note>
             <Note>
-              <eid>s_s</eid>
+              <eid>u_u</eid>
               <pitch>47</pitch>
               <tpc>19</tpc>
               </Note>
             </Chord>
           <Chord>
-            <eid>t_t</eid>
+            <eid>v_v</eid>
             <durationType>whole</durationType>
             <Note>
-              <eid>u_u</eid>
+              <eid>w_w</eid>
               <LaissezVib>
-                <startElement>u_u</startElement>
-                <eid>v_v</eid>
+                <startElement>w_w</startElement>
+                <eid>x_x</eid>
                 <track>5</track>
                 <up>down</up>
                 </LaissezVib>
               <Tie>
-                <startElement>r_r</startElement>
-                <endElement>u_u</endElement>
-                <eid>w_w</eid>
+                <startElement>t_t</startElement>
+                <endElement>w_w</endElement>
+                <eid>y_y</eid>
                 <track>5</track>
                 </Tie>
               <pitch>40</pitch>
               <tpc>18</tpc>
               </Note>
             <Note>
-              <eid>x_x</eid>
+              <eid>z_z</eid>
               <LaissezVib>
-                <startElement>x_x</startElement>
-                <eid>y_y</eid>
+                <startElement>z_z</startElement>
+                <eid>0_0</eid>
                 <track>5</track>
                 <up>down</up>
                 </LaissezVib>
               <Tie>
-                <startElement>s_s</startElement>
-                <endElement>x_x</endElement>
-                <eid>z_z</eid>
+                <startElement>u_u</startElement>
+                <endElement>z_z</endElement>
+                <eid>1_1</eid>
                 <track>5</track>
                 </Tie>
               <pitch>47</pitch>
@@ -359,7 +372,7 @@
       <Measure>
         <voice>
           <Tuplet>
-            <eid>0_0</eid>
+            <eid>2_2</eid>
             <normalNotes>2</normalNotes>
             <actualNotes>3</actualNotes>
             <baseNote>quarter</baseNote>
@@ -372,35 +385,35 @@
             <fractions>1/6</fractions>
             </location>
           <Chord>
-            <eid>1_1</eid>
-            <durationType>quarter</durationType>
-            <StemDirection>up</StemDirection>
-            <Note>
-              <eid>2_2</eid>
-              <pitch>60</pitch>
-              <tpc>14</tpc>
-              </Note>
-            </Chord>
-          <Chord>
             <eid>3_3</eid>
             <durationType>quarter</durationType>
             <StemDirection>up</StemDirection>
             <Note>
               <eid>4_4</eid>
+              <pitch>60</pitch>
+              <tpc>14</tpc>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>5_5</eid>
+            <durationType>quarter</durationType>
+            <StemDirection>up</StemDirection>
+            <Note>
+              <eid>6_6</eid>
               <pitch>57</pitch>
               <tpc>17</tpc>
               </Note>
             </Chord>
           <endTuplet/>
           <Chord>
-            <eid>5_5</eid>
+            <eid>7_7</eid>
             <durationType>half</durationType>
             <Note>
-              <eid>6_6</eid>
+              <eid>8_8</eid>
               <Tie>
-                <startElement>4_4</startElement>
-                <endElement>6_6</endElement>
-                <eid>7_7</eid>
+                <startElement>6_6</startElement>
+                <endElement>8_8</endElement>
+                <eid>9_9</eid>
                 <track>4</track>
                 </Tie>
               <pitch>57</pitch>
@@ -408,7 +421,7 @@
               </Note>
             </Chord>
           <Tuplet>
-            <eid>8_8</eid>
+            <eid>+_+</eid>
             <normalNotes>2</normalNotes>
             <actualNotes>3</actualNotes>
             <baseNote>quarter</baseNote>
@@ -418,23 +431,23 @@
               </Number>
             </Tuplet>
           <Chord>
-            <eid>9_9</eid>
+            <eid>/_/</eid>
             <durationType>half</durationType>
             <StemDirection>up</StemDirection>
             <Note>
-              <eid>+_+</eid>
+              <eid>AB_AB</eid>
               <pitch>50</pitch>
               <tpc>16</tpc>
               </Note>
             </Chord>
           <Chord>
-            <eid>/_/</eid>
+            <eid>BB_BB</eid>
             <durationType>quarter</durationType>
             <Note>
-              <eid>AB_AB</eid>
+              <eid>CB_CB</eid>
               <LaissezVib>
-                <startElement>AB_AB</startElement>
-                <eid>BB_BB</eid>
+                <startElement>CB_CB</startElement>
+                <eid>DB_DB</eid>
                 <track>4</track>
                 <up>up</up>
                 </LaissezVib>
@@ -452,13 +465,13 @@
         <track2>0</track2>
         <startTick>0/1</startTick>
         <ticks>1/2</ticks>
-        <eid>CB_CB</eid>
+        <eid>EB_EB</eid>
         <track>0</track>
         </Ottava>
       <Slur>
         <startElement>T_T</startElement>
-        <endElement>5_5</endElement>
-        <eid>DB_DB</eid>
+        <endElement>7_7</endElement>
+        <eid>FB_FB</eid>
         <track>1</track>
         <up>down</up>
         </Slur>

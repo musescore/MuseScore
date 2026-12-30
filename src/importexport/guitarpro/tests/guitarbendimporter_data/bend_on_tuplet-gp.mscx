@@ -134,7 +134,6 @@
             <durationType>eighth</durationType>
             <Note>
               <eid>R_R</eid>
-              <parentheses>both</parentheses>
               <pitch>62</pitch>
               <tpc>16</tpc>
               <fret>7</fret>
@@ -149,28 +148,28 @@
                 <track>0</track>
                 </GuitarBend>
               </Note>
-            <NoteParenGroup>
-              <Parenthesis>
-                <eid>T_T</eid>
-                </Parenthesis>
-              <Parenthesis>
-                <horizontalDirection>right</horizontalDirection>
-                <eid>U_U</eid>
-                </Parenthesis>
-              <Notes>
-                <NoteEID>R_R</NoteEID>
-                </Notes>
-              </NoteParenGroup>
             </Chord>
           <Rest>
-            <eid>V_V</eid>
+            <eid>T_T</eid>
             <durationType>quarter</durationType>
             </Rest>
           <Rest>
-            <eid>W_W</eid>
+            <eid>U_U</eid>
             <durationType>half</durationType>
             </Rest>
           </voice>
+        <ParenGroup>
+          <Parenthesis>
+            <eid>V_V</eid>
+            </Parenthesis>
+          <Parenthesis>
+            <horizontalDirection>right</horizontalDirection>
+            <eid>W_W</eid>
+            </Parenthesis>
+          <Elements>
+            <ElementEID>R_R</ElementEID>
+            </Elements>
+          </ParenGroup>
         </Measure>
       </Staff>
     </Score>

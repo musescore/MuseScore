@@ -43,7 +43,7 @@ AccidentalSettingsModel::AccidentalSettingsModel(QObject* parent, const muse::mo
 
 void AccidentalSettingsModel::createProperties()
 {
-    m_bracketType = buildPropertyItem(mu::engraving::Pid::ACCIDENTAL_BRACKET);
+    m_parentheses = buildParenthesesPropertyItem();
     m_isSmall = buildPropertyItem(mu::engraving::Pid::SMALL);
     m_stackingOrderOffset = buildPropertyItem(mu::engraving::Pid::ACCIDENTAL_STACKING_ORDER_OFFSET,
                                               [this](const mu::engraving::Pid pid, const QVariant& newValue) {
@@ -59,16 +59,32 @@ void AccidentalSettingsModel::requestElements()
 
 void AccidentalSettingsModel::loadProperties()
 {
-    loadPropertyItem(m_bracketType);
+    loadParenthesesPropertyItem(m_parentheses);
     loadPropertyItem(m_isSmall);
     updateIsSmallAvailable();
     loadPropertyItem(m_stackingOrderOffset);
     updateIsStackingOrderAvailableAndEnabled();
 }
 
-PropertyItem* AccidentalSettingsModel::bracketType() const
+void AccidentalSettingsModel::onNotationChanged(const PropertyIdSet& changedPropertyIdSet, const StyleIdSet& changedStyleIdSet)
 {
-    return m_bracketType;
+    if (muse::contains(changedPropertyIdSet, Pid::SMALL)) {
+        loadPropertyItem(m_isSmall);
+    }
+
+    if (muse::contains(changedPropertyIdSet, Pid::ACCIDENTAL_STACKING_ORDER_OFFSET)) {
+        loadPropertyItem(m_stackingOrderOffset);
+        updateIsStackingOrderAvailableAndEnabled();
+    }
+
+    if (hasParenthesesChange(changedPropertyIdSet, changedStyleIdSet)) {
+        loadParenthesesPropertyItem(m_parentheses);
+    }
+}
+
+PropertyItem* AccidentalSettingsModel::parentheses() const
+{
+    return m_parentheses;
 }
 
 PropertyItem* AccidentalSettingsModel::isSmall() const

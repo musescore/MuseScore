@@ -42,6 +42,7 @@ KeySignatureSettingsModel::KeySignatureSettingsModel(QObject* parent, const muse
 
 void KeySignatureSettingsModel::createProperties()
 {
+    m_parentheses = buildParenthesesPropertyItem();
     m_hasToShowCourtesy = buildPropertyItem(mu::engraving::Pid::SHOW_COURTESY);
     m_mode = buildPropertyItem(mu::engraving::Pid::KEYSIG_MODE);
     m_jianpuNumbering = buildPropertyItem(mu::engraving::Pid::JIANPU_NUMBERING);
@@ -56,6 +57,7 @@ void KeySignatureSettingsModel::requestElements()
 
 void KeySignatureSettingsModel::loadProperties()
 {
+    loadParenthesesPropertyItem(m_parentheses);
     loadPropertyItem(m_hasToShowCourtesy);
     loadPropertyItem(m_mode);
     loadPropertyItem(m_jianpuNumbering);
@@ -87,6 +89,28 @@ void KeySignatureSettingsModel::loadProperties()
     m_jianpuTonicMode->setIsEnabled(enableMode && customJianpuMapping);
 
     updateIsJianpuStaff();
+}
+
+void KeySignatureSettingsModel::onNotationChanged(const mu::engraving::PropertyIdSet& changedPropertyIdSet,
+                                                  const mu::engraving::StyleIdSet& changedStyleIdSet)
+{
+    if (muse::contains(changedPropertyIdSet, mu::engraving::Pid::SHOW_COURTESY)
+        || muse::contains(changedPropertyIdSet, mu::engraving::Pid::KEYSIG_MODE)
+        || muse::contains(changedPropertyIdSet, mu::engraving::Pid::JIANPU_NUMBERING)
+        || muse::contains(changedPropertyIdSet, mu::engraving::Pid::JIANPU_TONIC_KEY)
+        || muse::contains(changedPropertyIdSet, mu::engraving::Pid::JIANPU_TONIC_MODE)) {
+        loadProperties();
+        return;
+    }
+
+    if (hasParenthesesChange(changedPropertyIdSet, changedStyleIdSet)) {
+        loadParenthesesPropertyItem(m_parentheses);
+    }
+}
+
+PropertyItem* KeySignatureSettingsModel::parentheses() const
+{
+    return m_parentheses;
 }
 
 PropertyItem* KeySignatureSettingsModel::hasToShowCourtesy() const

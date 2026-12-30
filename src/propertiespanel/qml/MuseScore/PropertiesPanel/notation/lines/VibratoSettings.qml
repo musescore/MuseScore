@@ -57,9 +57,20 @@ Column {
     SeparatorLine { anchors.margins: -12 }
 
     PlacementSection {
+        id: placementSection
+
         propertyItem: root.model ? root.model.placement : null
 
         navigationPanel: root.navigationPanel
         navigationRowStart: typeSection.navigationRowEnd + 1
+    }
+
+    ParenthesesSection {
+        id: parenthesesSection
+
+        propertyItem: root.model ? root.model.parentheses : null
+
+        navigationPanel: root.navigationPanel
+        navigationRowStart: placementSection.navigationRowEnd + 1
     }
 }

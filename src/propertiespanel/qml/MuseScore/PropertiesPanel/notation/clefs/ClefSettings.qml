@@ -40,7 +40,16 @@ Column {
     spacing: 12
 
     function focusOnFirst() {
-        showCourtesyClef.navigation.requestActive()
+        parenthesesSection.focusOnFirst()
+    }
+
+    ParenthesesSection {
+        id: parenthesesSection
+
+        propertyItem: root.model ? root.model.parentheses : null
+
+        navigationPanel: root.navigationPanel
+        navigationRowStart: root.navigationRowStart
     }
 
     PropertyCheckBox {
@@ -48,7 +57,7 @@ Column {
 
         navigation.name: "ShowCourtesyClefCheckBox"
         navigation.panel: root.navigationPanel
-        navigation.row: root.navigationRowStart
+        navigation.row: parenthesesSection.navigationRowEnd + 1
 
         enabled: root.model ? root.model.isCourtesyClefAvailable : false
 
