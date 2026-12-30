@@ -31,6 +31,8 @@ import "internal/Export"
 StyledDialogView {
     id: root
 
+    objectName: "ExportDialog"
+
     title: qsTrc("project/export", "Export")
 
     contentWidth: 756
