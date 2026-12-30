@@ -30,9 +30,11 @@ namespace mu::engraving {
 //---------------------------------------------------------
 
 struct MidiPatch {
-    bool drum;
+    bool drum = false;
     muse::String synti;
-    int bank, prog, sfid;
+    int bank = 0;
+    int prog = 0;
+    int sfid = 0;
     muse::String name;
 };
 }
