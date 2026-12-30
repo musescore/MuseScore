@@ -1,0 +1,1565 @@
+<!doctype html>
+<!--
+  mscore-web-engine viewer (Android shell)
+
+  Loads the MuseScore 4.x WASM engine. The score editor, its menu bar (File /
+  Edit / View / Add / Format / Tools), the playback toolbar, the New Score
+  wizard and the Export dialog are all the original engine UI; this page only
+  provides the glue between the engine and the Android shell:
+
+    * POST /api/export-file   write a saved score / exported file to
+                              Download/MuseScore (or app storage fallback)
+    * GET  /api/pick          ask the shell to open the system file picker
+    * GET  /api/picked        fetch the picked file bytes
+    * GET  /api/state         report boot state to the shell
+
+  Engine entry points (see webapi.cpp / webapi_export.cpp):
+    loadNamed / load, saveScore, exportScore, projectName, dispatchAction ...
+-->
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, height=device-height, user-scalable=0"/>
+    <title>MuseScore 4</title>
+    <style>
+      html, body { padding: 0; margin: 0; overflow: hidden; height: 100% }
+      #spinner { display: flex; justify-content: center; align-items: center; height: 100vh; }
+      #screen { width: 100%; height: 100%; }
+      #toast {
+        position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%);
+        max-width: 78vw; padding: 8px 18px; border-radius: 18px;
+        background: rgba(30, 30, 34, .94); color: #f4f4f6;
+        font: 13px system-ui; box-shadow: 0 4px 18px rgba(0, 0, 0, .45);
+        z-index: 3000; pointer-events: none;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        opacity: 0; transition: opacity .18s ease;
+      }
+      #toast.show { opacity: 1; }
+      #toast[hidden] { display: none; }
+      /* Language switch: sits in the empty right end of the engine's own
+         menu bar (top row), so it does not cover score content. */
+      #langToggle {
+        position: fixed; top: 4px; right: 10px; z-index: 2600;
+        display: flex; align-items: center; padding: 2px;
+        border: 1px solid #c2c2c2; border-radius: 6px; background: #fff;
+        font: 15px/21px "Noto Sans CJK SC", "Noto Sans SC", system-ui, sans-serif;
+        color: #333; user-select: none; -webkit-user-select: none;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, .10);
+      }
+      #langToggle span { padding: 1px 10px; border-radius: 4px; cursor: pointer; }
+      #langToggle span.active { background: #3b73c9; color: #fff; cursor: default; }
+      #langToggle span:not(.active):hover { background: #e8eef8; }
+      /* Autosave recovery dialog shown before the first score loads. */
+      #recoveryOverlay, #saveAsOverlay {
+        position: fixed; inset: 0; z-index: 4000; display: flex;
+        align-items: center; justify-content: center;
+        background: rgba(20, 22, 28, .30);
+      }
+      .recovery-dialog {
+        width: 480px; max-width: 88vw; padding: 16px 20px 14px;
+        background: #f7f7f8; border: 1px solid #b9b9bd; border-radius: 6px;
+        box-shadow: 0 12px 36px rgba(0, 0, 0, .30); color: #1f1f22;
+        font: 13px/1.55 "Noto Sans CJK SC", "Noto Sans SC", system-ui, sans-serif;
+      }
+      .recovery-title { font-size: 15px; font-weight: 600; margin-bottom: 8px; }
+      .recovery-body { margin-bottom: 16px; word-break: break-word; white-space: pre-line; }
+      .recovery-buttons { display: flex; justify-content: flex-end; gap: 8px; }
+      .recovery-btn {
+        min-width: 78px; height: 28px; padding: 0 14px; cursor: pointer;
+        border: 1px solid #b6b6bb; border-radius: 4px;
+        background: linear-gradient(#fdfdfd, #ececee); color: #1f1f22;
+        font: 13px "Noto Sans CJK SC", "Noto Sans SC", system-ui, sans-serif;
+      }
+      .recovery-btn:hover { background: #e8eef8; }
+      .recovery-btn.primary { background: #3b73c9; border-color: #2f62b0; color: #fff; }
+      .recovery-btn.primary:hover { background: #3367b8; }
+      .saveas-input {
+        width: 100%; height: 30px; padding: 0 10px; margin-top: 4px;
+        border: 1px solid #b6b6bb; border-radius: 4px; background: #fff;
+        color: #1f1f22; font: 13px "Noto Sans CJK SC", "Noto Sans SC", system-ui, sans-serif;
+      }
+      .saveas-input:focus { outline: none; border-color: #3b73c9; box-shadow: 0 0 0 2px rgba(59, 115, 201, .18); }
+      /* Hidden mirror of the Android keyboard/IME while a score text element
+         is being edited (see installTextEditBridge in the script below). It
+         must stay focusable so the system keyboard shows, but remain invisible
+         and out of the way of the score canvas. */
+      #textBridge {
+        position: fixed; left: 0; top: 0; width: 2px; height: 2px;
+        padding: 0; margin: 0; border: 0; resize: none; overflow: hidden;
+        opacity: 0.01; background: transparent; color: transparent;
+        font-size: 16px; z-index: 3500; pointer-events: none;
+      }
+      /* TAB fret entry keypad: shown automatically while note input is active
+         on a TAB staff and a note exists at the input position (see
+         installTabFretPad in the script below). */
+      #tabFretPad {
+        position: fixed; left: 50%; bottom: 10px; transform: translateX(-50%);
+        z-index: 3300; display: flex; align-items: center; gap: 4px;
+        padding: 6px 8px; border-radius: 10px;
+        background: rgba(248, 248, 250, .97); border: 1px solid #b9b9bd;
+        box-shadow: 0 6px 22px rgba(0, 0, 0, .28);
+        font: 14px "Noto Sans CJK SC", "Noto Sans SC", system-ui, sans-serif;
+        user-select: none; -webkit-user-select: none;
+      }
+      #tabFretPad[hidden] { display: none; }
+      #tabFretPad .fret-value {
+        min-width: 64px; padding: 0 6px; text-align: center; color: #1f1f22;
+        font-size: 13px; line-height: 1.15;
+      }
+      #tabFretPad .fret-value b { display: block; font-size: 21px; font-weight: 700; }
+      #tabFretPad .fret-key {
+        width: 44px; height: 46px; padding: 0; cursor: pointer;
+        border: 1px solid #b6b6bb; border-radius: 6px;
+        background: linear-gradient(#fdfdfd, #e9e9ec); color: #1f1f22;
+        font: 600 19px "Noto Sans CJK SC", "Noto Sans SC", system-ui, sans-serif;
+        touch-action: manipulation;
+      }
+      #tabFretPad .fret-key:active { background: #d7e3f5; }
+      #tabFretPad .fret-key.fret-fn { font-size: 16px; font-weight: 500; }
+      #tabFretPad .fret-key.fret-close {
+        background: linear-gradient(#fdfdfd, #f1dede); border-color: #c9a7a7;
+      }
+    </style>
+  </head>
+  <body>
+    <figure id="spinner">
+      <center style="margin-top:1.5em; line-height:150%">
+        <strong>MuseScore 4</strong>
+        <div id="status"></div>
+        <noscript>JavaScript 已被禁用，请启用后重试。 / JavaScript is disabled — please enable it and try again.</noscript>
+      </center>
+    </figure>
+    <div id="screen"></div>
+    <div id="langToggle" title="切换界面语言 / Switch language">
+      <span id="langZh" class="active">中文</span><span id="langEn">EN</span>
+    </div>
+    <div id="toast" hidden></div>
+
+    <script type="module">
+      import createMuApi from "./distr/muapi.js";
+
+      const spinner = document.querySelector('#spinner');
+      const screen = document.querySelector('#screen');
+      const status = document.querySelector('#status');
+      const toastEl = document.querySelector('#toast');
+
+      let currentName = '';
+      window.__engineReady = false;
+
+      // ------------------------------------------------------------ language
+      // The Android shell persists the UI language ("zh" default / "en") and
+      // exposes it on /api/setting. Read it before the engine boots so the C++
+      // side can decide whether to install the embedded zh_CN translations;
+      // switching reloads this page (takes a few seconds) and applies both to
+      // the engine UI and to the page strings below.
+      let LANG = 'zh';
+      try {
+        const res = await fetch('/api/setting');
+        if (res.ok) {
+          const j = await res.json();
+          LANG = (j && j.lang === 'en') ? 'en' : 'zh';
+        }
+      } catch (e) { /* default zh */ }
+      window.__MSCORE_LANG = LANG;
+      const T = (zh, en) => (LANG === 'en' ? en : zh);
+      try { document.documentElement.lang = LANG === 'en' ? 'en' : 'zh-CN'; } catch (e) { /* ignore */ }
+
+      const langZh = document.querySelector('#langZh');
+      const langEn = document.querySelector('#langEn');
+      const paintLangToggle = () => {
+        if (langZh) langZh.classList.toggle('active', LANG !== 'en');
+        if (langEn) langEn.classList.toggle('active', LANG === 'en');
+      };
+      paintLangToggle();
+      // ------------------------------------------------- file safety: draft
+      // Autosave / recovery / close protection state shared with the native
+      // shell (see LocalHttpServer: /api/draft, /api/ui-event, /api/exit).
+      let protectedAction = null;      // { kind:'lang'|'exit', lang:'', waitingSave:false }
+      let protectedOnCancel = null;
+      let closePromptOpen = false;
+      let closeInProgress = false;
+      let recoveryActive = false;
+      let settlingDefault = false;
+      let recoveryDialogOpen = false;
+      let draftBusy = false;
+      let draftUpload = null;
+      let draftReason = 'auto';
+      let lastDraftKey = '';
+      let lastDraftAt = 0;
+      let hadDraft = false;
+      let draftWatcherTimer = 0;
+
+      const getMod = () => (window.muapi && window.muapi.Module) || null;
+
+      function undoInfo() {
+        try {
+          const M = getMod();
+          const v = (M && typeof M._getUndoInfo === 'function') ? (M._getUndoInfo() >>> 0) : 0;
+          return { dirty: !!(v & 1), canUndo: !!(v & 2), canRedo: !!(v & 4), index: v >>> 8 };
+        } catch (e) {
+          return { dirty: false, canUndo: false, canRedo: false, index: 0 };
+        }
+      }
+      const draftKey = (i) => i.index + '|' + (i.canUndo ? 1 : 0) + '|' + (i.canRedo ? 1 : 0);
+
+      async function clearRecoveryDraft() {
+        try { await fetch('/api/draft', { method: 'DELETE' }); } catch (e) { /* ignore */ }
+        lastDraftKey = '';
+        lastDraftAt = 0;
+        hadDraft = false;
+      }
+
+      async function uploadDraft(bytes, reason) {
+        try {
+          const M = getMod();
+          let name = '';
+          try {
+            name = (M && typeof M.ccall === 'function') ? (M.ccall('projectName', 'string', [], []) || '') : '';
+          } catch (e) { name = ''; }
+          const info = undoInfo();
+          const q = '/api/draft?name=' + encodeURIComponent(name)
+            + '&undo=' + info.index + '&canUndo=' + (info.canUndo ? 1 : 0)
+            + '&canRedo=' + (info.canRedo ? 1 : 0)
+            + '&reason=' + encodeURIComponent(reason || 'auto');
+          const res = await fetch(q, { method: 'POST', body: bytes });
+          if (res.ok) {
+            lastDraftAt = Date.now();
+            hadDraft = true;
+          }
+        } catch (e) {
+          console.error('[viewer] draft upload failed', e);
+        }
+      }
+      window.__mscoreAutosaveDraft = function(bytes) {
+        try {
+          const copy = bytes && bytes.slice ? bytes.slice() : new Uint8Array(bytes || []);
+          draftUpload = uploadDraft(copy, draftReason);
+        } catch (e) {
+          console.error('[viewer] autosave callback failed', e);
+          draftUpload = null;
+        }
+      };
+      function captureDraft(reason) {
+        return new Promise(async (resolve) => {
+          if (draftBusy || recoveryActive || closeInProgress) { resolve(false); return; }
+          const M = getMod();
+          if (!M || typeof M._captureAutosaveDraft !== 'function') { resolve(false); return; }
+          draftBusy = true;
+          draftUpload = null;
+          draftReason = reason || 'auto';
+          try {
+            lastDraftKey = draftKey(undoInfo());
+            M._captureAutosaveDraft();
+            if (draftUpload) await draftUpload;
+            resolve(true);
+          } catch (e) {
+            console.error('[viewer] capture draft failed', e);
+            resolve(false);
+          } finally {
+            draftBusy = false;
+            draftUpload = null;
+          }
+        });
+      }
+      function startDraftWatcher() {
+        if (draftWatcherTimer) return;
+        let lastChangeAt = 0;
+        let needCapture = false;
+        draftWatcherTimer = setInterval(async () => {
+          try {
+            if (!window.__engineReady || recoveryActive || closeInProgress || closePromptOpen || settlingDefault) return;
+            const info = undoInfo();
+            if (!info.dirty) {
+              if (hadDraft) await clearRecoveryDraft();
+              lastDraftKey = '';
+              needCapture = false;
+              return;
+            }
+            const key = draftKey(info);
+            if (key !== lastDraftKey) {
+              lastDraftKey = key;
+              lastChangeAt = Date.now();
+              needCapture = true;
+            }
+            if (draftBusy) return;
+            if (needCapture && Date.now() - lastChangeAt >= 1200) {
+              needCapture = false;
+              await captureDraft('auto');
+            } else if (Date.now() - lastDraftAt >= 10000) {
+              await captureDraft('auto');
+            }
+          } catch (e) { /* ignore */ }
+        }, 500);
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'hidden' && !closeInProgress) {
+            try { if (undoInfo().dirty) captureDraft('background'); } catch (e) { /* ignore */ }
+          }
+        });
+        window.addEventListener('pagehide', () => {
+          if (!closeInProgress) {
+            try { if (undoInfo().dirty) captureDraft('pagehide'); } catch (e) { /* ignore */ }
+          }
+        });
+      }
+
+      // ---------------------------------------- file safety: close protection
+      async function proceedProtected(act, saved) {
+        closePromptOpen = false;
+        closeInProgress = true;
+        // The user decided to close / switch: make sure no stale recovery draft
+        // survives (clean exit, discard, or after a successful save).
+        try { await clearRecoveryDraft(); } catch (e) { /* ignore */ }
+        if (act.kind === 'lang') {
+          toast(T('正在切换语言，应用即将重新启动…', 'Switching language, restarting the app…'), 8000);
+          try { await fetch('/api/setting?lang=' + encodeURIComponent(act.lang), { method: 'POST', body: '' }); } catch (e) { /* ignore */ }
+        } else if (act.kind === 'exit') {
+          try { await fetch('/api/exit', { method: 'POST', body: '' }); } catch (e) { /* ignore */ }
+        }
+      }
+      function abortProtected() {
+        closePromptOpen = false;
+        protectedAction = null;
+        const cb = protectedOnCancel;
+        protectedOnCancel = null;
+        if (typeof cb === 'function') { try { cb(); } catch (e) { /* ignore */ } }
+      }
+      window.__mscoreCloseCheckResult = function(code) {
+        code = Number(code) || 0;
+        if (!protectedAction) { closePromptOpen = false; return; }
+        if (code === 0) {
+          abortProtected();
+          return;
+        }
+        if (code === 2) {
+          protectedAction.waitingSave = true;
+          return;
+        }
+        const act = protectedAction;
+        protectedAction = null;
+        protectedOnCancel = null;
+        proceedProtected(act, false);
+      };
+      async function requestProtectedAction(kind, lang, onCancel) {
+        if (closePromptOpen || closeInProgress || recoveryActive) return;
+        closePromptOpen = true;
+        protectedAction = { kind: kind, lang: lang || '', waitingSave: false };
+        protectedOnCancel = onCancel || null;
+        try {
+          const M = getMod();
+          if (M && typeof M._requestCloseCheck === 'function') {
+            M._requestCloseCheck();
+          } else {
+            closePromptOpen = false;
+            const act = protectedAction;
+            protectedAction = null;
+            proceedProtected(act, false);
+          }
+        } catch (e) {
+          console.error('[viewer] requestCloseCheck failed', e);
+          abortProtected();
+        }
+      }
+      const switchLanguage = async (target) => {
+        if (target === LANG) return;
+        await requestProtectedAction('lang', target, () => { paintLangToggle(); });
+      };
+      if (langZh) langZh.addEventListener('click', () => switchLanguage('zh'));
+      if (langEn) langEn.addEventListener('click', () => switchLanguage('en'));
+
+      // ------------------------------------------- file safety: recovery UI
+      function showRecoveryDialog(meta) {
+        return new Promise((resolve) => {
+          recoveryDialogOpen = true;
+          const wrap = document.createElement('div');
+          wrap.id = 'recoveryOverlay';
+          const box = document.createElement('div');
+          box.className = 'recovery-dialog';
+          const title = document.createElement('div');
+          title.className = 'recovery-title';
+          title.textContent = T('恢复未保存的乐谱', 'Recover unsaved score');
+          const body = document.createElement('div');
+          body.className = 'recovery-body';
+          const nm = (meta && meta.name) ? meta.name : T('未命名乐谱', 'Untitled score');
+          let when = '';
+          try {
+            when = new Date(Number(meta && meta.savedAt) || Date.now())
+              .toLocaleString(LANG === 'en' ? 'en-US' : 'zh-CN', { hour12: false });
+          } catch (e) { when = ''; }
+          body.textContent = T(
+            '检测到上次退出时尚未保存的修改：\n“' + nm + '”\n自动保存时间：' + when + '\n是否恢复这份自动保存副本？',
+            'Unsaved changes from the previous session were found://n“' + nm + '”\nAuto-saved at: ' + when + '\nRestore this autosaved copy?');
+          const btns = document.createElement('div');
+          btns.className = 'recovery-buttons';
+          const discard = document.createElement('button');
+          discard.className = 'recovery-btn';
+          discard.textContent = T('丢弃', 'Discard');
+          const restore = document.createElement('button');
+          restore.className = 'recovery-btn primary';
+          restore.textContent = T('恢复', 'Restore');
+          const finish = (val) => {
+            recoveryDialogOpen = false;
+            try { wrap.remove(); } catch (e) { /* ignore */ }
+            resolve(val);
+          };
+          discard.addEventListener('click', () => finish(false));
+          restore.addEventListener('click', () => finish(true));
+          btns.appendChild(discard);
+          btns.appendChild(restore);
+          box.appendChild(title);
+          box.appendChild(body);
+          box.appendChild(btns);
+          wrap.appendChild(box);
+          document.body.appendChild(wrap);
+        });
+      }
+
+      // Project changed (new score / opened file / recovered draft / switched
+      // tab): the autosave draft of the previous project is stale.
+      let recoveryLoading = false;
+      window.__mscoreProjectReplaced = function() {
+        settlingDefault = false;
+        if (!recoveryLoading && !recoveryActive && !closeInProgress) clearRecoveryDraft();
+        // Local patch (web/android): multi-score tabs - audio / view-state
+        // churn shortly after a project is created, loaded or activated can
+        // flag an untouched score as "unsaved". Clear that flag once things
+        // settled, but only when the undo position has not moved.
+        setTimeout(() => {
+          try {
+            if (recoveryActive || closeInProgress) return;
+            const M = getMod();
+            if (M && typeof M._markProjectCleanIfUntouched === 'function') M._markProjectCleanIfUntouched();
+          } catch (e) { /* ignore */ }
+        }, 2500);
+      };
+
+      // ------------------------------------------------- Save As dialog
+      function showSaveAsDialog(defaultName) {
+        return new Promise((resolve) => {
+          const wrap = document.createElement('div');
+          wrap.id = 'saveAsOverlay';
+          const box = document.createElement('div');
+          box.className = 'recovery-dialog';
+          const title = document.createElement('div');
+          title.className = 'recovery-title';
+          title.textContent = T('另存为…', 'Save as…');
+          const body = document.createElement('div');
+          body.className = 'recovery-body';
+          body.textContent = T('将当前乐谱保存为新文件（写入 下载/MuseScore）：', 'Save the current score as a new file (written to Downloads/MuseScore):');
+          const input = document.createElement('input');
+          input.className = 'saveas-input';
+          input.value = defaultName || '';
+          input.addEventListener('keydown', (ev) => {
+            if (ev.key === 'Enter') { ev.preventDefault(); okBtn.click(); }
+            else if (ev.key === 'Escape') { ev.preventDefault(); cancelBtn.click(); }
+          });
+          const btns = document.createElement('div');
+          btns.className = 'recovery-buttons';
+          const cancelBtn = document.createElement('button');
+          cancelBtn.className = 'recovery-btn';
+          cancelBtn.textContent = T('取消', 'Cancel');
+          const okBtn = document.createElement('button');
+          okBtn.className = 'recovery-btn primary';
+          okBtn.textContent = T('保存', 'Save');
+          const finish = (val) => {
+            try { wrap.remove(); } catch (e) { /* ignore */ }
+            resolve(val);
+          };
+          okBtn.addEventListener('click', () => {
+            const v = String(input.value || '').trim();
+            finish(v || null);
+          });
+          cancelBtn.addEventListener('click', () => finish(null));
+          btns.appendChild(cancelBtn);
+          btns.appendChild(okBtn);
+          box.appendChild(title);
+          box.appendChild(body);
+          box.appendChild(input);
+          btns.style.marginTop = '14px';
+          box.appendChild(btns);
+          wrap.appendChild(box);
+          document.body.appendChild(wrap);
+          setTimeout(() => { try { input.focus(); input.select(); } catch (e) { /* ignore */ } }, 60);
+        });
+      }
+      window.__mscoreRequestSaveAsName = function() {
+        (async () => {
+          try {
+            if (!window.__engineReady || recoveryDialogOpen || recoveryActive) return;
+            const M = getMod();
+            let cur = '';
+            try {
+              cur = (M && typeof M.ccall === 'function') ? (M.ccall('projectName', 'string', [], []) || '') : '';
+            } catch (e) { cur = ''; }
+            let base = String(cur || '').replace(/\.(mscz|mscx|mxl|musicxml|xml|mid|midi|kar)$/i, '');
+            if (!base) base = T('未命名乐谱', 'Untitled score');
+            const name = await showSaveAsDialog(base);
+            if (!name) return;
+            if (M && typeof M.ccall === 'function') {
+              // ccall converts the JS string to a C char* (raw _saveScoreAs
+              // would pass a pointer-sized 0 and lose the name).
+              M.ccall('saveScoreAs', null, ['string'], [String(name)]);
+            }
+          } catch (e) {
+            console.error('[viewer] save-as failed', e);
+          }
+        })();
+      };
+
+      async function handleShellBack() {
+        if (recoveryActive || recoveryDialogOpen || closePromptOpen || closeInProgress) return;
+        await requestProtectedAction('exit', '', null);
+      }
+      async function uiEventLoop() {
+        for (;;) {
+          try {
+            const r = await fetch('/api/ui-event');
+            if (r.ok) {
+              const j = await r.json();
+              if (j && j.event === 'back') handleShellBack();
+            } else {
+              await new Promise(res => setTimeout(res, 500));
+            }
+          } catch (e) {
+            await new Promise(res => setTimeout(res, 700));
+          }
+        }
+      }
+
+      // ---------------------------------------------------------------- toast
+      // The HTML toolbar is gone (the engine's own menu bar / playback toolbar
+      // are used instead), so confirmations such as "saved to ..." or "export
+      // failed" are shown as a short-lived toast at the bottom.
+      let toastTimer = 0;
+      function toast(text, ms) {
+        if (!toastEl) return;
+        const line = String(text === undefined || text === null ? '' : text).replace(/\s+/g, ' ').trim();
+        if (!line) return;
+        toastEl.textContent = line.length > 110 ? line.slice(0, 107) + '…' : line;
+        toastEl.hidden = false;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => { toastEl.classList.remove('show'); }, ms || 3200);
+      }
+      const setStatus = (text) => {
+        try { console.log('[viewer]', text); } catch (e) { /* ignore */ }
+        toast(text, 3000);
+      };
+
+      // Boot state is reported to the native shell through the loopback server
+      // (GET /api/state). document.title is not usable: MuseScore rewrites it
+      // with its own window title. The title write is kept as a fallback only.
+      window.__msStatus = { state: 'boot', text: '' };
+      let stateSentAt = 0;
+      let stateTimer = 0;
+      let lastSent = '';
+      const pushState = () => {
+        stateTimer = 0;
+        const state = window.__msStatus.state;
+        const text = window.__msStatus.text.slice(0, 1400);
+        const payload = state + '\u0001' + text;
+        if (payload === lastSent) return;
+        lastSent = payload;
+        stateSentAt = Date.now();
+        fetch('/api/state?state=' + encodeURIComponent(state) + '&text=' + encodeURIComponent(text))
+          .catch(() => { /* the shell may not be listening yet */ });
+      };
+      const queueState = () => {
+        if (stateTimer) return;
+        const wait = Math.max(0, 400 - (Date.now() - stateSentAt));
+        stateTimer = setTimeout(pushState, wait);
+      };
+      const setState = (state, text) => {
+        window.__msStatus.state = state;
+        window.__msStatus.text = text === undefined || text === null ? '' : String(text);
+        try {
+          const flat = window.__msStatus.text.replace(/[:\r\n]+/g, ' ').slice(0, 180);
+          document.title = 'MS4:' + state + ':' + flat;
+        } catch (e) { /* title is best-effort */ }
+        if (state !== 'boot' || !window.__msStatus.text.startsWith('wasm:')) pushState();
+        else queueState();
+      };
+
+      // Capability probe: tells us on-device whether the kernel really offers
+      // WebAssembly / WebGL2 / AudioWorklet before blaming the engine.
+      const caps = (() => {
+        const r = {};
+        try { r.wasm = (typeof WebAssembly === 'object'); } catch (e) { r.wasm = false; }
+        try {
+          const c = document.createElement('canvas');
+          r.webgl2 = !!c.getContext('webgl2');
+          r.webgl = !!c.getContext('webgl');
+        } catch (e) { r.webgl2 = 'err'; }
+        try { r.worklet = !!(window.AudioContext && ('audioWorklet' in AudioContext.prototype)); }
+        catch (e) { r.worklet = false; }
+        r.sab = (typeof SharedArrayBuffer !== 'undefined');
+        r.dpr = window.devicePixelRatio;
+        r.cpus = navigator.hardwareConcurrency || 0;
+        return Object.keys(r).map(k => k + '=' + r[k]).join(' ');
+      })();
+
+      const SAMPLE_SCORES = [
+        { name: 'Amazing_grace.mscz', url: '/scores/Amazing_grace.mscz' },
+        { name: 'blank-grand-staff.mscz', url: '/scores/blank-grand-staff.mscz' },
+        { name: 'Brassed_Up.mscz', url: '/scores/Brassed_Up.mscz' },
+      ];
+
+      // ---------------------------------------------------------------------
+      // Container helpers. The engine only wants:
+      //   · .mscz  (zip container with score.mscx)
+      //   · .mscx / MusicXML (plain XML; WebApi::load sniffs the suffix)
+      //   · MIDI (plain SMF; WebApi::load sniffs the suffix)
+      // Everything else is normalised here: .mscx gets wrapped into a minimal
+      // .mscz, .mxl (compressed MusicXML) gets unzipped in the page.
+      // ---------------------------------------------------------------------
+      const CRC_TABLE = (() => {
+        const t = new Uint32Array(256);
+        for (let n = 0; n < 256; n++) {
+          let c = n;
+          for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+          t[n] = c >>> 0;
+        }
+        return t;
+      })();
+      const crc32 = (bytes) => {
+        let c = 0xFFFFFFFF;
+        for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+        return (c ^ 0xFFFFFFFF) >>> 0;
+      };
+      // Minimal STORE-only ZIP writer (no compression: .mscx is already text,
+      // and MuseScore reads the container either way).
+      function makeZip(entries) {
+        const enc = new TextEncoder();
+        const chunks = [];
+        const central = [];
+        let offset = 0;
+        for (const { name, data } of entries) {
+          const nameBytes = enc.encode(name);
+          const crc = crc32(data);
+          const local = new DataView(new ArrayBuffer(30));
+          local.setUint32(0, 0x04034b50, true);
+          local.setUint16(4, 20, true);      // version needed
+          local.setUint16(6, 0x0800, true);  // UTF-8 names
+          local.setUint16(8, 0, true);       // stored
+          local.setUint32(14, crc, true);
+          local.setUint32(18, data.length, true);
+          local.setUint32(22, data.length, true);
+          local.setUint16(26, nameBytes.length, true);
+          chunks.push(new Uint8Array(local.buffer), nameBytes, data);
+          const cd = new DataView(new ArrayBuffer(46));
+          cd.setUint32(0, 0x02014b50, true);
+          cd.setUint16(4, 20, true);
+          cd.setUint16(6, 20, true);
+          cd.setUint16(8, 0x0800, true);
+          cd.setUint16(10, 0, true);
+          cd.setUint32(16, crc, true);
+          cd.setUint32(20, data.length, true);
+          cd.setUint32(24, data.length, true);
+          cd.setUint16(28, nameBytes.length, true);
+          cd.setUint32(42, offset, true);
+          central.push(new Uint8Array(cd.buffer), nameBytes);
+          offset += 30 + nameBytes.length + data.length;
+        }
+        const centralSize = central.reduce((n, a) => n + a.length, 0);
+        const end = new DataView(new ArrayBuffer(22));
+        end.setUint32(0, 0x06054b50, true);
+        end.setUint16(8, entries.length, true);
+        end.setUint16(10, entries.length, true);
+        end.setUint32(12, centralSize, true);
+        end.setUint32(16, offset, true);
+        const parts = [...chunks, ...central, new Uint8Array(end.buffer)];
+        const total = parts.reduce((n, a) => n + a.length, 0);
+        const out = new Uint8Array(total);
+        let at = 0;
+        for (const p of parts) { out.set(p, at); at += p.length; }
+        return out;
+      }
+
+      const CONTAINER_XML = new TextEncoder().encode(
+        '<?xml version="1.0" encoding="UTF-8"?>\n<container><rootfiles>' +
+        '<rootfile full-path="score.mscx"/></rootfiles></container>\n');
+
+      // ---- tiny ZIP reader (for .mxl and for telling .mscz from .mxl) ----
+      function zipEntriesInfo(bytes) {
+        const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+        const len = bytes.length;
+        let eocd = -1;
+        for (let i = len - 22; i >= Math.max(0, len - 65557); i--) {
+          if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+        }
+        if (eocd < 0) throw new Error(T('不是有效的 zip 文件', 'Not a valid zip file'));
+        const count = dv.getUint16(eocd + 10, true);
+        const cdOffset = dv.getUint32(eocd + 16, true);
+        const dec = new TextDecoder('utf-8', { fatal: false });
+        const list = [];
+        let p = cdOffset;
+        for (let n = 0; n < count && p + 46 <= len; n++) {
+          if (dv.getUint32(p, true) !== 0x02014b50) break;
+          const method = dv.getUint16(p + 10, true);
+          const compSize = dv.getUint32(p + 20, true);
+          const size = dv.getUint32(p + 24, true);
+          const nameLen = dv.getUint16(p + 28, true);
+          const extraLen = dv.getUint16(p + 30, true);
+          const commentLen = dv.getUint16(p + 32, true);
+          const localOff = dv.getUint32(p + 42, true);
+          const name = dec.decode(bytes.subarray(p + 46, p + 46 + nameLen));
+          const lNameLen = dv.getUint16(localOff + 26, true);
+          const lExtraLen = dv.getUint16(localOff + 28, true);
+          list.push({ name, method, compSize, size, dataOffset: localOff + 30 + lNameLen + lExtraLen });
+          p += 46 + nameLen + extraLen + commentLen;
+        }
+        return list;
+      }
+
+      async function inflateRaw(bytes) {
+        if (typeof DecompressionStream !== 'function') {
+          throw new Error(T('此设备不支持解压（DecompressionStream 不可用）', 'Cannot unzip on this device (DecompressionStream unavailable)'));
+        }
+        const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+        return new Uint8Array(await new Response(stream).arrayBuffer());
+      }
+
+      async function unzipEntry(bytes, entry) {
+        const raw = bytes.subarray(entry.dataOffset, entry.dataOffset + entry.compSize);
+        if (entry.method === 0) return raw;
+        if (entry.method === 8) return inflateRaw(raw);
+        throw new Error(T('不支持的 zip 压缩方式: ', 'Unsupported zip compression method: ') + entry.method);
+      }
+
+      async function mxlToMusicXml(bytes) {
+        const entries = zipEntriesInfo(bytes);
+        let rootPath = null;
+        const container = entries.find(e => /(^|\/)META-INF\/container\.xml$/i.test(e.name));
+        if (container) {
+          const xml = new TextDecoder('utf-8', { fatal: false }).decode(await unzipEntry(bytes, container));
+          const m = xml.match(/full-path\s*=\s*["']([^"']+)["']/);
+          if (m) rootPath = m[1].replace(/^\/+/, '');
+        }
+        let target = rootPath ? entries.find(e => e.name.replace(/^\/+/, '') === rootPath) : null;
+        if (!target) target = entries.find(e => /\.musicxml$/i.test(e.name));
+        if (!target) target = entries.find(e => /\.xml$/i.test(e.name) && !/META-INF/i.test(e.name));
+        if (!target) throw new Error(T('.mxl 中没有找到 MusicXML 乐谱', 'No MusicXML score found inside the .mxl'));
+        return unzipEntry(bytes, target);
+      }
+
+      /** Returns engine-ready bytes for a file, or null when the format is unknown. */
+      async function toEngineBytes(name, bytes) {
+        // ZIP family: .mscz and .mxl are both zip archives.
+        if (bytes.length > 4 && bytes[0] === 0x50 && bytes[1] === 0x4B) {
+          let entries = null;
+          try { entries = zipEntriesInfo(bytes); } catch (e) { }
+          const hasMscx = !!(entries && entries.some(e => /\.mscx$/i.test(e.name)));
+          const looksLikeMxl = /\.mxl$/i.test(name || '') ||
+            (!hasMscx && entries && entries.some(e => /\.(musicxml|xml)$/i.test(e.name)));
+          if (looksLikeMxl) {
+            const xml = await mxlToMusicXml(bytes);
+            return toEngineBytes('score.musicxml', xml);
+          }
+          return bytes; // .mscz
+        }
+        // MIDI (SMF): "MThd"
+        if (bytes.length > 4 && bytes[0] === 0x4D && bytes[1] === 0x54 && bytes[2] === 0x68 && bytes[3] === 0x64) {
+          return bytes;
+        }
+        let head = '';
+        try { head = new TextDecoder('utf-8', { fatal: false }).decode(bytes.subarray(0, 4096)); } catch (e) { }
+        if (head.indexOf('<museScore') >= 0) {
+          return makeZip([
+            { name: 'META-INF/container.xml', data: CONTAINER_XML },
+            { name: 'score.mscx', data: bytes },
+          ]);
+        }
+        if (head.indexOf('<score-partwise') >= 0 || head.indexOf('<score-timewise') >= 0) return bytes; // MusicXML
+        return null;
+      }
+
+      async function loadScoreBytes(name, bytes) {
+        setState('boot', T('打开 ', 'Opening ') + name + '…');
+        const engineBytes = await toEngineBytes(name, bytes);
+        if (!engineBytes) {
+          throw new Error(T('不支持的格式（支持 .mscz / .mscx / .mxl / .musicxml / .mid）', 'Unsupported format (supported: .mscz / .mscx / .mxl / .musicxml / .mid)'));
+        }
+        window.muapi.loadScoreData(engineBytes, name);
+        currentName = name || '';
+        // The project opens asynchronously; re-sync the engine baseline once
+        // loading has certainly settled - but never after the user already
+        // edited (otherwise an edit made right after opening would look clean
+        // and skip the unsaved-changes protection / autosave draft).
+        const baseAtLoad = undoInfo().index;
+        const rebaselineIfUntouched = () => {
+          try { if (undoInfo().index === baseAtLoad) markEngineBaseline(); } catch (e) { /* ignore */ }
+        };
+        setTimeout(rebaselineIfUntouched, 2500);
+        setTimeout(rebaselineIfUntouched, 6000);
+        setState('ready', '');
+      }
+
+      async function loadUrl(url, name) {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('fetch ' + url + ' -> ' + res.status);
+        const buf = await res.arrayBuffer();
+        await loadScoreBytes(name, new Uint8Array(buf));
+      }
+
+      const post = (type, payload) => {
+        if (window.parent !== window) {
+          window.parent.postMessage({ source: 'mscore-web-engine', type: type, payload: payload || {} }, '*');
+        }
+      };
+
+      // Surface fatal signals on the page itself so iframe debugging needs no devtools.
+      const lastError = (label, error) => {
+        const text = error && (error.stack || error.message) ? (error.stack || error.message) : String(error);
+        console.error('[viewer]', label, text);
+        const shown = label + ': ' + String(text).split('\n').slice(0, 10).join(' | ');
+        status.innerHTML = shown;
+        setState('error', shown);
+        toast(shown, 8000);
+        post('error', { message: label + ': ' + String(text).split('\n').slice(0, 6).join(' | ') });
+      };
+      // Local patch (web/android): do NOT treat every uncaught script error as a
+      // fatal engine error. Qt's wasm windowing code occasionally throws an
+      // internal BindingError while a popup window is torn down (observed when
+      // picking an entry from the status-bar zoom menu: "BindingError: Cannot
+      // use deleted val" inside ClientArea's DOM event callback); the engine
+      // keeps working afterwards, but reporting state 'error' made the native
+      // shell show a permanent "引擎错误" banner over the UI. Real engine
+      // failures still surface through onExit / the load try-catch (lastError).
+      window.addEventListener('error', event => {
+        console.error('[viewer] window error', event.error || event.message);
+      });
+      window.addEventListener('unhandledrejection', event => {
+        console.error('[viewer] unhandledrejection', event.reason);
+      });
+
+      const showUi = (ui) => {
+        [spinner, screen].forEach(element => element.style.display = 'none');
+        if (screen === ui) screen.style.position = 'default';
+        ui.style.display = 'block';
+      };
+
+      // ------------------------------------------------------ naming helpers
+      // The engine knows the open project's display name (score title for new
+      // scores, file name for opened ones); saved / exported files use it.
+      const projectDisplayName = () => {
+        try {
+          const M = window.muapi && window.muapi.Module;
+          if (M && typeof M.ccall === 'function') {
+            const n = M.ccall('projectName', 'string', [], []);
+            if (n) return String(n);
+          }
+        } catch (e) { /* ignore */ }
+        return currentName || '';
+      };
+      const scoreBaseName = () => {
+        let n = projectDisplayName().trim();
+        if (!n) n = 'Untitled';
+        n = n.replace(/[\\/:*?"<>|]/g, '_');
+        n = n.replace(/\.(mscz|mscx|musicxml|xml|mxl|mid|midi|kar)$/i, '');
+        return n.trim() || 'Untitled';
+      };
+      const saveFileName = () => scoreBaseName() + '.mscz';
+      // Local patch (web/android): multi-score tabs - when the engine saves a
+      // score tab it passes that project's display name, so the file is named
+      // after the tab that was actually saved (even when it is not active).
+      const saveFileNameFor = (savedName) => {
+        let b = String(savedName === undefined || savedName === null ? '' : savedName).trim();
+        b = b.replace(/[\\/:*?"<>|]/g, '_');
+        b = b.replace(/\.(mscz|mscx|musicxml|xml|mxl|mid|midi|kar)$/i, '');
+        b = b.trim();
+        if (!b) b = scoreBaseName();
+        return b + '.mscz';
+      };
+
+      // ------------------------------------------------------------- saving
+      // File > Save in the engine ends up here: the C++ side writes the .mscz
+      // and calls onProjectSaved(bytes); we hand it to the Android shell which
+      // stores it in Download/MuseScore.
+      const markEngineBaseline = () => {
+        try {
+          const M = window.muapi && window.muapi.Module;
+          if (M && typeof M._markProjectBaseline === 'function') M._markProjectBaseline();
+        } catch (e) { /* ignore */ }
+      };
+
+      // ------------------------------------------------------- real-time play
+      // The engine's audio engine (AudioWorklet) only runs once it has been
+      // started from a user gesture. GeckoView is granted autoplay through the
+      // shell's permission delegate, so we start it as soon as the score is
+      // open and keep nudging the AudioContext on every tap; the engine's own
+      // playback toolbar then drives transport (play / pause / seek / tempo).
+      let audioRequested = false;
+      const kickAudio = () => {
+        // Must run exactly once per session: each call re-opens the engine's
+        // audio driver and sends EngineInit again, which would keep resetting
+        // playback preparation.
+        if (audioRequested) return;
+        audioRequested = true;
+        try { if (window.muapi) window.muapi.startAudioProcessing(); } catch (e) { /* ignore */ }
+      };
+      // Retry resuming the AudioContext (cheap: no engine re-init). Browsers
+      // may refuse the first resume until the user activation is processed.
+      const nudgeAudio = () => {
+        try {
+          const d = window.muapi && window.muapi.Module && window.muapi.Module.driver;
+          if (d && d.isRunning && !d.isRunning() && typeof d.open === 'function') d.open();
+        } catch (e) { /* ignore */ }
+      };
+
+      // ------------------------------------------------------------- exporting
+      // Results arrive from the engine's export bridge: onProjectExported for
+      // every page / file, onProjectExportFailed on errors. They are stored in
+      // Download/MuseScore by the shell.
+      const exportRuns = new Map();
+      function exportRun(suffix) {
+        let run = exportRuns.get(suffix);
+        if (!run) {
+          run = { base: scoreBaseName(), pages: 0, pageCount: 0, timer: 0 };
+          run.timer = setTimeout(() => {
+            if (exportRuns.get(suffix) === run) exportRuns.delete(suffix);
+          }, 180000);
+          exportRuns.set(suffix, run);
+        }
+        return run;
+      }
+      function exportFilename(base, suffix, page, pageCount) {
+        const ext = suffix === 'musicxml' ? 'musicxml' : suffix;
+        return base + (pageCount > 1 ? '-p' + (page + 1) : '') + '.' + ext;
+      }
+      async function handleExported(suffix, page, pageCount, bytes) {
+        const run = exportRun(suffix);
+        run.pageCount = pageCount || 1;
+        const name = exportFilename(run.base, suffix, page, run.pageCount);
+        try {
+          const res = await fetch('/api/export-file?name=' + encodeURIComponent(name), { method: 'POST', body: bytes });
+          const json = await res.json();
+          if (!json || !json.ok) throw new Error((json && json.error) || T('写入失败', 'Write failed'));
+          run.pages++;
+          if (run.pages >= run.pageCount) {
+            clearTimeout(run.timer);
+            exportRuns.delete(suffix);
+            if (run.pageCount > 1) {
+              const dir = String(json.path || name).replace(/[^/\\]+$/, '');
+              toast(T('已导出 ', 'Exported ') + run.pageCount + T(' 个文件到 ', ' files to ') + dir, 5000);
+            } else {
+              toast(T('已导出：', 'Exported: ') + json.path, 5000);
+            }
+          } else {
+            toast(T('导出 ', 'Exporting ') + suffix + ' ' + run.pages + '/' + run.pageCount + '…');
+          }
+        } catch (e) {
+          clearTimeout(run.timer);
+          exportRuns.delete(suffix);
+          toast(T('导出失败：', 'Export failed: ') + e.message, 6000);
+        }
+      }
+      function handleExportFailed(suffix, message) {
+        const run = exportRuns.get(suffix);
+        if (run) {
+          clearTimeout(run.timer);
+          exportRuns.delete(suffix);
+        }
+        toast(T('导出失败（', 'Export failed (') + suffix + T('）：', '): ') + message, 6000);
+      }
+
+      // --------------------------------------------------- file picker bridge
+      // The engine's original File > Open calls Module.openFileDialog(cb). The
+      // stock implementation uses <input type=file>, which fails on document
+      // providers GeckoView cannot hand to a page. Ask the Android shell for
+      // the system picker over /api/pick instead and return the bytes.
+      function installFileOpenBridge(Module) {
+        Module.openFileDialog = function(callback) {
+          (async () => {
+            let done = false;
+            const finish = (fn, data) => {
+              if (done) return;
+              done = true;
+              try { callback(fn, data); } catch (e) { console.error('[viewer] open callback failed', e); }
+            };
+            try {
+              const info = await (await fetch('/api/pick')).json();
+              if (!info || !info.ok || !info.name) {
+                finish('', new Uint8Array(0));
+                return;
+              }
+              const res = await fetch('/api/picked');
+              if (!res.ok) throw new Error('picked -> ' + res.status);
+              const bytes = new Uint8Array(await res.arrayBuffer());
+              finish(String(info.name), bytes);
+            } catch (e) {
+              console.error('[viewer] open picker failed', e);
+              finish('', new Uint8Array(0));
+            }
+          })();
+        };
+      }
+
+      // --------------------------------------- score text editing (touch / IME)
+      // Local patch (web/android): typing into a score text element (double-tap
+      // the title / a rehearsal mark / lyrics, or Add > Text) does not work in
+      // this wasm build: while text editing is active the Qt text input context
+      // loses the Android keyboard and IME events (only app-level shortcuts
+      // keep working). Mirror the keyboard through a hidden, focusable textarea
+      // and push committed text / editing keys into the engine with the same
+      // wasm exports the desktop IME and keyboard paths use
+      // (commitText -> QInputMethodEvent, textEditKey -> QKeyEvent,
+      // endTextEdit), see WebApi in webapi.cpp.
+      function installTextEditBridge() {
+        const bridge = document.createElement('textarea');
+        bridge.id = 'textBridge';
+        bridge.setAttribute('autocomplete', 'off');
+        bridge.setAttribute('autocorrect', 'off');
+        bridge.setAttribute('autocapitalize', 'off');
+        bridge.setAttribute('spellcheck', 'false');
+        bridge.setAttribute('aria-hidden', 'true');
+        bridge.tabIndex = -1;
+        document.body.appendChild(bridge);
+
+        const call = (name, retType, argTypes, args) => {
+          try {
+            const M = getMod();
+            if (!M || typeof M.ccall !== 'function') return null;
+            return M.ccall(name, retType, argTypes, args);
+          } catch (e) { return null; }
+        };
+        const editing = () => {
+          try {
+            const M = getMod();
+            return !!(M && typeof M._isTextEditing === 'function' && M._isTextEditing());
+          } catch (e) { return false; }
+        };
+        const commit = (text) => { if (text) call('commitText', null, ['string'], [String(text)]); };
+        const special = (key) => { call('textEditKey', null, ['number', 'number'], [key, 0]); };
+
+        // Qt key codes for the non-character editing keys.
+        const KEY = {
+          Tab: 0x01000001, Backspace: 0x01000003, Return: 0x01000004, Enter: 0x01000005,
+          Escape: 0x01000000, Delete: 0x01000007, Home: 0x01000010, End: 0x01000011,
+          Left: 0x01000012, Up: 0x01000013, Right: 0x01000014, Down: 0x01000015,
+        };
+
+        let composing = false;
+        let active = false;
+
+        function showBridge() {
+          if (!active) {
+            active = true;
+            try { bridge.value = ''; } catch (e) { /* ignore */ }
+          }
+          try { if (document.activeElement !== bridge) bridge.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
+        }
+        function hideBridge() {
+          if (!active) return;
+          active = false;
+          composing = false;
+          try { bridge.blur(); } catch (e) { /* ignore */ }
+          try { bridge.value = ''; } catch (e) { /* ignore */ }
+        }
+        function sync() {
+          if (editing()) {
+            showBridge();
+          } else if (active) {
+            hideBridge();
+          }
+        }
+
+        // IME composition (e.g. Chinese pinyin): only the final commit text is
+        // sent to the score, never the intermediate composition string.
+        bridge.addEventListener('compositionstart', () => { composing = true; });
+        bridge.addEventListener('compositionupdate', () => { composing = true; });
+        bridge.addEventListener('compositionend', (ev) => {
+          composing = false;
+          const text = (ev && ev.data) ? ev.data : bridge.value;
+          try { bridge.value = ''; } catch (e) { /* ignore */ }
+          commit(text);
+        });
+        // Plain text input (soft keyboard, hardware keyboard, IME commit when
+        // it arrives as a normal input event).
+        bridge.addEventListener('input', (ev) => {
+          if (composing) return;
+          const ie = ev && ev.inputType;
+          if (ie === 'insertLineBreak' || ie === 'insertParagraph') {
+            try { bridge.value = ''; } catch (e) { /* ignore */ }
+            special(KEY.Enter);
+            return;
+          }
+          if (ie === 'deleteContentBackward' || ie === 'deleteWordBackward') {
+            try { bridge.value = ''; } catch (e) { /* ignore */ }
+            special(KEY.Backspace);
+            return;
+          }
+          if (ie === 'deleteContentForward' || ie === 'deleteWordForward') {
+            try { bridge.value = ''; } catch (e) { /* ignore */ }
+            special(KEY.Delete);
+            return;
+          }
+          const text = (ev && typeof ev.data === 'string' && ev.data) ? ev.data : (bridge.value || '');
+          try { bridge.value = ''; } catch (e) { /* ignore */ }
+          commit(text);
+        });
+        bridge.addEventListener('keydown', (ev) => {
+          if (composing || ev.isComposing) return;
+          const k = ev.key;
+          if (k === 'Enter') { ev.preventDefault(); special(KEY.Return); return; }
+          if (k === 'Backspace') { ev.preventDefault(); special(KEY.Backspace); return; }
+          if (k === 'Delete') { ev.preventDefault(); special(KEY.Delete); return; }
+          if (k === 'Escape') { ev.preventDefault(); hideBridge(); call('endTextEdit', null, [], []); return; }
+          if (k === 'Tab') { ev.preventDefault(); return; }
+          const nav = {
+            ArrowLeft: KEY.Left, ArrowRight: KEY.Right, ArrowUp: KEY.Up, ArrowDown: KEY.Down,
+            Home: KEY.Home, End: KEY.End,
+          };
+          if (nav[k]) { ev.preventDefault(); special(nav[k]); }
+        });
+
+        // A tap that starts / continues text editing is a user gesture: focus
+        // the bridge right in the click handler so Android shows the keyboard
+        // for it (programmatic focus without a gesture may be ignored). The
+        // click event fires after Qt has processed the tap (and entered text
+        // editing), hence the small delayed re-checks as well.
+        document.addEventListener('click', () => { if (editing()) showBridge(); });
+        document.addEventListener('pointerup', () => {
+          [30, 120, 300].forEach((ms) => setTimeout(sync, ms));
+        }, true);
+        // Keep the bridge in sync with the engine state (text boxes added from
+        // the menu, taps outside the text ending the edit, etc.).
+        setInterval(sync, 150);
+      }
+
+      // ------------------------------------- TAB fret entry keypad
+      // Local patch (web/android): in TAB note input a tap on a staff line
+      // creates a note with fret 0, and the fret number is typed afterwards
+      // (hardware keyboard: digits 0-9, see the "fret-N" actions). On a touch
+      // screen that keyboard is missing, so when the engine reports an active
+      // TAB note-input position with a note on the current string
+      // (tabFretInputInfo / tabFretInputTick) this on-screen numeric keypad is
+      // shown: digits set the fret (two-digit frets follow the same rules as
+      // the keyboard), Backspace removes the last digit, the X hides it.
+      function installTabFretPad() {
+        const pad = document.createElement('div');
+        pad.id = 'tabFretPad';
+        pad.hidden = true;
+
+        const valWrap = document.createElement('div');
+        valWrap.className = 'fret-value';
+        const valLabel = document.createElement('span');
+        valLabel.textContent = T('品位', 'Fret');
+        const valEl = document.createElement('b');
+        valEl.textContent = '0';
+        valWrap.appendChild(valLabel);
+        valWrap.appendChild(valEl);
+        pad.appendChild(valWrap);
+
+        let active = false;
+        let maxFret = 19;
+        let pending = 0;
+        let padKey = '';
+        let dismissedKey = '';
+
+        const callSetFret = (v) => {
+          try {
+            const M = getMod();
+            if (M && typeof M.ccall === 'function') M.ccall('setTabFret', null, ['number'], [v]);
+          } catch (e) { /* ignore */ }
+        };
+        const render = () => { valEl.textContent = String(pending); };
+        const showPad = () => {
+          if (active) return;
+          active = true;
+          pad.hidden = false;
+          render();
+        };
+        const hidePad = () => {
+          if (!active) return;
+          active = false;
+          pad.hidden = true;
+        };
+
+        for (let d = 0; d <= 9; d++) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'fret-key';
+          b.textContent = String(d);
+          b.addEventListener('click', () => {
+            if (!active) return;
+            let next;
+            if (pending <= 0) {
+              next = d;
+            } else {
+              next = pending * 10 + d;
+              if (next > maxFret) next = d;
+            }
+            if (next > maxFret) next = maxFret;
+            pending = next;
+            callSetFret(pending);
+            render();
+          });
+          pad.appendChild(b);
+        }
+
+        const backBtn = document.createElement('button');
+        backBtn.type = 'button';
+        backBtn.className = 'fret-key fret-fn';
+        backBtn.textContent = '⌫';
+        backBtn.title = T('退格', 'Backspace');
+        backBtn.addEventListener('click', () => {
+          if (!active) return;
+          pending = Math.floor(pending / 10);
+          callSetFret(pending);
+          render();
+        });
+        pad.appendChild(backBtn);
+
+        const closeBtn = document.createElement('button');
+        closeBtn.type = 'button';
+        closeBtn.className = 'fret-key fret-close';
+        closeBtn.textContent = '✕';
+        closeBtn.title = T('收起键盘', 'Hide keypad');
+        closeBtn.addEventListener('click', () => {
+          if (!active) return;
+          dismissedKey = padKey;
+          hidePad();
+        });
+        pad.appendChild(closeBtn);
+
+        document.body.appendChild(pad);
+
+        // Poll the engine state (same cadence as the text bridge) and after
+        // taps, so the keypad appears as soon as a TAB note is created.
+        const sync = () => {
+          let info = -1;
+          let tick = 0;
+          try {
+            const M = getMod();
+            if (M && typeof M._tabFretInputInfo === 'function') {
+              info = M._tabFretInputInfo() | 0;
+              if (info >= 0 && typeof M._tabFretInputTick === 'function') tick = M._tabFretInputTick() | 0;
+            }
+          } catch (e) { info = -1; }
+
+          if (info < 0) {
+            hidePad();
+            padKey = '';
+            dismissedKey = '';
+            return;
+          }
+
+          const fret = info & 0xff;
+          maxFret = (info >> 8) & 0xff;
+          const key = tick + ':' + ((info >> 8) & 0xff) + ':' + ((info >> 16) & 0xff);
+          if (key !== padKey) {
+            // new input position / string: start from the engine's fret
+            pending = fret;
+            padKey = key;
+          } else if (fret !== pending) {
+            // engine state is authoritative (e.g. hardware keyboard)
+            pending = fret;
+          }
+
+          if (padKey === dismissedKey) {
+            hidePad();
+            return;
+          }
+          showPad();
+          render();
+        };
+
+        setInterval(sync, 100);
+        document.addEventListener('pointerup', () => {
+          [60, 180, 400].forEach((ms) => setTimeout(sync, ms));
+        }, true);
+      }
+
+      // Start with a blank score (Untitled, piano grand staff) instead of
+      // the old bundled demo. ?score=<url> overrides it for testing.
+      async function loadDefaultScore() {
+        const override = new URLSearchParams(location.search).get('score');
+        const first = override
+          ? { url: override, name: override.split('/').pop() }
+          : { url: '/scores/blank-untitled.mscz', name: T('未命名乐谱.mscz', 'Untitled score.mscz') };
+        await loadUrl(first.url, first.name);
+      }
+
+      // Local patch (web/android): multi-score tabs - closing the last score
+      // tab leaves the engine without a project; open a fresh blank score so
+      // the app always shows something editable.
+      window.__mscoreAllProjectsClosed = function() {
+        (async () => {
+          if (!window.__engineReady || recoveryActive || recoveryDialogOpen || closePromptOpen) return;
+          try {
+            await loadDefaultScore();
+          } catch (err) {
+            console.error('[viewer] reload blank score failed', err);
+          }
+        })();
+      };
+
+      // Boot: first offer to recover an autosave draft (crash / kill /
+      // language-switch leftovers), otherwise open the bundled sample.
+      async function bootAfterEngine() {
+        recoveryActive = true;
+        let recovered = false;
+        try {
+          const res = await fetch('/api/draft/meta');
+          if (res.ok) {
+            const meta = await res.json();
+            if (meta && meta.exists) {
+              const take = await showRecoveryDialog(meta);
+              if (take) {
+                const br = await fetch('/api/draft/bytes');
+                if (br.ok) {
+                  const buf = new Uint8Array(await br.arrayBuffer());
+                  if (buf.length > 32) {
+                    recoveryLoading = true;
+                    try {
+                      await loadScoreBytes(meta.name || T('恢复的乐谱.mscz', 'Recovered score.mscz'), buf);
+                      const M = getMod();
+                      if (M && typeof M._markRecoveredUnsaved === 'function') M._markRecoveredUnsaved();
+                      const info = undoInfo();
+                      lastDraftKey = draftKey(info);
+                      lastDraftAt = Date.now();
+                      hadDraft = true;
+                    } finally {
+                      recoveryLoading = false;
+                    }
+                    recovered = true;
+                    const info = undoInfo();
+                    lastDraftKey = draftKey(info);
+                    lastDraftAt = Date.now();
+                    hadDraft = true;
+                    toast(T('已恢复自动保存的乐谱，请记得保存', 'Recovered autosaved score — remember to save'), 5200);
+                  }
+                }
+              }
+              if (!recovered) await clearRecoveryDraft();
+            }
+          }
+        } catch (e) {
+          console.error('[viewer] recovery check failed', e);
+        }
+        recoveryActive = false;
+        if (recovered) {
+          startDraftWatcher();
+          return;
+        }
+        // Start with a blank score (Untitled, piano grand staff) instead of
+        // the old bundled demo. ?score=<url> overrides it for testing.
+        try {
+          await loadDefaultScore();
+        } catch (err) {
+          console.error('default score load failed', err);
+          setStatus(T('加载空白谱失败：', 'Failed to load the blank score: ') + err.message);
+        }
+        // Deferred audio/view-state updates a few seconds after loading can
+        // flag the fresh blank score as "unsaved" although nothing was edited.
+        // Suppress autosave/protection briefly, then clear the flag and
+        // re-baseline; any change after the settle window behaves normally.
+        settlingDefault = true;
+        const settleDefaultClean = () => {
+          try {
+            const M = getMod();
+            if (M && typeof M._markProjectCleanIfUntouched === 'function') {
+              M._markProjectCleanIfUntouched();
+              markEngineBaseline();
+            }
+            lastDraftKey = '';
+            lastDraftAt = 0;
+            hadDraft = false;
+          } catch (e) { /* ignore */ }
+        };
+        setTimeout(settleDefaultClean, 2500);
+        setTimeout(() => { settleDefaultClean(); settlingDefault = false; }, 6000);
+        startDraftWatcher();
+      }
+
+      try {
+        showUi(spinner);
+        status.innerHTML = T('正在加载引擎…', 'Loading engine…');
+        setState('boot', T('探测 ', 'probe ') + caps);
+
+        window.muapi = await createMuApi({
+          screen: screen,
+          onLoaded: () => {
+            console.log('[viewer] engine loaded');
+            window.__engineReady = true;
+            setState('ready', '');
+            post('ready', { version: '4.7.4' });
+            showUi(screen);
+            uiEventLoop();
+            bootAfterEngine();
+          },
+          onLog: line => {
+            status.innerHTML = 'wasm: ' + String(line).split('\n').slice(-2).join(' | ');
+            setState('boot', 'wasm: ' + String(line).split('\n').slice(-2).join(' | '));
+            post('log', { line: String(line) });
+          },
+          onExit: function(exitData) {
+            console.error('[viewer] onExit', JSON.stringify(exitData), exitData);
+            status.innerHTML = T('引擎已退出', 'Engine exited');
+            status.innerHTML += exitData.code !== undefined ? T('，代码 ', ', code ') + exitData.code : '';
+            status.innerHTML += exitData.text !== undefined ? ' (' + exitData.text + ')' : '';
+            status.innerHTML += T('（详情见控制台）', ' (see console for details)');
+            setState('error', T('引擎已退出', 'Engine exited') + (exitData.text ? T('：', ': ') + exitData.text : ''));
+            showUi(spinner);
+            post('error', { message: T('引擎已退出', 'Engine exited') + (exitData.text ? T('：', ': ') + exitData.text : '') });
+          },
+          onProjectSaved: async function(data, savedName, isCurrent) {
+            // data is a view on the wasm heap: copy before any await.
+            const bytes = data && data.slice ? data.slice() : new Uint8Array(data || []);
+            // Local patch (web/android): multi-score tabs - each saved score is
+            // written under its own name; the engine already moved that
+            // project's "unmodified" baseline before calling us.
+            const name = saveFileNameFor(savedName);
+            const current = (isCurrent === undefined) ? true : !!isCurrent;
+            console.log('[viewer] onProjectSaved len:', bytes.length, 'name:', name, 'current:', current);
+            post('saved', { name: name, data: bytes });
+            let ok = false;
+            try {
+              // Save goes to the public Downloads/MuseScore folder (the shell
+              // falls back to app storage on old devices), so saved scores are
+              // visible in file managers and to other apps.
+              const res = await fetch('/api/export-file?name=' + encodeURIComponent(name) + '&kind=save', {
+                method: 'POST',
+                body: bytes,
+              });
+              const json = await res.json();
+              if (json && json.ok) {
+                ok = true;
+                if (current) await clearRecoveryDraft();
+                toast(T('已保存：', 'Saved: ') + json.path, 4200);
+              } else {
+                toast(T('保存失败：', 'Save failed: ') + ((json && json.error) || 'unknown'), 6000);
+              }
+            } catch (e) {
+              console.error('[viewer] save api failed', e);
+              toast(T('保存失败：', 'Save failed: ') + e.message, 6000);
+            }
+            if (protectedAction && protectedAction.waitingSave) {
+              // Local patch (web/android): the close check saves every dirty
+              // tab in turn. Tell the engine the write finished; it continues
+              // with the next dirty tab or asks the page to proceed.
+              protectedAction.waitingSave = false;
+              let continued = false;
+              try {
+                const M = getMod();
+                if (M && typeof M._continueCloseCheck === 'function') {
+                  M._continueCloseCheck(ok ? 1 : 0);
+                  continued = true;
+                }
+              } catch (e) { /* ignore */ }
+              if (!continued) {
+                const act = protectedAction;
+                protectedAction = null;
+                protectedOnCancel = null;
+                if (ok) {
+                  await proceedProtected(act, true);
+                } else {
+                  abortProtected();
+                }
+              }
+            }
+            return ok;
+          },
+          onProjectExported: function(suffix, page, pageCount, data) {
+            const bytes = data && data.slice ? data.slice() : new Uint8Array(data || []);
+            handleExported(String(suffix), Number(page) || 0, Number(pageCount) || 1, bytes);
+          },
+          onProjectExportFailed: function(suffix, message) {
+            handleExportFailed(String(suffix), String(message || 'unknown'));
+          }
+        });
+
+        // Route the engine's File > Open dialog through the Android picker.
+        installFileOpenBridge(window.muapi.Module);
+        // Mirror the Android keyboard / IME into score text editing.
+        installTextEditBridge();
+        // On-screen fret keypad for TAB note input.
+        installTabFretPad();
+
+        // Only 'click' counts as a user activation on GeckoView (pointerdown
+        // does not), so the resume has to happen inside the click handler.
+        // The engine's playback toolbar drives transport itself; the shell
+        // only has to start the audio engine inside the first user gesture.
+        // The engine ignores "play" until its audio engine is up, so when that
+        // first tap lands on the toolbar's play button we arm a short retry
+        // that starts playback as soon as the engine allows it - otherwise the
+        // very first tap would need to be repeated.
+        let armFirstPlay = false;
+        const runAction = (code) => {
+          try {
+            const M = window.muapi && window.muapi.Module;
+            if (M && typeof M.ccall === 'function') M.ccall('dispatchAction', null, ['string'], [code]);
+          } catch (e) { /* ignore */ }
+        };
+        document.addEventListener('click', (ev) => {
+          const freshAudio = !audioRequested;
+          kickAudio();
+          nudgeAudio();
+          if (!freshAudio) return;
+          try {
+            // Playback toolbar play button in CSS px (top-left toolbar row,
+            // scales with the window like the rest of the Qt canvas).
+            const x = ev.clientX;
+            const y = ev.clientY;
+            if (x < 40 || x > 78 || y < 28 || y > 68) return;
+            armFirstPlay = true;
+            let tries = 0;
+            const timer = setInterval(() => {
+              tries++;
+              if (!armFirstPlay || tries > 60) {
+                clearInterval(timer);
+                armFirstPlay = false;
+                return;
+              }
+              try {
+                const M = window.muapi && window.muapi.Module;
+                if (!M) return;
+                const started = M._isAudioStarted ? M._isAudioStarted() : 0;
+                const allowed = M._isPlaybackAllowed ? M._isPlaybackAllowed() : 0;
+                const playing = M._isPlaybackActive ? M._isPlaybackActive() : 0;
+                if (!started || !allowed || playing) return;
+                clearInterval(timer);
+                armFirstPlay = false;
+                runAction('play');
+              } catch (e) {
+                clearInterval(timer);
+                armFirstPlay = false;
+              }
+            }, 250);
+          } catch (e) { /* ignore */ }
+        }, { capture: true });
+
+        // Host command channel (optional embedding; harmless in the app).
+        window.addEventListener('message', async (event) => {
+          const msg = event.data;
+          if (!msg || msg.source !== 'mscore-web-engine-host') return;
+          if (msg.type === 'load-score') {
+            const payload = msg.payload || {};
+            const data = payload.data;
+            if (!data || !window.muapi) {
+              console.warn('[viewer] load-score ignored (no data or engine not ready)');
+              return;
+            }
+            try {
+              const raw = data instanceof Uint8Array ? data : new Uint8Array(data);
+              await loadScoreBytes(payload.name || 'score.mscz', raw);
+              post('score-loaded', { name: payload.name || '' });
+            } catch (error) {
+              console.error('[viewer] load-score failed', error);
+              post('error', { message: error instanceof Error ? error.message : String(error) });
+            }
+          } else if (msg.type === 'save-score') {
+            try {
+              const M = window.muapi && window.muapi.Module;
+              if (M && typeof M._saveScore === 'function') M._saveScore();
+            } catch (e) { console.error('[viewer] save-score failed', e); }
+          }
+        });
+      } catch (e) {
+        console.error(e);
+        console.error(e.stack);
+        lastError(T('加载失败', 'Load failed'), e);
+      }
+    </script>
+    <script src="MuseScoreStudio.js"></script>
+  </body>
+</html>
