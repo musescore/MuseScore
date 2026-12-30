@@ -22,6 +22,8 @@
 
 #include "editstyle.h"
 
+#include <algorithm>
+
 #include <QAnyStringView>
 #include <QButtonGroup>
 #include <QQmlContext>
@@ -1377,6 +1379,7 @@ void EditStyle::classBegin()
 void EditStyle::showEvent(QShowEvent* ev)
 {
     setValues();
+    updateCrossMeasureValuesVisibility();
     pageList->setFocus();
     projectSession()->currentNotation()->undoStack()->prepareChanges(muse::TranslatableString("undoableAction", "Edit style"));
     buttonApplyToAllParts->setEnabled(projectSession()->currentNotation()->style()->canApplyToAllParts());
@@ -2726,4 +2729,14 @@ void EditStyle::updateOversizedNoteheadsState()
     oversizedNoteheads->setEnabled(canChoose);
     oversizedNoteheads->setChecked(canChoose && styleValue(StyleId::oversizedNoteheads).toBool());
     oversizedNoteheads->blockSignals(false);
+}
+
+// Only when the dialog opens, so that the option stays visible after turning it off
+void EditStyle::updateCrossMeasureValuesVisibility()
+{
+    const std::vector<Score*> scores = projectSession()->currentNotation()->elements()->msScore()->scoreList();
+    const bool inUse = std::any_of(scores.cbegin(), scores.cend(), [](const Score* score) {
+        return score->style().styleB(Sid::crossMeasureValues);
+    });
+    crossMeasureValues->setVisible(inUse || configuration()->showCrossMeasureValuesOption());
 }

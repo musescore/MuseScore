@@ -46,6 +46,8 @@ static const Settings::Key AUTO_CLOSE_PERCUSSION_PANEL_KEY(module_name, "ui/auto
 static const Settings::Key SHOW_PERCUSSION_PANEL_SWAP_DIALOG(module_name,  "ui/showPercussionPanelPadSwapDialog");
 static const Settings::Key PERCUSSION_PANEL_MOVE_MIDI_NOTES_AND_SHORTCUTS(module_name,  "ui/percussionPanelMoveMidiNotesAndShortcuts");
 
+static const Settings::Key SHOW_CROSS_MEASURE_VALUES_OPTION(module_name, "ui/showCrossMeasureValuesOption");
+
 NotationSceneConfiguration::NotationSceneConfiguration()
 {
 }
@@ -94,6 +96,11 @@ void NotationSceneConfiguration::init()
     settings()->valueChanged(PERCUSSION_PANEL_MOVE_MIDI_NOTES_AND_SHORTCUTS).onReceive(this, [this](const Val&) {
         m_percussionPanelMoveMidiNotesAndShortcutsChanged.notify();
     });
+
+    settings()->setDefaultValue(SHOW_CROSS_MEASURE_VALUES_OPTION, Val(false));
+    settings()->setDescription(SHOW_CROSS_MEASURE_VALUES_OPTION,
+                               muse::trc("notation", "Show the experimental style setting for note values across measure boundaries"));
+    settings()->setCanBeManuallyEdited(SHOW_CROSS_MEASURE_VALUES_OPTION, true);
 }
 
 bool NotationSceneConfiguration::isSmoothPanning() const
@@ -209,4 +216,9 @@ void NotationSceneConfiguration::setPercussionPanelMoveMidiNotesAndShortcuts(boo
 Notification NotationSceneConfiguration::percussionPanelMoveMidiNotesAndShortcutsChanged() const
 {
     return m_percussionPanelMoveMidiNotesAndShortcutsChanged;
+}
+
+bool NotationSceneConfiguration::showCrossMeasureValuesOption() const
+{
+    return settings()->value(SHOW_CROSS_MEASURE_VALUES_OPTION).toBool();
 }

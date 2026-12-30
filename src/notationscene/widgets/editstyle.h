@@ -160,6 +160,7 @@ private slots:
     void resetUserStyleName();
     void updateParenthesisIndicatingTiesGroupState();
     void updateOversizedNoteheadsState();
+    void updateCrossMeasureValuesVisibility();
 
 private:
     QString m_currentPageCode;
