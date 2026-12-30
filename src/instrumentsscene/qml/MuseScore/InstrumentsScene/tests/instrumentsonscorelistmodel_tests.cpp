@@ -145,13 +145,16 @@ protected:
         m_guitar.trackName = u"Guitar";
         m_guitar.family = &m_strings;
         m_guitar.sequenceOrder = 2;
+        m_guitar.tablatureLink = TablatureLink::HasTablature;
 
         m_guitarTablature.id = u"guitar-tablature";
         m_guitarTablature.trackName = u"Guitar (tablature)";
         m_guitarTablature.initId = m_guitar.id;
         m_guitarTablature.staffTypePreset = StaffType::preset(StaffTypes::TAB_6COMMON);
+        m_guitarTablature.tablatureLink = TablatureLink::IsTablature;
 
         m_group.instrumentTemplates = { &m_flute, &m_violin, &m_guitar, &m_guitarTablature };
+        m_group.tablatureTemplates = { &m_guitarTablature };
         instrumentGroups.push_back(&m_group);
     }
 
@@ -168,6 +171,11 @@ protected:
         }
 
         return result;
+    }
+
+    static QVariantMap newInstrument(const QString& id, TablatureOption option = TablatureOption::Notation)
+    {
+        return { { "instrumentId", id }, { "tablatureOption", static_cast<int>(option) } };
     }
 
     const Part* addPart(const String& name, const String& instrumentId = String(), bool soloist = false)
@@ -355,7 +363,7 @@ TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, Load_Again_ReplacesRow
     // [GIVEN] A is listed, and a flute was added to the model
     addPart(u"A");
     m_model->load();
-    m_model->addInstruments({ "flute" });
+    m_model->addInstruments({ newInstrument("flute") });
 
     // [WHEN] The model is loaded again
     m_model->load();
@@ -503,7 +511,7 @@ TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, AddInstruments_AddsNew
     m_model->load();
 
     // [WHEN] A violin is added
-    m_model->addInstruments({ "violin" });
+    m_model->addInstruments({ newInstrument("violin") });
 
     // [THEN] It's listed with its template's name and description, as new
     EXPECT_EQ(rowNames(), QStringList({ "Violin" }));
@@ -525,7 +533,7 @@ TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, AddInstruments_WithTab
     m_model->load();
 
     // [WHEN] A guitar, which has a tablature version, is added
-    m_model->addInstruments({ "guitar" });
+    m_model->addInstruments({ newInstrument("guitar") });
 
     // [THEN] It's offered the tablature option, as notation
     const int notation = static_cast<int>(TablatureOption::Notation);
@@ -539,7 +547,7 @@ TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, AddInstruments_SkipsUn
     m_model->load();
 
     // [WHEN] An instrument without a template is added
-    const int row = m_model->addInstruments({ "unknown" });
+    const int row = m_model->addInstruments({ newInstrument("unknown") });
 
     // [THEN] Nothing is listed, and no row is returned
     EXPECT_EQ(m_model->rowCount(), 0);
@@ -555,7 +563,7 @@ TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, AddInstruments_Inserts
     m_model->load();
 
     // [WHEN] Another flute is added
-    const int row = m_model->addInstruments({ "flute" });
+    const int row = m_model->addInstruments({ newInstrument("flute") });
 
     // [THEN] It goes after the flute, before the violin, and its row is returned
     EXPECT_EQ(rowNames(), QStringList({ "A", "Flute", "B" }));
@@ -568,7 +576,7 @@ TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, SetData_TablatureOptio
 {
     // [GIVEN] A guitar was added
     m_model->load();
-    m_model->addInstruments({ "guitar" });
+    m_model->addInstruments({ newInstrument("guitar") });
 
     // [WHEN] It's set to tablature and notation
     const int option = static_cast<int>(TablatureOption::TablatureAndNotation);
@@ -583,7 +591,7 @@ TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, SetData_TablatureOptio
 {
     // [GIVEN] A violin was added
     m_model->load();
-    m_model->addInstruments({ "violin" });
+    m_model->addInstruments({ newInstrument("violin") });
 
     // [WHEN] It's set to tablature
     // [THEN] Nothing changes: it has no tablature version
@@ -979,7 +987,7 @@ TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, AddInstruments_GroupSo
     m_model->load();
 
     // [WHEN] A violin is added
-    m_model->addInstruments({ "violin" });
+    m_model->addInstruments({ newInstrument("violin") });
 
     // [THEN] The order isn't customized
     EXPECT_EQ(m_model->orders(), QStringList({ "Orchestral", "Choral", "Custom" }));
@@ -997,7 +1005,7 @@ TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, AddInstruments_NotInsi
     m_model->load();
 
     // [WHEN] A flute is added (which sorts between the group's flute and violin)
-    m_model->addInstruments({ "flute" });
+    m_model->addInstruments({ newInstrument("flute") });
 
     // [THEN] It goes after the whole group
     EXPECT_EQ(rowNames(), QStringList({ "S", "B", "C", "Flute" }));
@@ -1262,7 +1270,7 @@ TEST_F(InstrumentsScene_InstrumentsOnScoreListModelTests, AddInstruments_GroupHe
     m_model->load();
 
     // [WHEN] A violin is added
-    m_model->addInstruments({ "violin" });
+    m_model->addInstruments({ newInstrument("violin") });
 
     // [THEN] The instruments are in orchestral order: it isn't customized
     EXPECT_EQ(m_model->orders(), QStringList({ "Orchestral", "Choral", "Custom" }));

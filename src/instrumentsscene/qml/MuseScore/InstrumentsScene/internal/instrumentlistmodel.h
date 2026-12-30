@@ -72,7 +72,7 @@ public:
     Q_INVOKABLE void setSearchText(const QString& text);
 
     Q_INVOKABLE void selectInstrument(int instrumentIndex);
-    Q_INVOKABLE QStringList selectedInstrumentIdList() const;
+    Q_INVOKABLE QVariantList selectedInstruments() const;
 
 public slots:
     void setCurrentGenreIndex(int index);
@@ -95,7 +95,8 @@ private:
         RoleDescription,
         RoleIsSelected,
         RoleTraits,
-        RoleCurrentTraitIndex
+        RoleCurrentTraitIndex,
+        RoleTablatureOption // for instruments whose current template has a tablature version, else -1
     };
 
     struct CombinedInstrument
@@ -103,6 +104,7 @@ private:
         QString name;
         notation::InstrumentTemplateList templates;
         size_t currentTemplateIndex = 0;
+        notation::TablatureOption tablatureOption = notation::TablatureOption::Notation;
 
         bool operator==(const CombinedInstrument& instrument) const
         {
@@ -125,6 +127,7 @@ private:
 
     bool isInstrumentAccepted(const notation::InstrumentTemplate& instrument, bool compareWithCurrentGroup = true) const;
     bool isInstrumentIndexValid(int index) const;
+    bool hasTablatureChoice(const CombinedInstrument& instrument) const;
 
     void setCurrentGenre(const QString& genreId);
     void setCurrentGroup(const QString& groupId);

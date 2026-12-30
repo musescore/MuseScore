@@ -88,7 +88,7 @@ public:
     Q_INVOKABLE void load();
 
     //! Returns the first added instrument's row, or -1 if none was added
-    Q_INVOKABLE int addInstruments(const QStringList& instrumentIdList);
+    Q_INVOKABLE int addInstruments(const QVariantList& instruments);
 
     //! extend: Shift+click
     Q_INVOKABLE void selectRow(int row, bool extend = false);

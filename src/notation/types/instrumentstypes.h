@@ -39,6 +39,7 @@ static constexpr int MAX_STAVES  = 4;
 using Instrument = mu::engraving::Instrument;
 using InstrumentTemplate = mu::engraving::InstrumentTemplate;
 using TablatureOption = mu::engraving::TablatureOption;
+using TablatureLink = mu::engraving::TablatureLink;
 using InstrumentTrait = mu::engraving::Trait;
 using TraitType = mu::engraving::TraitType;
 using ScoreOrder = mu::engraving::ScoreOrder;

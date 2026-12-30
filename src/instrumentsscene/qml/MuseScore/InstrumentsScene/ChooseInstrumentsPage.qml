@@ -84,7 +84,7 @@ Rectangle {
         id: prv
 
         function addSelectedInstrumentsToScore() {
-            scoreListLoader.item.addInstruments(instrumentsModel.selectedInstrumentIdList())
+            scoreListLoader.item.addInstruments(instrumentsModel.selectedInstruments())
         }
     }
 
@@ -171,8 +171,8 @@ Rectangle {
         id: scoreListComp
 
         RowLayout {
-            function addInstruments(instrumentIds) {
-                instrumentsOnScoreView.addInstruments(instrumentIds)
+            function addInstruments(instruments) {
+                instrumentsOnScoreView.addInstruments(instruments)
             }
 
             spacing: 12

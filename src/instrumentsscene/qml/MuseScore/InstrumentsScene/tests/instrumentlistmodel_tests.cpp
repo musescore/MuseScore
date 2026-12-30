@@ -107,11 +107,13 @@ protected:
         // A guitar; its tablature version; a guitar based on it without tablature; and a second tablature version
         InstrumentGroup& plucked = addGroup(u"plucked", u"Plucked strings");
 
-        addTemplate(u"guitar", u"Guitar", plucked, m_common);
+        InstrumentTemplate& guitar = addTemplate(u"guitar", u"Guitar", plucked, m_common);
+        guitar.tablatureLink = TablatureLink::HasTablature;
 
         InstrumentTemplate& tablature = addTemplate(u"guitar-tablature", u"Guitar (tablature)", plucked, m_common);
         tablature.initId = u"guitar";
         tablature.staffTypePreset = StaffType::preset(StaffTypes::TAB_6COMMON);
+        tablature.tablatureLink = TablatureLink::IsTablature;
 
         InstrumentTemplate& steel = addTemplate(u"guitar-steel", u"Steel guitar", plucked, m_common);
         steel.initId = u"guitar";
@@ -119,6 +121,8 @@ protected:
         InstrumentTemplate& simpleTablature = addTemplate(u"guitar-tablature-simple", u"Guitar (simple tablature)", plucked, m_common);
         simpleTablature.initId = u"guitar";
         simpleTablature.staffTypePreset = StaffType::preset(StaffTypes::TAB_6SIMPLE);
+
+        plucked.tablatureTemplates = { &tablature, &simpleTablature };
     }
 
     InstrumentGroup& addGroup(const String& id, const String& name)
@@ -146,6 +150,11 @@ protected:
         m_templates.push_back(&templ);
 
         return templ;
+    }
+
+    static QVariantMap newInstrument(const QString& id, TablatureOption option = TablatureOption::Notation)
+    {
+        return { { "instrumentId", id }, { "tablatureOption", static_cast<int>(option) } };
     }
 
     int role(const QByteArray& name) const
@@ -275,7 +284,7 @@ TEST_F(InstrumentsScene_InstrumentListModelTests, SetData_CurrentTraitIndex_Sele
     // [THEN] The C trumpet is shown and selected
     EXPECT_EQ(rowData(0, "currentTraitIndex").toInt(), 1);
     EXPECT_EQ(rowData(0, "description").toString(), "A C trumpet");
-    EXPECT_EQ(m_model->selectedInstrumentIdList(), QStringList({ "trumpet-c" }));
+    EXPECT_EQ(m_model->selectedInstruments(), QVariantList({ newInstrument("trumpet-c") }));
 }
 
 // ---- Selection
@@ -291,7 +300,7 @@ TEST_F(InstrumentsScene_InstrumentListModelTests, SelectInstrument_SelectsRow)
     // [THEN] It's selected, and described
     EXPECT_TRUE(m_model->hasSelection());
     EXPECT_TRUE(rowData(0, "isSelected").toBool());
-    EXPECT_EQ(m_model->selectedInstrumentIdList(), QStringList({ "flute" }));
+    EXPECT_EQ(m_model->selectedInstruments(), QVariantList({ newInstrument("flute") }));
 
     const QVariantMap selected = m_model->selectedInstrument().toMap();
     EXPECT_EQ(selected.value("instrumentId").toString(), "flute");
