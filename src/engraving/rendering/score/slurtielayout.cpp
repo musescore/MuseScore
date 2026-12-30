@@ -1786,8 +1786,14 @@ PointF SlurTieLayout::computeDefaultStartOrEndPoint(const Tie* tie, Grip startOr
     const bool noteIsHiddenFret = note->shouldHideFret();
     const int upSign = up ? -1 : 1;
     const int leftRightSign = start ? +1 : -1;
-    const double noteWidth = note->width();
-    const double noteHeight = note->height();
+    double noteWidth = note->width();
+    double noteHeight = note->height();
+    if (note->ldata()->hasTabCircle.value()) {
+        // the bbox includes the circle: place the tie by the fret mark, as without it
+        const StaffType* tab = note->staffType();
+        noteWidth = note->tabHeadWidth(tab);
+        noteHeight = (note->deadNote() ? tab->deadFretBoxH() : tab->fretBoxH()) * note->magS();
+    }
     const double spatium = tie->spatium();
 
     double baseX = (inside && !noteIsHiddenFret) ? (start ? noteWidth : 0.0) : noteOpticalCenterForTie(note, up);

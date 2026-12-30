@@ -299,7 +299,17 @@ void MaskLayout::maskTABStringLinesForFrets(StaffLines* staffLines, const Layout
                 continue;
             }
             if (!note->shouldHideFret() && (!linesThrough || note->fretConflict())) {
-                Shape noteShape = note->ldata()->bbox();
+                RectF noteRect = note->ldata()->bbox();
+                if (note->ldata()->hasTabCircle.value()) {
+                    // the circle is taller than the space between strings: cut only this note's string
+                    const RectF& circle = note->ldata()->tabCircleRect.value();
+                    const StaffType* tab = note->staffType();
+                    const double mags = note->magS();
+                    const double y = (note->deadNote() ? tab->deadFretBoxY() : tab->fretBoxY()) * mags;
+                    const double h = (note->deadNote() ? tab->deadFretBoxH() : tab->fretBoxH()) * mags;
+                    noteRect = RectF(circle.left(), y, circle.width(), h);
+                }
+                Shape noteShape = noteRect;
                 noteShape.translate(note->pagePos());
 
                 noteShape.pad(padding);
