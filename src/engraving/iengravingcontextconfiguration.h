@@ -31,8 +31,6 @@ class IEngravingContextConfiguration : MODULE_CONTEXT_INTERFACE
 public:
     virtual ~IEngravingContextConfiguration() = default;
 
-    virtual double guiScaling() const = 0;
-
     virtual bool isAccessibleEnabled() const = 0;
 };
 }

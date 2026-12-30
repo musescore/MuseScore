@@ -55,16 +55,6 @@ const modularity::IoCID TEST_CONTEXT_ID = 1;
 
 constexpr double VIEW_WIDTH = 800.0;
 constexpr double VIEW_HEIGHT = 600.0;
-
-//! NOTE The scaling is the zoom percentage / 100
-class NotationContextConfigurationMock : public INotationContextConfiguration
-{
-public:
-    MOCK_METHOD(double, guiScaling, (), (const, override));
-    MOCK_METHOD(double, notationScaling, (), (const, override));
-    MOCK_METHOD(double, scalingFromZoomPercentage, (int), (const, override));
-    MOCK_METHOD(int, zoomPercentageFromScaling, (double), (const, override));
-};
 }
 
 class Notation_NotationViewControllerTests : public ::testing::Test
@@ -73,15 +63,6 @@ protected:
     void SetUp() override
     {
         m_iocCtx = std::make_shared<modularity::Context>(TEST_CONTEXT_ID);
-
-        m_contextConfiguration = std::make_shared<NiceMock<NotationContextConfigurationMock> >();
-        ON_CALL(*m_contextConfiguration, scalingFromZoomPercentage(_)).WillByDefault([](int percentage) {
-            return percentage / 100.0;
-        });
-        ON_CALL(*m_contextConfiguration, zoomPercentageFromScaling(_)).WillByDefault([](double scaling) {
-            return static_cast<int>(std::lround(scaling * 100.0));
-        });
-        modularity::ioc(m_iocCtx)->registerExport<INotationContextConfiguration>(TEST_MODULE, m_contextConfiguration);
 
         m_sceneCommandController = std::make_shared<NiceMock<NotationSceneCommandControllerMock> >();
         modularity::ioc(m_iocCtx)->registerExport<INotationSceneCommandController>(TEST_MODULE, m_sceneCommandController);
@@ -118,6 +99,10 @@ protected:
         ON_CALL(m_view, viewSize()).WillByDefault(Return(SizeF(VIEW_WIDTH, VIEW_HEIGHT)));
         ON_CALL(m_view, setViewSize(SizeF(VIEW_WIDTH, VIEW_HEIGHT))).WillByDefault(Return());
         ON_CALL(m_view, currentScaling()).WillByDefault(Return(1.0));
+        ON_CALL(m_view, physicalSizeScaling()).WillByDefault(Return(1.0));
+        ON_CALL(m_view, zoomPercentage()).WillByDefault([this]() {
+            return static_cast<int>(std::lround(m_view.currentScaling() * 100.0));
+        });
 
         m_controller = std::make_shared<NotationViewController>(&m_view, m_iocCtx);
         m_sceneController = std::make_shared<NotationSceneController>(&m_scene, m_iocCtx);
@@ -145,7 +130,6 @@ protected:
     }
 
     modularity::ContextPtr m_iocCtx;
-    std::shared_ptr<NotationContextConfigurationMock> m_contextConfiguration;
     std::shared_ptr<NotationSceneCommandControllerMock> m_sceneCommandController;
     std::shared_ptr<NotationConfigurationMock> m_configuration;
     std::shared_ptr<NotationSelectionMock> m_selection;

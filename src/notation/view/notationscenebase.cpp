@@ -670,7 +670,7 @@ void NotationSceneBase::paintInteraction(Painter* painter)
         return;
     }
 
-    notation->painting()->paintInteraction(painter);
+    notation->painting()->paintInteraction(painter, m_view->currentScaling());
 }
 
 void NotationSceneBase::paintControls(Painter* painter)

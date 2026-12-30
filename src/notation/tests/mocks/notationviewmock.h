@@ -46,6 +46,8 @@ public:
     MOCK_METHOD(muse::RectF, fromLogical, (const muse::RectF&), (const, override));
 
     MOCK_METHOD(double, currentScaling, (), (const, override));
+    MOCK_METHOD(double, physicalSizeScaling, (), (const, override));
+    MOCK_METHOD(int, zoomPercentage, (), (const, override));
     MOCK_METHOD(void, setScaling, (double, const muse::PointF&, bool), (override));
     MOCK_METHOD(void, scaleBy, (double, const muse::PointF&), (override));
 

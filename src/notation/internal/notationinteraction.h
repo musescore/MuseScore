@@ -36,7 +36,6 @@
 #include "../view/viewtypes.h"
 #include "../inotationconfiguration.h"
 #include "../view/inotationviewconfiguration.h"
-#include "../inotationcontextconfiguration.h"
 #include "notation/iselectinstrumentscenario.h"
 #include "inotationundostack.h"
 
@@ -69,7 +68,6 @@ class NotationInteraction : public INotationInteraction, public IInteractionForS
     muse::GlobalInject<IClipboard> clipboard;
     muse::GlobalInject<engraving::rendering::ISingleRenderer> engravingRenderer;
     muse::GlobalInject<engraving::rendering::IEditModeRenderer> editModeRenderer;
-    muse::ContextInject<INotationContextConfiguration> contextConfiguration = { this };
     muse::ContextInject<ISelectInstrumentsScenario> selectInstrumentScenario = { this };
     muse::ContextInject<muse::IInteractive> interactive = { this };
 
@@ -457,19 +455,17 @@ private:
 
     double gridRaster(const EngravingItem* item, muse::Orientation orientation) const;
 
-    double currentScaling(muse::draw::Painter* painter) const;
-
     std::vector<ShadowNoteParams> previewNotes() const;
 
     bool shouldDrawInputPreview() const;
     void drawInputPreview(muse::draw::Painter* painter, const engraving::rendering::PaintOptions& opt);
 
-    void drawAnchorLines(muse::draw::Painter* painter);
+    void drawAnchorLines(muse::draw::Painter* painter, const engraving::rendering::PaintOptions& opt);
     void drawTextEditMode(muse::draw::Painter* painter, const engraving::rendering::PaintOptions& opt);
-    void drawSelectionRange(muse::draw::Painter* painter);
+    void drawSelectionRange(muse::draw::Painter* painter, const engraving::rendering::PaintOptions& opt);
     void drawGripPoints(muse::draw::Painter* painter, const engraving::rendering::PaintOptions& opt);
     void drawLasso(muse::draw::Painter* painter, const engraving::rendering::PaintOptions& opt);
-    void drawDrop(muse::draw::Painter* painter);
+    void drawDrop(muse::draw::Painter* painter, const engraving::rendering::PaintOptions& opt);
 
     EngravingItem* dropTarget(mu::engraving::EditData& ed) const;
     bool prepareDropStandardElement(const muse::PointF& pos, KeyboardModifiers modifiers);

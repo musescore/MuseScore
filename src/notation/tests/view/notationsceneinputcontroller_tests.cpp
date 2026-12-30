@@ -1379,17 +1379,6 @@ TEST_F(NotationSceneInputControllerTests, TextCursorRect_TextIsNotEdited_Provide
 
 // The inputs by the types of the events
 
-namespace {
-class NotationContextConfigurationMock : public INotationContextConfiguration
-{
-public:
-    MOCK_METHOD(double, guiScaling, (), (const, override));
-    MOCK_METHOD(double, notationScaling, (), (const, override));
-    MOCK_METHOD(double, scalingFromZoomPercentage, (int), (const, override));
-    MOCK_METHOD(int, zoomPercentageFromScaling, (double), (const, override));
-};
-}
-
 //! NOTE The pinch asks the view to scale by the factor at the center of the gesture
 class NotationSceneInputControllerPinchTests : public NotationSceneInputControllerTests
 {
@@ -1400,12 +1389,7 @@ public:
 
         m_iocCtx = std::make_shared<modularity::Context>(1);
 
-        auto contextConfiguration = std::make_shared<NiceMock<NotationContextConfigurationMock> >();
-        ON_CALL(*contextConfiguration, scalingFromZoomPercentage(_)).WillByDefault([](int percentage) {
-            return percentage / 100.0;
-        });
-        modularity::ioc(m_iocCtx)->registerExport<INotationContextConfiguration>("tests", contextConfiguration);
-
+        ON_CALL(m_view, physicalSizeScaling()).WillByDefault(Return(1.0));
         ON_CALL(*m_configuration, possibleZoomPercentageList()).WillByDefault(Return(std::vector<int> { 25, 100, 400 }));
         modularity::globalIoc()->registerExport<INotationConfiguration>("tests", m_configuration);
 

@@ -27,7 +27,6 @@
 #include "modularity/ioc.h"
 
 #include "../../inotationconfiguration.h"
-#include "../../inotationcontextconfiguration.h"
 #include "../../inotationinteraction.h"
 #include "../inotationviewcontroller.h"
 #include "../inotationview.h"
@@ -39,7 +38,6 @@ namespace mu::notation {
 class NotationViewController : public INotationViewController, public muse::Contextable
 {
     muse::GlobalInject<INotationConfiguration> configuration;
-    muse::ContextInject<INotationContextConfiguration> contextConfiguration = { this };
 
 public:
     NotationViewController(INotationView* view, const muse::modularity::ContextPtr& iocCtx);
@@ -89,11 +87,9 @@ private:
     void doZoomToWholePage();
     void doZoomToTwoPages();
     size_t currentZoomIndex() const;
-    int currentZoomPercentage() const;
     muse::PointF findZoomFocusPoint() const;
     void doSetZoom(int zoomPercentage, const muse::PointF& pos);
     double scalingFromZoomPercentage(int zoomPercentage) const;
-    int zoomPercentageFromScaling(double scaling) const;
     void setScaling(double scaling, const muse::PointF& pos = muse::PointF(), bool overrideZoomType = true);
 
     void moveScreen(int direction);

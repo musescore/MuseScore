@@ -153,7 +153,7 @@ void Paint::paintScore(Painter* painter, Score* score, const IScoreRenderer::Sco
             }
 
             if (!opt.isPrinting) {
-                DebugPaint::paintPageDebug(*painter, page, elements);
+                DebugPaint::paintPageDebug(*painter, page, elements, opt.viewScaling);
             }
 
             painter->endObject(); // page

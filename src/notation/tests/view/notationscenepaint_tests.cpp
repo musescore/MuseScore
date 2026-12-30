@@ -28,7 +28,6 @@
 #include "draw/bufferedpaintprovider.h"
 #include "draw/painter.h"
 #include "draw/utils/drawdatajson.h"
-#include "ui/iuicontextconfiguration.h"
 
 #include "engraving/iengravingcontextconfiguration.h"
 #include "engraving/tests/utils/scorerw.h"
@@ -36,7 +35,6 @@
 #include "engraving/dom/masterscore.h"
 #include "engraving/dom/measure.h"
 
-#include "notation/inotationcontextconfiguration.h"
 #include "notation/inotationinteraction.h"
 #include "notation/inotationpainting.h"
 #include "notation/internal/notation.h"
@@ -63,28 +61,10 @@ const String TEST_SCORE_PATH(u"data/test.mscx");
 const std::string TEST_MODULE("notation_utests");
 const modularity::IoCID TEST_CONTEXT_ID = 1;
 
-class UiContextConfigurationMock : public muse::ui::IUiContextConfiguration
-{
-public:
-    MOCK_METHOD(double, guiScaling, (), (const, override));
-    MOCK_METHOD(double, physicalDpi, (), (const, override));
-    MOCK_METHOD(double, logicalDpi, (), (const, override));
-};
-
 class EngravingContextConfigurationMock : public IEngravingContextConfiguration
 {
 public:
-    MOCK_METHOD(double, guiScaling, (), (const, override));
     MOCK_METHOD(bool, isAccessibleEnabled, (), (const, override));
-};
-
-class NotationContextConfigurationMock : public INotationContextConfiguration
-{
-public:
-    MOCK_METHOD(double, guiScaling, (), (const, override));
-    MOCK_METHOD(double, notationScaling, (), (const, override));
-    MOCK_METHOD(double, scalingFromZoomPercentage, (int), (const, override));
-    MOCK_METHOD(int, zoomPercentageFromScaling, (double), (const, override));
 };
 }
 
@@ -96,17 +76,8 @@ protected:
     {
         m_iocCtx = std::make_shared<modularity::Context>(TEST_CONTEXT_ID);
 
-        auto uiConfiguration = std::make_shared<NiceMock<UiContextConfigurationMock> >();
-        ON_CALL(*uiConfiguration, logicalDpi()).WillByDefault(Return(96.0));
-        modularity::ioc(m_iocCtx)->registerExport<muse::ui::IUiContextConfiguration>(TEST_MODULE, uiConfiguration);
-
         auto engravingConfiguration = std::make_shared<NiceMock<EngravingContextConfigurationMock> >();
-        ON_CALL(*engravingConfiguration, guiScaling()).WillByDefault(Return(1.0));
         modularity::ioc(m_iocCtx)->registerExport<IEngravingContextConfiguration>(TEST_MODULE, engravingConfiguration);
-
-        auto notationContextConfiguration = std::make_shared<NiceMock<NotationContextConfigurationMock> >();
-        ON_CALL(*notationContextConfiguration, guiScaling()).WillByDefault(Return(1.0));
-        modularity::ioc(m_iocCtx)->registerExport<INotationContextConfiguration>(TEST_MODULE, notationContextConfiguration);
 
         modularity::ioc(m_iocCtx)->registerExport<ISelectInstrumentsScenario>(TEST_MODULE,
                                                                               std::make_shared<NiceMock<SelectInstrumentsScenarioMock> >());
@@ -177,6 +148,7 @@ protected:
 
             INotationPainting::ViewOptions opt;
             opt.frameRect = m_scene->view()->toLogical(viewRect);
+            opt.viewScaling = m_scene->view()->currentScaling();
             m_realNotation->painting()->paintView(painter, opt);
         });
     }
@@ -245,6 +217,7 @@ TEST_F(Notation_NotationScenePaintTests, View_PaintsOnlyTheScore)
 
         INotationPainting::ViewOptions opt;
         opt.frameRect = view.toLogical(viewRect);
+        opt.viewScaling = view.currentScaling();
         opt.isPaintInteraction = false;
         m_realNotation->painting()->paintView(painter, opt);
     });
@@ -253,4 +226,27 @@ TEST_F(Notation_NotationScenePaintTests, View_PaintsOnlyTheScore)
 
     //! [THEN] The scene in the same matrix paints the selection over it
     EXPECT_NE(frame, recordTheFrameAtOnce(viewRect));
+}
+
+TEST_F(Notation_NotationScenePaintTests, Paint_PainterScaledByTheDevicePixelRatio_KeepsItsScaling)
+{
+    constexpr double DEVICE_PIXEL_RATIO = 1.4;
+
+    //! [GIVEN] The zoom 150%, the painter is already scaled by the device pixel ratio of the window
+    m_scene->view()->setMatrix(Transform().scale(1.5, 1.5));
+
+    Transform transform;
+    record([this, &transform](Painter* painter) {
+        painter->scale(DEVICE_PIXEL_RATIO, DEVICE_PIXEL_RATIO);
+
+        //! [WHEN] The view paints the frame
+        m_scene->view()->paintView(painter, RectF(0, 0, 800, 600));
+        transform = painter->worldTransform();
+    });
+
+    //! [THEN] The points of the view are painted where the device has them
+    const PointF logicPos(1000, 2000);
+    const PointF expected = m_scene->view()->fromLogical(logicPos) * DEVICE_PIXEL_RATIO;
+    EXPECT_NEAR(transform.map(logicPos).x(), expected.x(), 1e-6);
+    EXPECT_NEAR(transform.map(logicPos).y(), expected.y(), 1e-6);
 }

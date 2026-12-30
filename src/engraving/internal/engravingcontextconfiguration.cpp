@@ -24,15 +24,6 @@
 
 using namespace mu::engraving;
 
-double EngravingContextConfiguration::guiScaling() const
-{
-    if (!uiConfiguration()) {
-        return 1.0;
-    }
-
-    return uiConfiguration()->guiScaling();
-}
-
 bool EngravingContextConfiguration::isAccessibleEnabled() const
 {
     if (!accessibilityController()) {

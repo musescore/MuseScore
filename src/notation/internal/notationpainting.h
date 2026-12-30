@@ -31,7 +31,6 @@
 #include "../view/inotationviewconfiguration.h"
 #include "engraving/iengravingconfiguration.h"
 #include "engraving/rendering/iscorerenderer.h"
-#include "ui/iuicontextconfiguration.h"
 
 namespace mu::engraving {
 class Score;
@@ -45,7 +44,6 @@ class NotationPainting : public INotationPainting, public muse::Contextable
     muse::GlobalInject<INotationViewConfiguration> notationViewConfiguration;
     muse::GlobalInject<engraving::IEngravingConfiguration> engravingConfiguration;
     muse::GlobalInject<engraving::rendering::IScoreRenderer> scoreRenderer;
-    muse::ContextInject<muse::ui::IUiContextConfiguration> uiConfiguration = { this };
 
 public:
     NotationPainting(Notation* notation);
@@ -59,7 +57,7 @@ public:
     muse::SizeF pageSizeInch(const Options& opt) const override;
 
     void paintView(muse::draw::Painter* painter, const ViewOptions& viewOpt) override;
-    void paintInteraction(muse::draw::Painter* painter) override;
+    void paintInteraction(muse::draw::Painter* painter, double viewScaling) override;
     void paintPdf(muse::draw::Painter* painter, const Options& opt) override;
     void paintPrint(muse::draw::Painter* painter, const Options& opt) override;
     void paintPng(muse::draw::Painter* painter, const Options& opt) override;
@@ -69,7 +67,7 @@ private:
 
     bool isPaintPageBorder() const;
     void doPaint(muse::draw::Painter* painter, const Options& opt, const muse::draw::Pixmap& pageWallpaper = muse::draw::Pixmap());
-    void doPaintInteraction(muse::draw::Painter* painter, bool invertColors);
+    void doPaintInteraction(muse::draw::Painter* painter, bool invertColors, double viewScaling);
     void paintPageBorder(muse::draw::Painter* painter, const mu::engraving::Page* page) const;
     void paintPageSheet(muse::draw::Painter* painter, const engraving::Page* page, const muse::RectF& pageRect, bool printPageBackground,
                         const muse::draw::Pixmap& pageWallpaper) const;

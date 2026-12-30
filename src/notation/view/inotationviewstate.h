@@ -58,6 +58,7 @@ public:
     virtual void setMatrix(const muse::draw::Transform& matrix, const void* sender) = 0;
 
     virtual muse::ValCh<int> zoomPercentage() const = 0;
+    virtual void setZoomPercentage(int percentage) = 0;
 
     virtual muse::ValCh<ZoomType> zoomType() const = 0;
     virtual void setZoomType(ZoomType type) = 0;

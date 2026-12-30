@@ -35,11 +35,9 @@
 #include "global/types/string.h"
 #include "ui/qml/Muse/Ui/qmlaccessible.h"
 #include "ui/iuiconfiguration.h"
-#include "ui/iuicontextconfiguration.h"
 #include "notation/notationtypes.h"
 #include "notation/inotationconfiguration.h"
 #include "notation/view/inotationviewconfiguration.h"
-#include "notation/inotationcontextconfiguration.h"
 #include "engraving/automation/automationdata.h"
 #include "engraving/automation/automationtypes.h"
 
@@ -55,11 +53,9 @@ namespace mu::notation {
 class NotationAutomationController : public muse::Contextable, public muse::async::Asyncable
 {
     muse::ContextInject<mu::project::IProjectSession> projectSession = { this };
-    muse::ContextInject<muse::ui::IUiContextConfiguration> uiContextConfiguration = { this };
     muse::GlobalInject<muse::ui::IUiConfiguration> uiConfiguration;
     muse::GlobalInject<INotationConfiguration> notationConfiguration;
     muse::GlobalInject<INotationViewConfiguration> notationViewConfiguration;
-    muse::ContextInject<INotationContextConfiguration> notationContextConfiguration = { this };
     muse::GlobalInject<mu::engraving::IEngravingConfiguration> engravingConfiguration;
 
 public:

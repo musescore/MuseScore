@@ -22,7 +22,6 @@
 #include "debugpaint.h"
 
 #include "iengravingconfiguration.h"
-#include "iengravingcontextconfiguration.h" // IWYU pragma: keep
 
 //#include "accessibility/accessibleitem.h"
 #include "dom/page.h"
@@ -64,7 +63,7 @@ static Color colorForPointer(const void* ptr)
     return Color(r, g, b, 128);
 }
 
-void DebugPaint::paintElementDebug(Painter& painter, const EngravingItem* item)
+void DebugPaint::paintElementDebug(Painter& painter, const EngravingItem* item, double viewScaling)
 {
     // Elements tree
     bool isDiagnosticSelected = item->score()->elementsProvider() ? item->score()->elementsProvider()->isSelected(item) : false;
@@ -125,8 +124,7 @@ void DebugPaint::paintElementDebug(Painter& painter, const EngravingItem* item)
 
         // Draw bbox
         if (isDiagnosticSelected || item->configuration()->debuggingOptions().showElementBoundingRects) {
-            double scaling = painter.worldTransform().m11() / item->contextConfiguration()->guiScaling();
-            Pen borderPen(DEBUG_ELTREE_SELECTED_COLOR, (item->selected() ? 2.0 : 1.0) / scaling);
+            Pen borderPen(DEBUG_ELTREE_SELECTED_COLOR, (item->selected() ? 2.0 : 1.0) / viewScaling);
 
             painter.setPen(borderPen);
             painter.setBrush(BrushStyle::NoBrush);
@@ -137,7 +135,7 @@ void DebugPaint::paintElementDebug(Painter& painter, const EngravingItem* item)
     painter.translate(-pos);
 }
 
-void DebugPaint::paintPageDebug(Painter& painter, const Page* page, const std::vector<EngravingItem*>& items)
+void DebugPaint::paintPageDebug(Painter& painter, const Page* page, const std::vector<EngravingItem*>& items, double viewScaling)
 {
     if (items.empty()) {
         return;
@@ -158,17 +156,15 @@ void DebugPaint::paintPageDebug(Painter& painter, const Page* page, const std::v
         return;
     }
 
-    double scaling = painter.worldTransform().m11() / items.front()->contextConfiguration()->guiScaling();
-
     painter.save();
 
     for (const EngravingItem* item : items) {
-        paintElementDebug(painter, item);
+        paintElementDebug(painter, item, viewScaling);
     }
 
     if (options.showSystemBoundingRects) {
         painter.setBrush(BrushStyle::NoBrush);
-        painter.setPen(Pen(Color::BLACK, 3.0 / scaling));
+        painter.setPen(Pen(Color::BLACK, 3.0 / viewScaling));
 
         for (const System* system : page->systems()) {
             PointF pt(system->ldata()->pos());
@@ -235,7 +231,7 @@ void DebugPaint::paintPageDebug(Painter& painter, const Page* page, const std::v
 
     if (options.showSegmentShapes) {
         painter.setBrush(BrushStyle::NoBrush);
-        Pen pen(Color(238, 238, 144), 2.0 / scaling);
+        Pen pen(Color(238, 238, 144), 2.0 / viewScaling);
 
         for (const System* system : page->systems()) {
             for (const MeasureBase* mb : system->measures()) {

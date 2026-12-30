@@ -30,6 +30,7 @@
 #include <QMimeData>
 #include <QPainter>
 #include <QPixmap>
+#include <QQuickWindow>
 #include <QScreen>
 #include <QtMath>
 
@@ -72,6 +73,12 @@ public:
         m_scene->redraw(rect);
     }
 
+    double physicalSizeScaling() const override
+    {
+        const QQuickWindow* window = m_scene->window();
+        return m_scene->uiConfiguration()->physicalDpi(window ? window->screen() : nullptr) / mu::engraving::DPI;
+    }
+
     Pixmap foregroundWallpaper() const override
     {
         return m_scene->foregroundWallpaper();
@@ -110,6 +117,17 @@ NotationScene::NotationScene(QQuickItem* parent)
     connect(this, &QQuickPaintedItem::heightChanged, this, [this]() {
         setSceneSize(SizeF(width(), height()));
         onViewSizeChanged();
+    });
+
+    connect(this, &QQuickItem::windowChanged, this, [this](QQuickWindow* window) {
+        disconnect(m_screenChangedConnection);
+
+        if (window) {
+            m_screenChangedConnection = connect(window, &QWindow::screenChanged, this, [this]() {
+                view()->updateZoomPercentage();
+            });
+            view()->updateZoomPercentage();
+        }
     });
 
     m_advanceTimer.setSingleShot(true);

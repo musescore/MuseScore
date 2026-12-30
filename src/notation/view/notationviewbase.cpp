@@ -185,6 +185,8 @@ void NotationViewBase::subscribeToViewStateMatrix()
     setMatrix(m_notation->viewState()->matrix());
     m_isLocalMatrixUpdate = false;
 
+    updateZoomPercentage();
+
     m_notation->viewState()->matrixChanged().onReceive(this, [this](const Transform& matrix, const void* sender) {
         if (sender != this) {
             m_isLocalMatrixUpdate = true;
@@ -306,11 +308,8 @@ void NotationViewBase::paintView(Painter* painter, const RectF& viewRect)
         return;
     }
 
-    const double guiScaling = notationContextConfiguration()->guiScaling();
-    Transform guiScalingCompensation;
-    guiScalingCompensation.scale(guiScaling, guiScaling);
-
-    painter->setWorldTransform(m_transform.matrix() * guiScalingCompensation);
+    // The painter may already be scaled by the device pixel ratio
+    painter->setWorldTransform(m_transform.matrix(), /*combine*/ true);
 
     paintNotation(painter, viewRect);
 }
@@ -323,6 +322,7 @@ void NotationViewBase::paintNotation(Painter* painter, const RectF& viewRect)
 
     INotationPainting::ViewOptions viewOpt;
     viewOpt.frameRect = toLogical(viewRect);
+    viewOpt.viewScaling = currentScaling();
     viewOpt.isPrinting = m_publishMode || m_readonly;
     viewOpt.isAutomation = m_notation->masterNotation()->automation()->isAutomationModeEnabled();
     viewOpt.pageWallpaper = foregroundWallpaper();
@@ -502,6 +502,23 @@ double NotationViewBase::currentScaling() const
     return m_transform.scaling();
 }
 
+double NotationViewBase::physicalSizeScaling() const
+{
+    return 1.0;
+}
+
+int NotationViewBase::zoomPercentage() const
+{
+    return static_cast<int>(std::round(currentScaling() * 100.0 / physicalSizeScaling()));
+}
+
+void NotationViewBase::updateZoomPercentage()
+{
+    if (m_syncMatrixWithViewState && m_notation) {
+        m_notation->viewState()->setZoomPercentage(zoomPercentage());
+    }
+}
+
 void NotationViewBase::setScaling(double scaling, const PointF& pos, bool overrideZoomType)
 {
     TRACEFUNC;
@@ -675,6 +692,7 @@ void NotationViewBase::onMatrixChanged(const Transform&, const Transform& newMat
 {
     if (m_syncMatrixWithViewState && !m_isLocalMatrixUpdate && m_notation) {
         m_notation->viewState()->setMatrix(newMatrix, this);
+        updateZoomPercentage();
 
         if (overrideZoomType) {
             m_notation->viewState()->setZoomType(ZoomType::Percentage);

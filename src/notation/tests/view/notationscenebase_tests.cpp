@@ -1142,15 +1142,6 @@ public:
     using NotationSceneInputController::NotationSceneInputController;
 };
 
-class NotationContextConfigurationMock : public INotationContextConfiguration
-{
-public:
-    MOCK_METHOD(double, guiScaling, (), (const, override));
-    MOCK_METHOD(double, notationScaling, (), (const, override));
-    MOCK_METHOD(double, scalingFromZoomPercentage, (int), (const, override));
-    MOCK_METHOD(int, zoomPercentageFromScaling, (double), (const, override));
-};
-
 class ProductScene : public NotationSceneBase
 {
 public:
@@ -1181,9 +1172,6 @@ TEST_F(Notation_NotationSceneBaseTests, AdjustToViewSize_TheFirstTime_InitsTheZo
     //! [GIVEN] The inited scene with the notation, its matrix is not inited yet
     auto sceneCommandController = std::make_shared<NiceMock<NotationSceneCommandControllerMock> >();
     modularity::ioc(m_iocCtx)->registerExport<INotationSceneCommandController>(TEST_MODULE, sceneCommandController);
-    auto contextConfiguration = std::make_shared<NiceMock<NotationContextConfigurationMock> >();
-    ON_CALL(*contextConfiguration, scalingFromZoomPercentage(_)).WillByDefault([](int percentage) { return percentage / 100.0; });
-    modularity::ioc(m_iocCtx)->registerExport<INotationContextConfiguration>(TEST_MODULE, contextConfiguration);
     ON_CALL(*m_configuration, possibleZoomPercentageList()).WillByDefault(Return(std::vector<int> { 50, 100, 200 }));
     ON_CALL(*m_configuration, defaultZoomType()).WillByDefault(Return(ZoomType::Percentage));
     ON_CALL(*m_configuration, defaultZoom()).WillByDefault(Return(200));
