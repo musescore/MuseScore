@@ -72,13 +72,14 @@ FocusScope {
 
     RowLayout {
         id: contentRow
-        spacing: 6
+        // Local patch (web/android): scale the check box frame with the UI font.
+        spacing: Math.round(6 * ui.theme.uiScale)
 
         Rectangle {
             id: box
 
-            height: 20
-            width: 20
+            height: Math.round(20 * ui.theme.uiScale)
+            width: height
 
             opacity: ui.theme.buttonOpacityNormal
 
@@ -86,7 +87,7 @@ FocusScope {
             border.color: ui.theme.strokeColor
             color: ui.theme.buttonColor
 
-            radius: 2
+            radius: Math.round(2 * ui.theme.uiScale)
 
             NavigationFocusBorder { navigationCtrl: navCtrl }
 

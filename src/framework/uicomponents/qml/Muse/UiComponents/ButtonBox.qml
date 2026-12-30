@@ -39,7 +39,8 @@ Container {
                              contentHeight + topPadding + bottomPadding)
 
     padding: 0
-    spacing: 12
+    // Local patch (web/android): scale the button spacing with the UI font.
+    spacing: Math.round(12 * ui.theme.uiScale)
 
     property bool isAccessibilityDisabledWhenInit: false
     property NavigationPanel navigationPanel: NavigationPanel {

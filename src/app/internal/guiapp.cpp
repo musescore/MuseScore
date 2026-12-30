@@ -5,10 +5,22 @@
 #include <QQuickWindow>
 #include <QQmlContext>
 #include <QTimer>
+#include <QPluginLoader>
+
+// Local patch (wasm only): see qmlstaticplugins.cpp. The wasm linker's
+// --gc-sections drops the file-scope QQmlModuleRegistration objects, and the
+// generated qmldir files no longer carry plugin/classname lines (patched
+// Qt6QmlMacros.cmake), so the QML engine can only resolve Muse.*/MuseScore.*
+// imports through the module registry populated here. These functions register
+// both the module URIs and their types; the engine must not also load the
+// static plugin (hence the missing plugin lines) or the namespace collision
+// "Namespace '...' has already been used for type registration" occurs.
+extern "C" void museRegisterAllQmlModules();
 
 #include "modularity/imodulesetup.h"
 #include "modularity/ioc.h"
 #include "thirdparty/kors_logger/src/log_base.h"
+#include <QDebug>
 #include "ui/iuiengine.h"
 #include "ui/graphicsapiprovider.h"
 
@@ -43,6 +55,25 @@ using namespace mu::appshell;
 
 static int m_lastId = 0;
 
+// TEMP debug: cache module pointers/names/vtables from the registerResources loop so
+// the registerExports loop can detect heap corruption without vtable calls.
+static const void* g_modPtrCache[64] = {};
+static std::string g_modNameCache[64];
+static const void* g_vptrCache[64] = {};
+
+// TEMP debug: pointer/vptr of module [16] (braille) for cross-TU corruption probes.
+static const void* g_dbgBrailleObj = nullptr;
+static const void* g_dbgBrailleVptr = nullptr;
+
+extern "C" void dbgCheckBrailleAt(const char* tag)
+{
+    if (!g_dbgBrailleObj) {
+        return;
+    }
+    const void* vp = *reinterpret_cast<const void* const*>(g_dbgBrailleObj);
+    qInfo() << "[SETUP]   braille-check" << tag << vp << (vp == g_dbgBrailleVptr ? "SAME" : "DIFF") << "cached" << g_dbgBrailleVptr;
+}
+
 GuiApp::GuiApp(const CmdOptions& options, const modularity::ContextPtr& ctx)
     : muse::BaseApplication(ctx), m_options(options)
 {
@@ -55,6 +86,7 @@ void GuiApp::addModule(muse::modularity::IModuleSetup* module)
 
 void GuiApp::setup()
 {
+    qInfo() << "[SETUP] begin";
     const CmdOptions& options = m_options;
 
     IApplication::RunMode runMode = options.runMode;
@@ -67,32 +99,72 @@ void GuiApp::setup()
     // ====================================================
     // Setup modules: Resources, Exports, Imports, UiTypes
     // ====================================================
+    qInfo() << "[SETUP] globalModule setApplication";
     m_globalModule.setApplication(shared_from_this());
     m_globalModule.registerResources();
+    qInfo() << "[SETUP] globalModule registerExports";
     m_globalModule.registerExports();
     m_globalModule.registerUiTypes();
 
+    qInfo() << "[SETUP] modules registerResources n=" << m_modules.size();
+    int mi = 0;
     for (modularity::IModuleSetup* m : m_modules) {
+        qInfo() << "[SETUP]   [" << mi << "] registerResources" << QString::fromStdString(m->moduleName());
+        g_modPtrCache[mi] = m;
+        g_modNameCache[mi] = m->moduleName();
+        g_vptrCache[mi] = *reinterpret_cast<const void* const*>(m);
+        if (mi == 16) {
+            g_dbgBrailleObj = m;
+            g_dbgBrailleVptr = g_vptrCache[16];
+        }
         m->setApplication(shared_from_this());
         m->registerResources();
+        if (mi >= 16) {
+            const void* bv = *reinterpret_cast<const void* const*>(m_modules[16]);
+            qInfo() << "[SETUP]   resources-after[" << mi << "] braille-vptr" << bv << (bv == g_vptrCache[16] ? "SAME" : "DIFF");
+        }
+        mi++;
     }
 
+    qInfo() << "[SETUP] modules registerExports n=" << m_modules.size();
+    mi = 0;
     for (modularity::IModuleSetup* m : m_modules) {
+        const void* bv = *reinterpret_cast<const void* const*>(m_modules[16]);
+        qInfo() << "[SETUP]   export-before[" << mi << "] braille-vptr" << bv << (bv == g_vptrCache[16] ? "SAME" : "DIFF");
+        qInfo() << "[SETUP]   [" << mi << "] NEXT" << (void*)m;
+        const char* nm = (m == g_modPtrCache[mi]) ? g_modNameCache[mi].c_str() : "PTR-CHANGED";
+        qInfo() << "[SETUP]   [" << mi << "] name " << nm << (m == g_modPtrCache[mi] ? "SAME" : "DIFF");
+        const void* vp = *reinterpret_cast<const void* const*>(m);
+        qInfo() << "[SETUP]   [" << mi << "] vptr " << vp << (vp == g_vptrCache[mi] ? "SAME" : "DIFF") << "cached" << g_vptrCache[mi];
+        qInfo() << "[SETUP]   [" << mi << "] CALLING";
         m->registerExports();
+        qInfo() << "[SETUP]   [" << mi << "] DONE";
+        const void* av = *reinterpret_cast<const void* const*>(m_modules[16]);
+        qInfo() << "[SETUP]   export-after[" << mi << "] braille-vptr" << av << (av == g_vptrCache[16] ? "SAME" : "DIFF");
+        mi++;
     }
+    qInfo() << "[SETUP] modules registerExports COMPLETE n=" << m_modules.size();
 
 #ifndef MUSE_MULTICONTEXT_WIP
+    qInfo() << "[SETUP] contextSetups registerExports";
     modularity::ContextPtr ctx = std::make_shared<modularity::Context>();
     ctx->id = 0;
     std::vector<muse::modularity::IContextSetup*>& csetups = contextSetups(ctx);
+    int ci = 0;
     for (modularity::IContextSetup* s : csetups) {
+        qInfo() << "[SETUP]   ctx[" << ci << "] registerExports";
         s->registerExports();
+        ci++;
     }
 #endif
 
+    qInfo() << "[SETUP] global resolveImports/registerApi";
     m_globalModule.resolveImports();
     m_globalModule.registerApi();
+    qInfo() << "[SETUP] modules resolveImports/registerApi";
+    mi = 0;
     for (modularity::IModuleSetup* m : m_modules) {
+        qInfo() << "[SETUP]   [" << mi++ << "] uiTypes/imports/api" << QString::fromStdString(m->moduleName());
         m->registerUiTypes();
         m->resolveImports();
         m->registerApi();
@@ -107,13 +179,18 @@ void GuiApp::setup()
     // ====================================================
     // Setup modules: apply the command line options
     // ====================================================
+    qInfo() << "[SETUP] applyCommandLineOptions";
     applyCommandLineOptions(options);
 
     // ====================================================
     // Setup modules: onPreInit
     // ====================================================
+    qInfo() << "[SETUP] global onPreInit";
     m_globalModule.onPreInit(runMode);
+    qInfo() << "[SETUP] modules onPreInit";
+    int pi = 0;
     for (modularity::IModuleSetup* m : m_modules) {
+        qInfo() << "[SETUP]   [" << pi++ << "] onPreInit" << QString::fromStdString(m->moduleName());
         m->onPreInit(runMode);
     }
 
@@ -153,8 +230,12 @@ void GuiApp::setup()
     // ====================================================
     // Setup modules: onInit
     // ====================================================
+    qInfo() << "[SETUP] global onInit";
     m_globalModule.onInit(runMode);
+    qInfo() << "[SETUP] modules onInit";
+    int oi = 0;
     for (modularity::IModuleSetup* m : m_modules) {
+        qInfo() << "[SETUP]   [" << oi++ << "] onInit" << QString::fromStdString(m->moduleName());
         m->onInit(runMode);
     }
 
@@ -245,6 +326,34 @@ void GuiApp::setup()
     }
 
     QQmlApplicationEngine* engine = muse::modularity::globalIoc()->resolve<muse::ui::IUiEngine>("app")->qmlAppEngine();
+
+    // TEMP debug (wasm QML registration): dump static plugin registry and a couple
+    // of registered QML types to see whether QQmlModuleRegistration / Q_IMPORT_PLUGIN
+    // initializers actually ran in this binary.
+    {
+        const QList<QStaticPlugin>& staticPlugins = QPluginLoader::staticPlugins();
+        qInfo() << "[QMLDBG] staticPlugins count=" << staticPlugins.size();
+        int qmlPlugins = 0;
+        for (const QStaticPlugin& sp : staticPlugins) {
+            const QJsonObject md = sp.metaData();
+            const QString iid = md.value("IID").toString();
+            if (iid.contains("QQmlEngineExtensionInterface")) {
+                qmlPlugins++;
+                qInfo() << "[QMLDBG]   qml plugin" << md.value("className").toString();
+            }
+        }
+        qInfo() << "[QMLDBG] qml-plugin count=" << qmlPlugins;
+    }
+
+    // Local patch (wasm only): register every MuseScore QML module's URI and
+    // types up front. The generated qmldir files have no plugin/classname lines
+    // (see Qt6QmlMacros.cmake patch), so this registry is the only way the
+    // engine can resolve Muse.*/MuseScore.* imports. Must run before any QML
+    // load; after this the engine imports hit the registry directly and never
+    // try to load the static plugins (avoiding the namespace collision).
+    qInfo() << "[QMLDBG] calling museRegisterAllQmlModules...";
+    museRegisterAllQmlModules();
+    qInfo() << "[QMLDBG] museRegisterAllQmlModules done";
 
     QObject::connect(engine, &QQmlApplicationEngine::objectCreated, qApp, [](QObject* obj, const QUrl&) {
         QQuickWindow* w = dynamic_cast<QQuickWindow*>(obj);
@@ -369,7 +478,14 @@ muse::modularity::ContextPtr GuiApp::setupNewContext()
 
     QQmlApplicationEngine* engine = muse::modularity::globalIoc()->resolve<muse::ui::IUiEngine>("app")->qmlAppEngine();
 
+    // Local patch: the wasm build embeds the web appshell QML under the "/"
+    // prefix (src/web/appshell/appshell.qrc -> :/qml/Main.qml); the desktop
+    // path below is not compiled into the wasm binary.
+#if defined(Q_OS_WASM)
+    QString path = QString(":/qml/Main.qml");
+#else
     QString path = QString(":/qt/qml/MuseScore/AppShell/platform/%1/Main.qml").arg(platform);
+#endif
     QQmlComponent component = QQmlComponent(engine, path);
     if (!component.isReady()) {
         LOGE() << "Failed to load main qml file, err: " << component.errorString();
@@ -389,7 +505,12 @@ muse::modularity::ContextPtr GuiApp::setupNewContext()
         return nullptr;
     }
 
+    // Local patch (wasm debug): step markers to locate the post-QML crash point
+    // ("RuntimeError: null function or function signature mismatch").
+    LOGI() << "[QMLDBG] component.create OK, obj=" << static_cast<void*>(obj);
+
     startupScenario()->runOnSplashScreen();
+    LOGI() << "[QMLDBG] runOnSplashScreen OK";
 
     if (m_splashScreen) {
         m_splashScreen->close();
@@ -404,10 +525,19 @@ muse::modularity::ContextPtr GuiApp::setupNewContext()
     // https://github.com/musescore/MuseScore/issues/29630
     // Transparency will be removed after the page loads.
     m_window = dynamic_cast<QQuickWindow*>(obj);
-    m_window->setOpacity(0.01);
+    LOGI() << "[QMLDBG] window cast OK";
+    // Local patch (wasm): stock code parks the window at 1% opacity until the
+    // page finishes loading (desktop WindowContent.qml restores opacity in
+    // onPageLoaded). The web appshell has no such restore and our web
+    // runOnSplashScreen() is a no-op (HTML splash), so the window would stay
+    // invisible forever -> white page. Keep it fully opaque in this build.
+    m_window->setOpacity(1.0);
+    LOGI() << "[QMLDBG] setOpacity OK";
     m_window->setVisible(true);
+    LOGI() << "[QMLDBG] setVisible OK";
 
     startupScenario()->runAfterSplashScreen();
+    LOGI() << "[QMLDBG] runAfterSplashScreen OK";
 
     return ctx;
 }

@@ -24,8 +24,14 @@
 
 #include "audio/engine/isoundfontrepository.h"
 
+#include "global/async/asyncable.h"
+
 namespace muse::audio::synth {
-class SoundFontRepository : public ISoundFontRepository
+// Local patch: upstream declared only ISoundFontRepository, but the WASM branch
+// of soundfontrepository.cpp calls promise.onResolve(this, ...), which needs a
+// kors::async::Asyncable receiver. Asyncable is a plain lifetime/connection
+// base with no interface impact, so the implementation class inherits it too.
+class SoundFontRepository : public ISoundFontRepository, public async::Asyncable
 {
 public:
     void loadSoundFonts(const std::vector<SoundFontUri>& uris) override;

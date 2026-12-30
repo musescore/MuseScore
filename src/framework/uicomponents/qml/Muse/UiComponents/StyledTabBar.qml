@@ -28,10 +28,11 @@ import Muse.UiComponents
 TabBar {
     id: root
 
-    spacing: 36
+    // Local patch (web/android): scale tab spacing/height with the UI font.
+    spacing: Math.round(36 * ui.theme.uiScale)
 
     background: Item {
-        implicitHeight: 32
+        implicitHeight: Math.round(32 * ui.theme.uiScale)
     }
 
     function focusOnTab(index) {

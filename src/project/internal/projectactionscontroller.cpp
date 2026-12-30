@@ -29,8 +29,15 @@
 #include <QUrlQuery>
 #include <QTimer>
 
+#include <cctype>
+#include <cstring>
+
 #include "async/async.h"
 #include "defer.h"
+
+// Local patch (web/android): Save As bridge with the WebApi layer.
+#include "web/appjs/wasmsaveasbridge.h"
+#include "web/appjs/webapi.h"
 #include "translation.h"
 
 #include "cloud/clouderrors.h"
@@ -42,6 +49,7 @@
 #include "projectextensionpoints.h"
 
 #include "log.h"
+#include "muse_framework_config.h"
 
 using namespace mu;
 using namespace mu::project;
@@ -56,6 +64,23 @@ static const muse::Uri NEW_SCORE_URI("musescore://project/newscore");
 static const muse::Uri PROJECT_PROPERTIES_URI("musescore://project/properties");
 static const muse::Uri UPLOAD_PROGRESS_URI("musescore://project/upload/progress");
 
+#ifdef Q_OS_WASM
+// Local patch (web/android): multi-score tabs - save target for a score tab
+// (see mscore_bridge::wasmScoreSavePath; shared with WebApi).
+static muse::io::path_t wasmSavePathForProject(const INotationProjectPtr& project)
+{
+    std::vector<QString> others;
+    if (auto ctx = muse::modularity::ioc()->resolve<context::IGlobalContext>("context")) {
+        for (const INotationProjectPtr& other : ctx->openProjects()) {
+            if (other && other != project) {
+                others.push_back(other->displayName());
+            }
+        }
+    }
+    return mscore_bridge::wasmScoreSavePath(project->displayName(), others);
+}
+#endif
+
 static const QString MUSESCORE_URL_SCHEME("musescore");
 static const QString OPEN_SCORE_URL_HOSTNAME("open-score");
 
@@ -68,6 +93,14 @@ void ProjectActionsController::init()
     dispatcher()->reg(this, "file-open", this, &ProjectActionsController::openProject);
 
     dispatcher()->reg(this, "file-close", [this]() {
+#ifdef Q_OS_WASM
+        // Local patch (web/android): multi-score tabs. "Close" closes the
+        // active score tab (asking to save it when it has unsaved changes)
+        // and falls back to the neighbouring tab instead of leaving the
+        // window without a project while other tabs are open.
+        closeProjectTab(currentNotationProject());
+        return;
+#else
         auto anyInstanceWithoutProject = multiwindowsProvider()->isHasWindowWithoutProject();
         bool ok = closeOpenedProject();
         if (ok && anyInstanceWithoutProject) {
@@ -77,6 +110,7 @@ void ProjectActionsController::init()
             });
             multiwindowsProvider()->activateWindowWithoutProject();
         }
+#endif
     });
 
     dispatcher()->reg(this, "file-save", [this]() { saveProject(SaveMode::Save); });
@@ -125,6 +159,7 @@ INotationSelectionPtr ProjectActionsController::currentNotationSelection() const
 {
     return currentNotation() ? currentInteraction()->selection() : nullptr;
 }
+
 
 bool ProjectActionsController::canReceiveAction(const ActionCode& code) const
 {
@@ -210,6 +245,9 @@ Ret ProjectActionsController::openProject(const ProjectFile& file)
 
             configuration()->setLastOpenedProjectsPath(io::dirpath(askedPath));
 
+            // Local patch (web/android): multi-score tabs. In the wasm build
+            // the picked file is opened in a new tab behind the current score
+            // (see Step 4 in openProject(path)) instead of replacing it.
             openProject(askedPath);
         });
 
@@ -265,6 +303,12 @@ Ret ProjectActionsController::openProject(const muse::io::path_t& givenPath, con
     //! Step 4. Check, if a any project is already open in the current window,
     //! then create a new instance
     if (globalContext()->currentProject()) {
+#ifdef Q_OS_WASM
+        // Local patch (web/android): multi-score tabs. A new window is not
+        // available on wasm; keep the current score open as a tab and load
+        // this one into a new tab (GlobalContext registers it in the tab list).
+        return doOpenProject(actualPath);
+#else
         QStringList args;
         args << actualPath.toQString();
 
@@ -274,6 +318,7 @@ Ret ProjectActionsController::openProject(const muse::io::path_t& givenPath, con
 
         multiwindowsProvider()->openNewWindow(args);
         return make_ret(Ret::Code::Ok);
+#endif
     }
 
     //! Step 5. If it's a cloud project, download the latest version
@@ -653,6 +698,24 @@ Ret ProjectActionsController::openPageIfNeed(Uri pageUri)
 
 bool ProjectActionsController::isProjectOpened(const muse::io::path_t& scorePath) const
 {
+#ifdef Q_OS_WASM
+    // Local patch (web/android): multi-score tabs. A score that is already
+    // open in any tab is not loaded a second time - the matching tab is
+    // activated instead.
+    for (const INotationProjectPtr& project : globalContext()->openProjects()) {
+        if (!project) {
+            continue;
+        }
+        LOGD() << "project->path: " << project->path() << ", check path: " << scorePath;
+        if (project->path() == scorePath) {
+            if (project != globalContext()->currentProject()) {
+                globalContext()->setCurrentProject(project);
+            }
+            return true;
+        }
+    }
+    return false;
+#else
     auto project = globalContext()->currentProject();
     if (!project) {
         return false;
@@ -664,6 +727,7 @@ bool ProjectActionsController::isProjectOpened(const muse::io::path_t& scorePath
     }
 
     return false;
+#endif
 }
 
 bool ProjectActionsController::isAnyProjectOpened() const
@@ -692,6 +756,29 @@ void ProjectActionsController::newProject()
         m_isProjectProcessing = false;
     };
 
+#ifdef Q_OS_WASM
+    // Local patch (web/android): multi-score tabs. The stock code opened a
+    // new OS window via multiwindowsProvider()->openNewWindow(), a stub on
+    // wasm, so "File > New" did nothing while a score was open. Now the New
+    // Score wizard runs over the current score; the wizard's own model
+    // creates the project and GlobalContext registers it as a new tab behind
+    // the existing ones, so the current score is kept untouched (and
+    // cancelling the wizard leaves everything as it was).
+    {
+        auto promise = interactive()->open(NEW_SCORE_URI);
+        promise.onResolve(this, [this](const Val&) {
+            extensionsProvider()->performPointAsync(EXEC_ONPOST_PROJECT_CREATED);
+
+            Ret ret = doFinishOpenProject();
+
+            if (!ret) {
+                LOGE() << ret.toString();
+            }
+        });
+    }
+    return;
+#endif
+
     if (globalContext()->currentProject()) {
         if (multiwindowsProvider()->isHasWindowWithoutProject()) {
             multiwindowsProvider()->activateWindowWithoutProject({ "file-new" });
@@ -714,6 +801,188 @@ void ProjectActionsController::newProject()
         }
     });
 }
+
+#ifdef Q_OS_WASM
+void ProjectActionsController::closeCurrentProjectThen(std::function<void()> continuation)
+{
+    INotationProjectPtr project = currentNotationProject();
+    if (!project) {
+        continuation();
+        return;
+    }
+
+#ifdef Q_OS_WASM
+    // Local patch (web/android): audio/view-state churn right after startup
+    // (or audio engine start) can flag an untouched default blank as
+    // "unsaved". Re-sync the shell's dirty bookkeeping before asking.
+    mu::appjs::WebApi::instance()->markProjectCleanIfUntouched();
+#endif
+
+    if (!project->needSave().val) {
+        closeOpenedProject();
+        continuation();
+        return;
+    }
+
+    // Same wording as the desktop prompt; the QML standard dialog is the one
+    // dialog type that works without the synchronous (blocking) file APIs.
+    std::string title = muse::qtrc("project", "Do you want to save changes to the score “%1” before closing?")
+                        .arg(project->displayName()).toStdString();
+    std::string body = muse::trc("project", "Your changes will be lost if you don’t save them.");
+
+    interactive()->question(title, body, {
+        IInteractive::Button::Save,
+        IInteractive::Button::DontSave,
+        IInteractive::Button::Cancel
+    }, IInteractive::Button::Save)
+    .onResolve(this, [this, continuation](const IInteractive::Result& result) {
+        const IInteractive::Button btn = result.standardButton();
+        if (btn == IInteractive::Button::Cancel) {
+            return;
+        }
+        if (btn == IInteractive::Button::Save) {
+            if (!saveProject(SaveMode::Save)) {
+                return;
+            }
+        }
+        closeOpenedProject();
+        continuation();
+    });
+}
+
+bool ProjectActionsController::saveProjectInstance(const INotationProjectPtr& project)
+{
+    if (!project) {
+        return false;
+    }
+
+    // Same target as saveProject(SaveMode::Save) on wasm: /mu/temp/<name>.mscz.
+    // NotationProject emits saveComplited() -> WebApi::onProjectSaved(), which
+    // hands the bytes to the host page under this project's own name.
+    Ret saveRet = project->save(wasmSavePathForProject(project), SaveMode::Save, false /*createBackup*/);
+    if (!saveRet) {
+        LOGE() << "wasm save failed: " << saveRet.toString();
+        return false;
+    }
+
+    return true;
+}
+
+void ProjectActionsController::closeProjectTabImpl(const INotationProjectPtr& project, std::function<void()> onClosed)
+{
+    // Local patch (web/android): multi-score tabs. Close one tab: when it has
+    // unsaved changes ask Save / Don't save / Cancel (the project is saved
+    // under its own name). Closing the active tab falls back to the
+    // neighbouring tab; closing the last tab leaves the window without a
+    // project (the host page then opens a fresh blank score).
+    if (!project || !globalContext()->openProjects().contains(project)) {
+        if (onClosed) {
+            onClosed();
+        }
+        return;
+    }
+
+    auto doClose = [this, project, onClosed]() {
+        const INotationProjectPtr current = globalContext()->currentProject();
+        const QList<INotationProjectPtr> list = globalContext()->openProjects();
+
+        if (current == project) {
+            INotationProjectPtr next;
+            if (list.size() > 1) {
+                const int index = list.indexOf(project);
+                next = list.at((index + 1 < list.size()) ? index + 1 : index - 1);
+            }
+            if (playbackController()->isPlaying()) {
+                playbackController()->reset();
+            }
+            if (next) {
+                // Switch first (the closing tab is still listed while the tab
+                // bar reloads), then drop it from the open list.
+                globalContext()->setCurrentProject(next);
+                globalContext()->removeOpenProject(project);
+            } else {
+                // Last tab: drop it first so the tab bar model does not
+                // re-activate the closing project while the context is cleared.
+                globalContext()->removeOpenProject(project);
+                globalContext()->setCurrentProject(nullptr);
+            }
+        } else {
+            globalContext()->removeOpenProject(project);
+        }
+
+        if (onClosed) {
+            onClosed();
+        }
+    };
+
+    if (!project->needSave().val) {
+        doClose();
+        return;
+    }
+
+    std::string title = muse::qtrc("project", "Do you want to save changes to the score “%1” before closing?")
+                        .arg(project->displayName()).toStdString();
+    std::string body = muse::trc("project", "Your changes will be lost if you don’t save them.");
+
+    interactive()->question(title, body, {
+        IInteractive::Button::Save,
+        IInteractive::Button::DontSave,
+        IInteractive::Button::Cancel
+    }, IInteractive::Button::Save)
+    .onResolve(this, [this, project, doClose](const IInteractive::Result& result) {
+        const IInteractive::Button btn = result.standardButton();
+        if (btn == IInteractive::Button::Cancel) {
+            return;
+        }
+        if (btn == IInteractive::Button::Save) {
+            if (!saveProjectInstance(project)) {
+                return;
+            }
+        }
+        doClose();
+    });
+}
+
+void ProjectActionsController::closeProjectTab(const INotationProjectPtr& project)
+{
+    closeProjectTabImpl(project, nullptr);
+}
+
+void ProjectActionsController::closeOtherProjectTabs(const INotationProjectPtr& keep)
+{
+    if (!keep) {
+        return;
+    }
+
+    QList<INotationProjectPtr> toClose;
+    for (const INotationProjectPtr& project : globalContext()->openProjects()) {
+        if (project && project != keep) {
+            toClose << project;
+        }
+    }
+    closeProjectTabsSequentially(toClose);
+}
+
+void ProjectActionsController::closeAllProjectTabs()
+{
+    closeProjectTabsSequentially(globalContext()->openProjects());
+}
+
+void ProjectActionsController::closeProjectTabsSequentially(const QList<INotationProjectPtr>& projects)
+{
+    if (projects.isEmpty()) {
+        return;
+    }
+
+    const INotationProjectPtr first = projects.first();
+    const QList<INotationProjectPtr> rest = projects.mid(1);
+    // If the user cancels the prompt for `first`, onClosed is not called and
+    // the remaining tabs stay open.
+    closeProjectTabImpl(first, [this, rest]() {
+        closeProjectTabsSequentially(rest);
+    });
+}
+#endif
 
 bool ProjectActionsController::closeOpenedProject(bool goToHome)
 {
@@ -741,6 +1010,13 @@ bool ProjectActionsController::closeOpenedProject(bool goToHome)
 
     bool result = true;
 
+#ifndef MUSE_MODULE_UI_SYNCINTERACTIVE_SUPPORTED
+    // Local patch (web): this build has no synchronous dialogs, so a
+    // "save changes?" prompt would abort. Discard unsaved changes silently
+    // and never navigate to the home page (not part of the embedded build).
+    Q_UNUSED(project);
+    goToHome = false;
+#else
     if (project->needSave().val) {
         IInteractive::Button btn = askAboutSavingScore(project);
 
@@ -752,6 +1028,7 @@ bool ProjectActionsController::closeOpenedProject(bool goToHome)
             result = true;
         }
     }
+#endif
 
     if (result) {
         interactive()->closeAllDialogsSync();
@@ -825,6 +1102,28 @@ bool ProjectActionsController::saveProject(SaveMode saveMode, SaveLocationType s
     };
 
     INotationProjectPtr project = currentNotationProject();
+
+#ifdef Q_OS_WASM
+    // Local patch (web/android): the wasm build has no save-location dialog
+    // (selectSavingFileSync is not supported). Save straight into the export
+    // buffer; NotationProject emits saveComplited(), which WebApi forwards to
+    // the Android shell as onProjectSaved(bytes) -> Downloads/MuseScore.
+    if (!project) {
+        return false;
+    }
+
+    // Local patch (web/android): Save As asks the host page for a new file
+    // name (HTML dialog) and saves to /mu/temp/<name>.mscz; the page writes
+    // the bytes to Download/MuseScore/<name>.mscz via onProjectSaved.
+    if (saveMode == SaveMode::SaveAs) {
+        // Ask the host page for a new file name (HTML dialog); the page then
+        // calls WebApi::saveScoreAs(name) which performs the actual save.
+        mscore_bridge::callJsRequestSaveAsName();
+        return true;
+    }
+
+    return saveProjectInstance(project);
+#endif
 
     const bool isExistingSave = saveMode == SaveMode::Save && !project->isNewlyCreated();
     const bool wantNewCloudSave = saveLocationType == SaveLocationType::Cloud && !project->isCloudProject();

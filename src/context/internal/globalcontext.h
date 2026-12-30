@@ -22,6 +22,8 @@
 #ifndef MU_CONTEXT_GLOBALCONTEXT_H
 #define MU_CONTEXT_GLOBALCONTEXT_H
 
+#include <utility>
+
 #include "../iglobalcontext.h"
 
 #include "playbackstate.h"
@@ -36,6 +38,11 @@ public:
     void setCurrentProject(const project::INotationProjectPtr& project) override;
     project::INotationProjectPtr currentProject() const override;
     muse::async::Notification currentProjectChanged() const override;
+
+    // Local patch (web/android): multi-score tabs (wasm single-window build).
+    QList<project::INotationProjectPtr> openProjects() const override;
+    muse::async::Notification openProjectsChanged() const override;
+    void removeOpenProject(const project::INotationProjectPtr& project) override;
 
     notation::IMasterNotationPtr currentMasterNotation() const override;
     muse::async::Notification currentMasterNotationChanged() const override;
@@ -52,6 +59,15 @@ private:
 
     project::INotationProjectPtr m_currentProject;
     muse::async::Notification m_currentProjectChanged;
+
+    // Local patch (web/android): projects kept alive as tabs in this window
+    // (wasm only; see openProjects()).
+    QList<project::INotationProjectPtr> m_openProjects;
+    muse::async::Notification m_openProjectsChanged;
+    bool m_addingOpenProject = false;
+    // Last notation shown per project, so switching back to a tab returns to
+    // the same part/excerpt that was open there.
+    QList<std::pair<project::INotationProjectPtr, std::weak_ptr<notation::INotation> > > m_lastNotations;
 
     notation::INotationPtr m_currentNotation;
     muse::async::Notification m_currentNotationChanged;

@@ -47,11 +47,15 @@ void StartupScenario::setStartupScoreFile(const std::optional<project::ProjectFi
     NOT_IMPLEMENTED;
 }
 
-muse::async::Promise<Ret> StartupScenario::runOnSplashScreen()
+void StartupScenario::runOnSplashScreen()
 {
-    return async::make_promise<Ret>([](auto resolve) {
-        return resolve(muse::make_ok());
-    });
+    // Local patch (wasm): the interface signature was unified with the desktop
+    // IStartupScenario (void) because the web build compiled both definitions
+    // of mu::appshell::IStartupScenario into one binary, leaving a vtable slot
+    // (Promise-returning) whose signature did not match the call site
+    // (void-returning) — wasm call_indirect then aborted with
+    // "null function or function signature mismatch". The web splash screen
+    // lives in the HTML layer, so no Qt splash work is needed here.
 }
 
 void StartupScenario::runAfterSplashScreen()

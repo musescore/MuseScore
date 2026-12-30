@@ -26,6 +26,7 @@ import Muse.Ui
 import Muse.UiComponents
 
 import "../../../common"
+import MuseScore.Inspector
 
 Column {
     id: root

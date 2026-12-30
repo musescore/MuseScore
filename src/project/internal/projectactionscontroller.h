@@ -24,6 +24,8 @@
 
 #include "iprojectfilescontroller.h"
 
+#include <functional>
+
 #include <QObject>
 #include <QString>
 
@@ -100,6 +102,13 @@ public:
     bool saveProjectLocally(
         const muse::io::path_t& path = muse::io::path_t(), SaveMode saveMode = SaveMode::Save, bool createBackup = true) override;
 
+#ifdef Q_OS_WASM
+    // Local patch (web/android): multi-score tabs (wasm single-window build).
+    void closeProjectTab(const INotationProjectPtr& project) override;
+    void closeOtherProjectTabs(const INotationProjectPtr& keep) override;
+    void closeAllProjectTabs() override;
+#endif
+
     // mi::IProjectProvider
     bool isProjectOpened(const muse::io::path_t& scorePath) const override;
     bool isAnyProjectOpened() const override;
@@ -134,6 +143,21 @@ private:
     void warnProjectCannotBeOpened(const muse::Ret& ret, const muse::io::path_t& filepath);
 
     muse::IInteractive::Button askAboutSavingScore(INotationProjectPtr project);
+
+#ifdef Q_OS_WASM
+    // Local patch (web/android): the wasm build is single-window (the
+    // multi-window provider is a stub). Before replacing the open project,
+    // ask about unsaved changes with an async dialog and then continue.
+    void closeCurrentProjectThen(std::function<void()> continuation);
+
+    // Local patch (web/android): multi-score tabs. Close one open project
+    // (saving or discarding its changes after asking), then run onClosed;
+    // closing the current tab falls back to a neighbouring tab (or no
+    // project). closeProjectTabsSequentially prompts for each dirty tab.
+    void closeProjectTabImpl(const INotationProjectPtr& project, std::function<void()> onClosed);
+    void closeProjectTabsSequentially(const QList<INotationProjectPtr>& projects);
+    bool saveProjectInstance(const INotationProjectPtr& project);
+#endif
 
     muse::Ret canSaveProject() const;
     bool saveProject(SaveMode saveMode, SaveLocationType saveLocationType = SaveLocationType::Undefined, bool force = false);

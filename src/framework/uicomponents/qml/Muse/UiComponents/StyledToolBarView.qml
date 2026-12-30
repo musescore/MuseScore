@@ -39,7 +39,8 @@ Item {
     property int topPadding: 0
     property int bottomPadding: 0
 
-    property int rowHeight: 32
+    // Local patch (web/android): scale the toolbar row with the UI font.
+    property int rowHeight: Math.round(32 * ui.theme.uiScale)
     property int separatorHeight: rowHeight
 
     property int maximumWidth: -1
@@ -93,7 +94,7 @@ Item {
         height: childrenRect.height
 
         clip: true
-        spacing: 4
+        spacing: Math.round(4 * ui.theme.uiScale)
 
         Repeater {
             id: repeater

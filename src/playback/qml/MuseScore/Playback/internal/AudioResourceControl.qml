@@ -22,6 +22,7 @@
 
 pragma ComponentBehavior: Bound
 
+import MuseScore.Playback 1.0
 import QtQuick
 import QtQuick.Layouts
 

@@ -158,6 +158,38 @@ void InstrumentsOnScoreListModel::load()
     loadOrders();
 }
 
+void InstrumentsOnScoreListModel::loadForNewScore()
+{
+#ifdef Q_OS_WASM
+    // Local patch (web/android): the New Score wizard reuses this model while
+    // a project is already open. Seeding the list from the current project's
+    // parts (isExistingPart = true) makes "Finish" look up those part ids in
+    // the brand-new score, find nothing and create an EMPTY score. Seed a
+    // single default piano part instead (desktop opens the wizard only from
+    // the home page, where the current-project list is empty anyway).
+    TRACEFUNC;
+
+    ItemList instruments;
+    const InstrumentTemplate& templ = repository()->instrumentTemplate(muse::String("piano"));
+    if (templ.isValid()) {
+        InstrumentItem* instrument = new InstrumentItem(this);
+        instrument->id = templ.id;
+        instrument->name = formatInstrumentTitle(templ.trackName, templ.trait);
+        instrument->familyId = templ.familyId();
+        instrument->isExistingPart = false;
+        instrument->isSoloist = false;
+        instrument->instrumentTemplate = templ;
+        instrument->instrumentTemplate.sequenceOrder = resolveInstrumentSequenceNumber(templ.id);
+        instruments << instrument;
+    }
+
+    setItems(instruments);
+    loadOrders();
+#else
+    load();
+#endif
+}
+
 void InstrumentsOnScoreListModel::loadOrders()
 {
     TRACEFUNC;

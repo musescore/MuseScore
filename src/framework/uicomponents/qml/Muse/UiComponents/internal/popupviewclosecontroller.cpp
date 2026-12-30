@@ -109,7 +109,17 @@ bool PopupViewCloseController::eventFilter(QObject* watched, QEvent* event)
     } else if (QEvent::MouseButtonPress == event->type()) {
         doFocusOut(static_cast<QMouseEvent*>(event)->globalPosition());
     } else if (QEvent::FocusOut == event->type() && watched == popupWindow()) {
+#ifndef Q_OS_WASM
         doFocusOut(QCursor::pos());
+#else
+        // Local patch (wasm/android): opening a popup/menu window makes the
+        // previously opened popup window receive a focus-out, and on a touch
+        // screen there is no mouse cursor (QCursor::pos() is stale/zero), so
+        // this check closed menus and submenus as soon as they opened.
+        // Presses outside the popup are still handled above (MouseButtonPress),
+        // and leaving the app is handled in onApplicationStateChanged(), so
+        // focus changes must not close popups in the web/Android build.
+#endif
     } else if (QEvent::Close == event->type() && watched == popupWindow()) {
         if (!m_canClose) {
             event->ignore();

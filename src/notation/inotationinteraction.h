@@ -235,6 +235,9 @@ public:
     virtual void swapVoices(voice_idx_t voiceIndex1, voice_idx_t voiceIndex2) = 0;
     virtual void addIntervalToSelectedNotes(int interval) = 0;
     virtual void addFret(int fretIndex) = 0;
+    // Local patch (web/android): set the fret of the note on the current TAB
+    // input string at the input position to an absolute value (touch keypad).
+    virtual void setTabFret(int fretIndex) = 0;
     virtual void changeSelectedElementsVoice(voice_idx_t voiceIndex) = 0;
     virtual void changeSelectedElementsVoiceAssignment(VoiceAssignment voiceAssignment) = 0;
     virtual void addAnchoredLineToSelectedNotes() = 0;

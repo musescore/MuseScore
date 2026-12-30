@@ -20,6 +20,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+import MuseScore.Playback 1.0
 import QtQuick
 
 import Muse.Ui

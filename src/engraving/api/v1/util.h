@@ -124,6 +124,7 @@ private:
 ///   plugin to be platform dependant. \since MuseScore 3.2
 //---------------------------------------------------------
 
+#ifndef QT_NO_PROCESS
 class MsProcess : public QProcess
 {
     Q_OBJECT
@@ -147,4 +148,5 @@ public slots:
     /// --
     Q_INVOKABLE QByteArray readAllStandardOutput() { return QProcess::readAllStandardOutput(); }
 };
+#endif // QT_NO_PROCESS
 }

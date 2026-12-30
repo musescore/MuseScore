@@ -25,6 +25,7 @@
  Handling of several GUI commands.
 */
 
+#include <algorithm>
 #include <assert.h>
 #include <set>
 
@@ -5267,6 +5268,52 @@ void Score::cmdAddFret(int fret)
     pos.line      = staff(pos.staffIdx)->staffType(is.tick())->physStringToVisual(is.string());
     pos.fret      = fret;
     putNote(pos, false);
+}
+
+//---------------------------------------------------------
+//   cmdSetFret
+///   set the fret of the note on the current TAB input string at the
+///   input position to an absolute value
+//---------------------------------------------------------
+
+void Score::cmdSetFret(int fret)
+{
+    InputState& is = inputState();
+    if (is.track() == muse::nidx || !is.segment()) { // invalid state
+        return;
+    }
+    staff_idx_t staffIdx = is.track() / VOICES;
+    Staff* st = staff(staffIdx);
+    if (!st) {
+        return;
+    }
+    const StringData* stringData = st->part()->stringData(is.tick(), staffIdx);
+    if (!stringData) {
+        return;
+    }
+    const int string = is.string();
+    if (string < 0 || string >= static_cast<int>(stringData->strings())) {
+        return;
+    }
+    ChordRest* cr = is.cr();
+    if (!cr || !cr->isChord()) {
+        return;
+    }
+    fret = std::clamp(fret, 0, stringData->frets());
+    // for open strings, only fret 0 is accepted (strings in StringData are from bottom to top)
+    const size_t strgDataIdx = stringData->strings() - string - 1;
+    if (fret > 0 && stringData->stringList().at(strgDataIdx).open) {
+        fret = 0;
+    }
+    for (Note* note : toChord(cr)->notes()) {
+        if (note->string() == string) {
+            const int pitch = stringData->getPitch(string, fret, st, is.tick());
+            const int tpc1 = note->tpc1default(pitch);
+            const int tpc2 = note->tpc2default(pitch);
+            undoChangeFretting(note, pitch, string, fret, tpc1, tpc2);
+            return;
+        }
+    }
 }
 
 //---------------------------------------------------------

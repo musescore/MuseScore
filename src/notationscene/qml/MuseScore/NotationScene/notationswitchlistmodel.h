@@ -29,6 +29,7 @@
 #include "async/asyncable.h"
 #include "context/iglobalcontext.h"
 #include "actions/iactionsdispatcher.h"
+#include "project/iprojectfilescontroller.h"
 
 namespace mu::notation {
 class NotationSwitchListModel : public QAbstractListModel, public muse::Contextable, public muse::async::Asyncable
@@ -38,6 +39,7 @@ class NotationSwitchListModel : public QAbstractListModel, public muse::Contexta
 
     muse::ContextInject<context::IGlobalContext> context = { this };
     muse::ContextInject<muse::actions::IActionsDispatcher> dispatcher = { this };
+    muse::ContextInject<project::IProjectFilesController> filesController = { this };
 
 public:
     explicit NotationSwitchListModel(QObject* parent = nullptr);
@@ -66,13 +68,16 @@ private:
     IMasterNotationPtr currentMasterNotation() const;
 
     void loadNotations();
-    void listenProjectSavingStatusChanged();
+    void listenProjectSavingStatusChanged(project::INotationProjectPtr project);
     void listenNotationOpeningStatus(INotationPtr notation);
     void listenExcerptNotationTitleChanged(IExcerptNotationPtr excerptNotation);
 
     bool isIndexValid(int index) const;
 
     bool isMasterNotation(const INotationPtr notation) const;
+    // Local patch (web/android): multi-score tabs - the project a tab
+    // (master notation or excerpt) belongs to.
+    project::INotationProjectPtr projectForNotation(const INotationPtr& notation) const;
 
     enum Roles {
         RoleTitle = Qt::UserRole + 1,

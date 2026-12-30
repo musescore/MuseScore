@@ -49,6 +49,11 @@ set(CMAKE_MODULE_PATH
 include(MuseCreateModule)
 include(SetupCompileWarnings)
 include(GetBuildType)
+# Local patch: official file never included GetPlatformInfo, so OS_IS_WASM was
+# unset and audio/common + audio/engine compiled their non-WASM platform files
+# (generalrpcchannel, generalaudioworker) while the WebAudioEngine glue uses the
+# web ones. GetPlatformInfo detects em++ (with the local .bat/.exe fix).
+include(GetPlatformInfo)
 
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${MU_ROOT}/build.artifacts)
 
@@ -62,12 +67,33 @@ else()
 endif()
 
 set(AUDIO_ROOT ${MU_ROOT}/src/framework/audio)
+
+# Local patch: official CMakeLists compiles audio/common and audio/engine
+# WITHOUT -DNO_QT_SUPPORT (add_definitions(-DNO_QT_SUPPORT) runs after their
+# add_subdirectory calls), yet those modules include Qt headers (QByteArray,
+# QString via settings.h). Provide the Qt wasm include dirs directory-wide so
+# all targets below resolve them; paths are computed from Qt6_DIR instead of
+# being passed through CMAKE_CXX_FLAGS (MSYS /d/... paths are not normalized
+# consistently for em++ on Windows).
+if (NOT DEFINED Qt6_DIR)
+    message(FATAL_ERROR "Qt6_DIR is required (path to <qt>/lib/cmake/Qt6)")
+endif()
+# Qt6_DIR = <qt>/lib/cmake/Qt6, so <qt>/include is three levels up.
+get_filename_component(QT_INCLUDE_DIR "${Qt6_DIR}/../../../include" ABSOLUTE)
+# audio/common and audio/engine compile without NO_QT_SUPPORT, so their Qt
+# branch pulls headers from QtCore and QtGui (via types/val.h -> <QColor>,
+# types/string.h -> <QString>, settings.h -> QString, etc.). Only these two
+# module dirs are needed; a GLOB over all Qt* dirs would overflow the Windows
+# command line together with the fluidsynth include paths.
+include_directories(${QT_INCLUDE_DIR} ${QT_INCLUDE_DIR}/QtCore ${QT_INCLUDE_DIR}/QtGui)
+
 add_subdirectory(${AUDIO_ROOT}/common common)
 set(WEBWORKER_FACADE_MODE OFF)
 add_subdirectory(${AUDIO_ROOT}/engine engine)
 
-target_link_libraries(MuseAudio PRIVATE muse_audio_common muse_audio_engine)
-
+# Local patch: upstream CMakeLists called target_link_libraries(MuseAudio ...)
+# above add_executable(MuseAudio), which CMake 4.x rejects ("target not built
+# by this project"). The call is moved below the add_executable block.
 add_executable(MuseAudio
     ${CMAKE_CURRENT_LIST_DIR}/engine_export.cpp
     ${CMAKE_CURRENT_LIST_DIR}/webaudioengine.cpp
@@ -75,6 +101,20 @@ add_executable(MuseAudio
 
     ${AUDIO_ROOT}/driver/platform/web/webaudiochannel.cpp
     ${AUDIO_ROOT}/driver/platform/web/webaudiochannel.h
+)
+
+target_link_libraries(MuseAudio PRIVATE muse_audio_common muse_audio_engine)
+
+# Local patch: audio/common (e.g. webrpcchannel.cpp) compiles without
+# NO_QT_SUPPORT and calls QtCore symbols (QString::fromUtf8, qt_assert), but the
+# official link line had no Qt library, so wasm-ld fails with undefined symbols.
+# Link the Qt wasm static lib directly instead of find_package(Qt6), which
+# requires QT_HOST_PATH (a host Qt install we do not have).
+get_filename_component(QT_LIB_DIR "${Qt6_DIR}/../.." ABSOLUTE)
+target_link_libraries(MuseAudio PRIVATE
+    ${QT_LIB_DIR}/libQt6Core.a
+    ${QT_LIB_DIR}/libQt6BundledPcre2.a
+    ${QT_LIB_DIR}/libQt6BundledZLIB.a
 )
 
 target_include_directories(MuseAudio PRIVATE

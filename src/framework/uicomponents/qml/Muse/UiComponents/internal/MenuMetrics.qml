@@ -35,7 +35,8 @@ QtObject {
 
     property int itemLeftPartWidth: 100
     property int itemRightPartWidth: 100
-    property int minimumMenuWidth: 178
+    // Local patch (web/android): scale the minimum menu width with the UI font.
+    property int minimumMenuWidth: Math.round(178 * ui.theme.uiScale)
 
     readonly property int itemWidth:
         Math.max(itemLeftPartWidth + itemRightPartWidth, minimumMenuWidth)

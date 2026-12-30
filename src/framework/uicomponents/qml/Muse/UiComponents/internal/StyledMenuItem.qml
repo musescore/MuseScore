@@ -59,7 +59,8 @@ ListItemBlank {
 
     signal requestParentItemActive()
 
-    implicitHeight: 32
+    // Local patch (web/android): scale the menu item frame with the UI font.
+    implicitHeight: Math.round(32 * ui.theme.uiScale)
 
     hoverHitColor: ui.theme.accentColor
     enabled: (Boolean(modelData) && modelData.enabled !== undefined) ? Boolean(modelData.enabled) : true // default true
@@ -174,16 +175,16 @@ ListItemBlank {
 
         anchors.verticalCenter: parent.verticalCenter
         anchors.left: parent.left
-        anchors.leftMargin: 12
+        anchors.leftMargin: Math.round(12 * ui.theme.uiScale)
         anchors.right: parent.right
-        anchors.rightMargin: submenuIndicator.visible ? 6 : 12
+        anchors.rightMargin: Math.round((submenuIndicator.visible ? 6 : 12) * ui.theme.uiScale)
 
-        spacing: 12
+        spacing: Math.round(12 * ui.theme.uiScale)
 
         StyledIconLabel {
             id: primaryIconLabel
             Layout.alignment: Qt.AlignLeft
-            Layout.preferredWidth: root.iconAndCheckMarkMode !== StyledMenuItem.ShowBoth && itemPrv.hasIcon && root.wideIcon ? 32 : 16
+            Layout.preferredWidth: Math.round((root.iconAndCheckMarkMode !== StyledMenuItem.ShowBoth && itemPrv.hasIcon && root.wideIcon ? 32 : 16) * ui.theme.uiScale)
             iconCode: {
                 if (root.iconAndCheckMarkMode !== StyledMenuItem.ShowBoth && itemPrv.hasIcon) {
                     return root.modelData?.icon ?? IconCode.NONE
@@ -201,7 +202,7 @@ ListItemBlank {
         StyledIconLabel {
             id: secondaryIconLabel
             Layout.alignment: Qt.AlignLeft
-            Layout.preferredWidth: root.wideIcon ? 32 : 16
+            Layout.preferredWidth: Math.round((root.wideIcon ? 32 : 16) * ui.theme.uiScale)
             color: root.modelData?.iconColor || ui.theme.fontPrimaryColor
             iconCode: root.modelData?.icon ?? IconCode.NONE
             visible: root.iconAndCheckMarkMode === StyledMenuItem.ShowBoth
@@ -228,20 +229,33 @@ ListItemBlank {
         StyledIconLabel {
             id: submenuIndicator
             Layout.alignment: Qt.AlignRight
-            width: 16
+            width: Math.round(16 * ui.theme.uiScale)
             iconCode: root.hasSubMenu ? IconCode.SMALL_ARROW_RIGHT : IconCode.NONE
             visible: !isEmpty || (root.reserveSpaceForShortcutsOrSubmenuIndicator && !shortcutsLabel.visible)
         }
     }
 
+    // Local patch (web/android): timestamp of the last hover that opened this
+    // item's submenu. On a touch screen a tap synthesizes a hover event on the
+    // press, which opens the submenu, and then delivers the click on the
+    // release, which used to toggle it right back closed. A click that arrives
+    // shortly after the hover-open (same tap) must therefore keep the submenu
+    // open instead of closing it.
+    property double hoverSubMenuOpenTime: 0
+
     onHovered: function(isHovered, mouseX, mouseY) {
         if (isHovered) {
+            root.hoverSubMenuOpenTime = Date.now()
             root.openSubMenuRequested(true)
         }
     }
 
     onClicked: {
         if (root.hasSubMenu) {
+            if (root.subMenuShowed && (Date.now() - root.hoverSubMenuOpenTime) < 700) {
+                return
+            }
+
             root.openSubMenuRequested(false)
             return
         }

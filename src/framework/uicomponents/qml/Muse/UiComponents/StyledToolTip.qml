@@ -32,14 +32,15 @@ StyledPopupView {
     property alias description: descriptionLabel.text
     property string shortcut: ""
 
-    contentWidth: Math.min(content.implicitWidth, 300 - margins * 2)
+    // Local patch (web/android): scale the tooltip frame with the UI font.
+    contentWidth: Math.min(content.implicitWidth, Math.round(300 * ui.theme.uiScale) - margins * 2)
     contentHeight: content.implicitHeight
 
     x: root.parent.width / 2 - (contentWidth + padding * 2 + margins * 2) / 2
     y: root.parent.height
 
-    padding: 8
-    margins: 8
+    padding: Math.round(8 * ui.theme.uiScale)
+    margins: Math.round(8 * ui.theme.uiScale)
 
     openPolicies: PopupView.NoActivateFocus
 
@@ -50,12 +51,12 @@ StyledPopupView {
         id: content
 
         anchors.fill: parent
-        spacing: 4
+        spacing: Math.round(4 * ui.theme.uiScale)
 
         RowLayout {
             id: row
 
-            spacing: 6
+            spacing: Math.round(6 * ui.theme.uiScale)
 
             StyledTextLabel {
                 id: titleLabel

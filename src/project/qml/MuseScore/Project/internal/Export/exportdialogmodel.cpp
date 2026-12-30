@@ -41,6 +41,11 @@ using namespace mu::iex::musicxml;
 
 using UnitType = INotationWriter::UnitType;
 
+#ifdef Q_OS_WASM
+// Local patch (web/android): export bridge defined in src/app/webapi_export.cpp.
+extern "C" void exportScore(const char* suffix);
+#endif
+
 static const UnitType DEFAULT_EXPORT_UNITTYPE = UnitType::PER_PART;
 
 ExportDialogModel::ExportDialogModel(QObject* parent)
@@ -129,6 +134,42 @@ ExportDialogModel::ExportDialogModel(QObject* parent)
                                      muse::qtrc("project/export", "LRC files"),
                                      "LrcSettingsPage.qml")
     };
+
+#ifdef Q_OS_WASM
+    // Local patch (web/android): this engine build only registers the
+    // notation writers listed below (audio / video / braille / mei modules are
+    // not part of the wasm build), so hide the formats that could not export.
+    {
+        static const QStringList supported { "pdf", "png", "svg", "mid", "mxl", "musicxml", "xml" };
+        ExportTypeList filtered;
+        for (const ExportType& type : m_exportTypeList) {
+            bool ok = false;
+            for (const QString& suffix : type.suffixes) {
+                if (supported.contains(suffix)) {
+                    ok = true;
+                    break;
+                }
+            }
+            // Grouped entries (e.g. MusicXML with its compressed /
+            // uncompressed subtypes) carry the suffixes on the subtypes.
+            for (const ExportType& sub : type.subtypes) {
+                for (const QString& suffix : sub.suffixes) {
+                    if (supported.contains(suffix)) {
+                        ok = true;
+                        break;
+                    }
+                }
+                if (ok) {
+                    break;
+                }
+            }
+            if (ok) {
+                filtered << type;
+            }
+        }
+        m_exportTypeList = filtered;
+    }
+#endif
 }
 
 ExportDialogModel::~ExportDialogModel()
@@ -172,6 +213,9 @@ void ExportDialogModel::init()
 
     m_notations << masterNotation->notation();
 
+#ifndef Q_OS_WASM
+    // Local patch (web/android): the wasm export bridge renders the master
+    // score only, so don't offer separate parts that could not be exported.
     ExcerptNotationList excerpts = masterNotation->excerpts();
     ExcerptNotationList potentialExcerpts = masterNotation->potentialExcerpts();
     excerpts.insert(excerpts.end(), potentialExcerpts.begin(), potentialExcerpts.end());
@@ -181,6 +225,7 @@ void ExportDialogModel::init()
     for (const IExcerptNotationPtr& excerpt : excerpts) {
         m_notations << excerpt->notation();
     }
+#endif
 
     endResetModel();
 
@@ -426,6 +471,22 @@ bool ExportDialogModel::exportScores()
     if (notations.empty()) {
         return false;
     }
+
+#ifdef Q_OS_WASM
+    // Local patch (web/android): the wasm build has no blocking save dialog
+    // (selectSavingFileSync is unsupported), so the stock flow below always
+    // failed and the Export dialog did nothing. Render the selected format of
+    // the master score through the app's export bridge instead; it streams the
+    // result to the Android shell, which saves it to Downloads/MuseScore and
+    // reports the outcome as a toast.
+    if (m_selectedExportType.suffixes.isEmpty()) {
+        return false;
+    }
+
+    const QString suffix = m_selectedExportType.suffixes.front();
+    exportScore(suffix.toStdString().c_str());
+    return true;
+#endif
 
     INotationProjectPtr project = context()->currentProject();
     muse::io::path_t filename = io::filename(project->path());

@@ -59,7 +59,8 @@ StyledDialogView {
     contentWidth: mainPanel.implicitWidth
     contentHeight: content.implicitHeight
 
-    margins: 16
+    // Local patch (web/android): scale the dialog frame with the UI font.
+    margins: Math.round(16 * ui.theme.uiScale)
 
     onDetailedTextChanged: {
         if (root.detailedText.length <= 0) {
@@ -87,7 +88,7 @@ StyledDialogView {
     Column {
         id: content
 
-        spacing: 16
+        spacing: Math.round(16 * ui.theme.uiScale)
 
         StandardDialogPanel {
             id: mainPanel

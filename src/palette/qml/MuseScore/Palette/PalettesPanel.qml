@@ -72,7 +72,8 @@ Item {
     ColumnLayout {
         id: contentColumn
 
-        readonly property int sideMargin: 12
+        // Local patch (web/android): scale the panel margins with the UI font.
+        readonly property int sideMargin: Math.round(12 * ui.theme.uiScale)
 
         anchors.fill: parent
         anchors.leftMargin: sideMargin
@@ -108,8 +109,8 @@ Item {
 
             Layout.fillWidth: true
             Layout.fillHeight: true
-            Layout.leftMargin: 8
-            Layout.rightMargin: 8
+            Layout.leftMargin: Math.round(8 * ui.theme.uiScale)
+            Layout.rightMargin: Math.round(8 * ui.theme.uiScale)
 
             text: qsTrc("palette", "Start typing to search all palettes")
             verticalAlignment: Qt.AlignTop
@@ -123,8 +124,8 @@ Item {
 
             Layout.fillWidth: true
             Layout.fillHeight: true
-            Layout.leftMargin: 8
-            Layout.rightMargin: 8
+            Layout.leftMargin: Math.round(8 * ui.theme.uiScale)
+            Layout.rightMargin: Math.round(8 * ui.theme.uiScale)
 
             text: qsTrc("global", "No results found")
             verticalAlignment: Qt.AlignTop

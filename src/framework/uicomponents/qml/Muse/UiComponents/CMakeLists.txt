@@ -216,12 +216,21 @@ if (${Qt6_VERSION} VERSION_GREATER_EQUAL 6.9)
             StyledRectangularShadow.qml
     )
 else()
+    # Local patch: set QT_QML_SOURCE_TYPENAME BEFORE qt_target_qml_sources().
+    # Qt <= 6.8 processes QML_FILES immediately, so a property set after the
+    # call is never visible when the qmldir entry is generated; the component
+    # then ships under its real name "StubStyledRectangularShadow", which QML
+    # code referencing "StyledRectangularShadow" cannot resolve at runtime
+    # (the wasm build loads QML sources without a qmlcachegen fallback).
+    # Qt 6.9+ defers this processing, which is why the original order worked
+    # upstream. Also pass the bare type name: this Qt version's macro writes
+    # the typename verbatim into the qmldir line, so ".qml" must be omitted.
+    set_source_files_properties(StubStyledRectangularShadow.qml PROPERTIES
+        QT_QML_SOURCE_TYPENAME StyledRectangularShadow
+    )
     qt_target_qml_sources(muse_uicomponents_qml
         QML_FILES
             StubStyledRectangularShadow.qml
-    )
-    set_source_files_properties(StubStyledRectangularShadow.qml PROPERTIES
-        QT_QML_SOURCE_TYPENAME StyledRectangularShadow.qml
     )
 endif()
 

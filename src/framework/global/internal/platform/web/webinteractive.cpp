@@ -23,6 +23,8 @@
 
 #ifdef Q_OS_WASM
 #include <emscripten/bind.h>
+#include <cstdio>
+#include <sys/stat.h>
 #endif
 
 #include "global/io/file.h"
@@ -185,6 +187,18 @@ async::Promise<io::path_t> WebInteractive::selectOpeningFile(const std::string& 
             io::File::writeFile(fullFN, data);
             LOGDA() << "writeFile: " << fullFN << ", size: " << data.size();
 
+            // Local patch (web/android): some importers (MIDI) open the file
+            // with QFile, which reads the real Emscripten FS rather than the
+            // in-memory one. Mirror the picked payload so File > Open works
+            // for those formats too.
+            ::mkdir("/interactive", 0777);
+            if (FILE* f = std::fopen(fullFN.c_str(), "wb")) {
+                std::fwrite(data.constData(), 1, data.size(), f);
+                std::fclose(f);
+            } else {
+                LOGE() << "cannot mirror opened file to native fs: " << fullFN;
+            }
+
             (void)resolve(fullFN);
             g_fileOpenData.callback = nullptr;
         };
@@ -309,19 +323,24 @@ void WebInteractive::raise(const UriQuery& uri)
     m_origin->raise(uri);
 }
 
-void WebInteractive::close(const UriQuery& uri)
+muse::async::Promise<muse::Ret> WebInteractive::close(const UriQuery& uri)
 {
-    m_origin->close(uri);
+    return m_origin->close(uri);
 }
 
-void WebInteractive::close(const Uri& uri)
+muse::async::Promise<muse::Ret> WebInteractive::close(const Uri& uri)
 {
-    m_origin->close(uri);
+    return m_origin->close(uri);
 }
 
-void WebInteractive::closeAllDialogs()
+muse::Ret WebInteractive::closeSync(const UriQuery& uri)
 {
-    m_origin->closeAllDialogs();
+    return m_origin->closeSync(uri);
+}
+
+muse::Ret WebInteractive::closeAllDialogsSync()
+{
+    return m_origin->closeAllDialogsSync();
 }
 
 ValCh<Uri> WebInteractive::currentUri() const

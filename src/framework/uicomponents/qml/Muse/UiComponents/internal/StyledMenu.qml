@@ -252,7 +252,15 @@ MenuView {
 
                 if (force) {
                     root.close(true)
-                    root.openNextMenu()
+
+                    // Local patch (web/android): a force-close also happens when
+                    // the submenu is dismissed by a press outside the menu (touch
+                    // tap on the score etc.). In that case the parent menu must
+                    // only close as well - it must NOT jump to the next top-level
+                    // menu, which is only wanted for keyboard navigation (Right).
+                    if (!Boolean(root.subMenuLoader.lastClosedByOutsidePress)) {
+                        root.openNextMenu()
+                    }
                 }
             })
 

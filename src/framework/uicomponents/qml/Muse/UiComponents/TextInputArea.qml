@@ -80,7 +80,8 @@ FocusScope {
         }
     }
 
-    implicitHeight: root.resizeVerticallyWithText ? Math.max(valueInput.height, 90) : 90
+    // Local patch (web/android): scale the text area frame with the UI font.
+    implicitHeight: root.resizeVerticallyWithText ? Math.max(valueInput.height, Math.round(90 * ui.theme.uiScale)) : Math.round(90 * ui.theme.uiScale)
     implicitWidth: parent.width
 
     height: implicitHeight
@@ -121,7 +122,7 @@ FocusScope {
         color: ui.theme.textFieldColor
         border.color: ui.theme.strokeColor
         border.width: Math.max(ui.theme.borderWidth, 1)
-        radius: 3
+        radius: Math.round(3 * ui.theme.uiScale)
     }
 
     ScrollView {
@@ -132,14 +133,14 @@ FocusScope {
         ScrollBar.vertical: StyledScrollBar {
             id: verticalScrollBar
 
-            anchors.margins: 8
+            anchors.margins: Math.round(8 * ui.theme.uiScale)
             anchors.top: parent.top
             anchors.bottom: parent.bottom
             anchors.right: parent.right
         }
 
         ScrollBar.horizontal: StyledScrollBar {
-            anchors.margins: 8
+            anchors.margins: Math.round(8 * ui.theme.uiScale)
             anchors.bottom: parent.bottom
             anchors.left: parent.left
             anchors.right: parent.right

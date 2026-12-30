@@ -113,7 +113,7 @@ Item {
 
         anchors.left: parent.left
         anchors.right: startSearchButton.left
-        anchors.rightMargin: 8
+        anchors.rightMargin: Math.round(8 * ui.theme.uiScale)
 
         navigation.panel: navPanel
         navigation.order: 1

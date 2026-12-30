@@ -78,7 +78,9 @@ Item {
     }
 
     Component.onCompleted: {
-        theInstrumentsOnScoreModel.load()
+        // Local patch (web/android): seed the New Score wizard with a default
+        // piano part, not with the currently open project's instruments.
+        theInstrumentsOnScoreModel.loadForNewScore()
     }
 
     InstrumentsOnScoreListModel {

@@ -79,7 +79,8 @@ FocusScope {
         id: expandSectionRow
         anchors.fill: parent
 
-        spacing: 4
+        // Local patch (web/android): scale the section header with the UI font.
+        spacing: Math.round(4 * ui.theme.uiScale)
 
         Item {
             id: expandButton

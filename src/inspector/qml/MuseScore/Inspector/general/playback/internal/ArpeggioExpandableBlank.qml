@@ -26,6 +26,7 @@ import QtQuick
 import Muse.UiComponents
 
 import "../../../common"
+import MuseScore.Inspector
 
 ExpandableBlank {
     id: root

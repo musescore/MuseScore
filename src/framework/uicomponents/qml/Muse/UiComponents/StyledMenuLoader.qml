@@ -44,16 +44,39 @@ Loader {
     property bool isSearchable: false
     property alias isMenuOpened: loader.active
 
+    // Local patch (web/android): remembers how the last menu was closed, see
+    // StyledMenu.qml's subMenuLoader.closed handler.
+    property bool lastClosedByOutsidePress: false
+
     property string accessibleName: ""
 
     QtObject {
         id: prv
 
+        // Local patch (web/android): unloading a closed menu is deferred to the
+        // next event-loop turn. If another menu is opened in that window (e.g.
+        // tapping a different top-level menu button while one is open, which on
+        // a touch screen closes the old menu on press and opens the new one on
+        // release), the stale unload used to deactivate the freshly opened
+        // menu again. Track the scheduled unload and cancel it on loadMenu().
+        property bool unloadScheduled: false
+
         function loadMenu() {
+            unloadScheduled = false
             loader.active = true
         }
 
+        function scheduleUnload(force) {
+            unloadScheduled = true
+            Qt.callLater(prv.unloadMenu, force)
+        }
+
         function unloadMenu(force) {
+            if (!unloadScheduled) {
+                return
+            }
+
+            unloadScheduled = false
             loader.active = false
             Qt.callLater(loader.closed, force)
         }
@@ -87,7 +110,8 @@ Loader {
         }
 
         onClosed: function(force) {
-            Qt.callLater(prv.unloadMenu, force)
+            loader.lastClosedByOutsidePress = Boolean(itemMenu.closedByOutsidePress)
+            prv.scheduleUnload(force)
         }
 
         onOpened: {

@@ -29,12 +29,15 @@
 #include "audio/common/rpc/irpcchannel.h"
 
 namespace muse::audio {
-class WebSoundFontController : public ISoundFontController, public async::Asyncable
+// Local patch: inherit Contextable and inject the rpc channel through the
+// context (ContextInject has no default constructor).
+class WebSoundFontController : public ISoundFontController, public Contextable, public async::Asyncable
 {
-    ContextInject<rpc::IRpcChannel> channel;
+    ContextInject<rpc::IRpcChannel> channel = { this };
 
 public:
-    WebSoundFontController() = default;
+    WebSoundFontController(const modularity::ContextPtr& iocCtx)
+        : Contextable(iocCtx) {}
 
     void loadSoundFonts() override;
 

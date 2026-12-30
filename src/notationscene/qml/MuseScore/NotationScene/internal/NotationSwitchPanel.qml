@@ -33,7 +33,8 @@ import MuseScore.NotationScene
 Rectangle {
     id: root
 
-    height: 26
+    // Local patch (web/android): scale the score tab strip with the UI font.
+    height: Math.round(26 * ui.theme.uiScale)
     visible: notationsView.count > 0
     color: ui.theme.backgroundSecondaryColor
 

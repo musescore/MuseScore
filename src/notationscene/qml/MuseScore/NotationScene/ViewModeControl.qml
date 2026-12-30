@@ -37,7 +37,8 @@ FlatButton {
 
     buttonType: FlatButton.Horizontal
     isNarrow: true
-    margins: 6
+    // Local patch (web/android): scale the view mode control with the UI font.
+    margins: Math.round(6 * ui.theme.uiScale)
 
     visible: Boolean(root.currentViewMode)
 
@@ -47,7 +48,7 @@ FlatButton {
     orientation: Qt.Horizontal
 
     contentItem: Row {
-        spacing: 4
+        spacing: Math.round(4 * ui.theme.uiScale)
 
         StyledIconLabel {
             iconCode: root.icon

@@ -60,8 +60,9 @@ Item {
 
     signal activated(int index, var value)
 
-    height: 30
-    width: 126
+    // Local patch (web/android): scale the dropdown frame with the UI font.
+    height: Math.round(30 * ui.theme.uiScale)
+    width: Math.round(126 * ui.theme.uiScale)
 
     function indexOfValue(value) {
         if (!root.model) {
@@ -152,7 +153,7 @@ Item {
             border.width: ui.theme.borderWidth
             border.color: ui.theme.strokeColor
             color: ui.theme.buttonColor
-            radius: 3
+            radius: Math.round(3 * ui.theme.uiScale)
             opacity: 0.7
 
             NavigationFocusBorder { navigationCtrl: navCtrl }
@@ -164,8 +165,8 @@ Item {
             anchors.bottom: parent.bottom
             anchors.left: parent.left
             anchors.right: dropIconItem.left
-            anchors.leftMargin: 12
-            anchors.rightMargin: 6
+            anchors.leftMargin: Math.round(12 * ui.theme.uiScale)
+            anchors.rightMargin: Math.round(6 * ui.theme.uiScale)
             horizontalAlignment: Text.AlignLeft
             text: root.displayText
         }
@@ -174,7 +175,7 @@ Item {
             id: dropIconItem
             anchors.verticalCenter: parent.verticalCenter
             anchors.right: parent.right
-            anchors.rightMargin: 8
+            anchors.rightMargin: Math.round(8 * ui.theme.uiScale)
 
             iconCode: IconCode.SMALL_ARROW_DOWN
         }

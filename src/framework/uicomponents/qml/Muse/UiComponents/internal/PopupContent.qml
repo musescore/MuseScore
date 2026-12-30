@@ -38,7 +38,8 @@ FocusScope {
     property alias background: contentBackground
 
     property int padding: 0
-    property int margins: 12
+    // Local patch (web/android): scale the popup frame with the UI font.
+    property int margins: Math.round(12 * ui.theme.uiScale)
 
     property bool showArrow: false
     property int arrowX: 0
@@ -110,7 +111,7 @@ FocusScope {
             anchors.fill: parent
 
             color: ui.theme.popupBackgroundColor
-            radius: 4
+            radius: Math.round(4 * ui.theme.uiScale)
 
             Item {
                 id: contentBody

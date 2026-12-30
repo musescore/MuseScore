@@ -24,6 +24,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick 
 
+import Muse.Ui
 import Muse.UiComponents
 
 FlatButton {
@@ -31,7 +32,8 @@ FlatButton {
 
     signal scrollRequested()
 
-    width: 22
+    // Local patch (web/android): scale the tab scroll button with the UI font.
+    width: Math.round(22 * ui.theme.uiScale)
     height: parent.height
 
     opacity: 1.0

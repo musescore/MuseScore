@@ -67,7 +67,8 @@ DropdownView {
     x: 0
     y: 0
 
-    padding: 8
+    // Local patch (web/android): scale the dropdown popup with the UI font.
+    padding: Math.round(8 * ui.theme.uiScale)
     margins: 0
 
     showArrow: false
@@ -252,7 +253,7 @@ DropdownView {
                 StyledTextLabel {
                     id: label
                     anchors.fill: parent
-                    anchors.leftMargin: 12
+                    anchors.leftMargin: Math.round(12 * ui.theme.uiScale)
                     horizontalAlignment: Text.AlignLeft
 
                     text: Utils.getItemValue(root.model, item.index, root.textRole, "")

@@ -32,7 +32,8 @@ TextInputField {
         searchText = newTextValue.trim()
     }
 
-    width: 220
+    // Local patch (web/android): scale the search field with the UI font.
+    width: Math.round(220 * ui.theme.uiScale)
 
     hint: qsTrc("ui", "Search")
     hintIcon: IconCode.SEARCH

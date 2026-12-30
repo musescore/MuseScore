@@ -1055,8 +1055,15 @@ void NotationProject::listenIfNeedSaveChanges()
 
         notation->soloMuteState()->trackSoloMuteStateChanged().onReceive(
             this, [this](const InstrumentTrackId&, const notation::INotationSoloMuteState::SoloMuteState&) {
+#ifdef Q_OS_WASM
+            // Local patch (web/android): starting the audio engine replays the
+            // per-track solo/mute state and would mark a freshly opened (or
+            // untouched default blank) score as "unsaved". Mixer state is not
+            // score content: don't flag it on wasm.
+#else
             markAsUnsaved();
             m_hasNonUndoStackChanges = true;
+#endif
         }, Mode::SetReplace);
     };
 
@@ -1073,8 +1080,13 @@ void NotationProject::listenIfNeedSaveChanges()
     });
 
     m_projectAudioSettings->settingsChanged().onNotify(this, [this]() {
+#ifdef Q_OS_WASM
+        // Local patch (web/android): audio-engine startup replays project
+        // audio settings; see the solo/mute note above.
+#else
         markAsUnsaved();
         m_hasNonUndoStackChanges = true;
+#endif
     });
 }
 

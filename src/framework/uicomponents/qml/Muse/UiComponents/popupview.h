@@ -64,6 +64,11 @@ class PopupView : public WindowView
     Q_PROPERTY(int arrowY READ arrowY WRITE setArrowY NOTIFY arrowYChanged)
     Q_PROPERTY(int padding READ padding WRITE setPadding NOTIFY paddingChanged)
 
+    // Local patch (wasm/android): tells StyledMenu whether the last close was
+    // requested by the close controller (press outside the popup / app state
+    // change) rather than by keyboard navigation, see StyledMenu.qml.
+    Q_PROPERTY(bool closedByOutsidePress READ closedByOutsidePress NOTIFY closedByOutsidePressChanged)
+
 public:
     explicit PopupView(QQuickItem* parent = nullptr);
     ~PopupView() override;
@@ -118,6 +123,8 @@ public:
     int padding() const;
     void setPadding(int padding);
 
+    bool closedByOutsidePress() const;
+
     void close(bool force = false) override;
 
     Q_INVOKABLE void repositionWindowIfNeed() override;
@@ -136,6 +143,7 @@ signals:
     void arrowXChanged(int arrowX);
     void arrowYChanged(int arrowY);
     void paddingChanged(int padding);
+    void closedByOutsidePressChanged();
 
 protected:
     void initView() override;
@@ -163,6 +171,8 @@ private:
     int m_arrowX = 0;
     int m_arrowY = 0;
     int m_padding = 0;
+
+    bool m_closedByOutsidePress = false;
 
     PopupViewCloseController* m_closeController = nullptr;
 };

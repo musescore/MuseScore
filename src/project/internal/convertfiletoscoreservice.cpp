@@ -138,13 +138,20 @@ void ConvertFileToScoreService::init()
     m_config.audio2score.link.allowedSources = LinkSource::YouTube | LinkSource::AudioCom;
 
     //! NOTE: prefetch and cache convert config
-    museScoreComService()->convert()->fetchConfig().onResolve(this, [this](const RetVal<ConvertConfig>& config) {
-        if (!config.ret) {
-            LOGE() << "Could not prefetch convert config: " << config.ret.toString();
-        } else {
-            m_config = config.val;
-        }
-    });
+    // Local patch (web/android): the app-web build disables the cloud module
+    // (MUSE_MODULE_CLOUD=OFF -> cloud_stub, which only registers
+    // IAuthorizationService), so IMuseScoreComService is not registered and
+    // ContextInject resolves to null. Skip the cloud prefetch instead of
+    // crashing ProjectModule::onInit() (indirect call to null on wasm).
+    if (museScoreComService()) {
+        museScoreComService()->convert()->fetchConfig().onResolve(this, [this](const RetVal<ConvertConfig>& config) {
+            if (!config.ret) {
+                LOGE() << "Could not prefetch convert config: " << config.ret.toString();
+            } else {
+                m_config = config.val;
+            }
+        });
+    }
 
     multiwindowsProvider()->resourceChanged().onReceive(this, [this](const std::string& resourceName) {
         if (resourceName == WATCHED_CONVERTS_RESOURCE_NAME && !m_isSaving) {

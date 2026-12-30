@@ -86,7 +86,6 @@ private:
     void toggleDock(const QString& name);
 
     void updateDrumsetPanelVisibility();
-    void updatePercussionPanelVisibility();
 };
 }
 
