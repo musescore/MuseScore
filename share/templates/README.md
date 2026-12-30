@@ -13,6 +13,13 @@ defaults, so changes to the defaults reach the templates automatically.
 Each of these differences has a reason in [`deviations.json`]. The unit tests
 ([`templates_tests.cpp`]) fail if a template stores a style without a reason.
 
+The style files in [`share/styles`] are listed under `styleFiles` in
+[`deviations.json`]. Unlike the templates, they store all styles, just like style
+files saved in MuseScore Studio, so that nothing is left of a style that was
+loaded before. Only the page size and margins are left out, unless
+[`deviations.json`] lists them, because they depend on the user's paper. The jazz
+templates and `MuseJazz.mss` share their styles, so change them together.
+
 ## Editing a template
 
 1. Open the template's `.mscx` file in MuseScore Studio, make the changes and
@@ -31,7 +38,9 @@ changes:
 python3 update_templates.py /path/to/mscore
 ```
 
-Add the names of templates to only update those, e.g. `01-Treble_Clef`.
+This also updates the style files, and sets all styles that aren't in
+[`deviations.json`] to the current defaults. Add names to only update those templates or
+style files, e.g. `01-Treble_Clef` or `MuseJazz.mss`.
 
 Make sure that no default style is set in MuseScore Studio's preferences, because
 the script compares the templates with the default style.
@@ -48,5 +57,6 @@ remove them from [`deviations.json`] and run the script again.
 
 [`categories.json`]: categories.json
 [`deviations.json`]: deviations.json
+[`share/styles`]: ../styles
 [`update_templates.py`]: update_templates.py
 [`templates_tests.cpp`]: /src/engraving/tests/templates_tests.cpp

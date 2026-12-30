@@ -43,11 +43,13 @@ using namespace mu::engraving;
 
 //---------------------------------------------------------
 // The templates in share/templates only store deliberate differences from the
-// default style, each with a reason in deviations.json.
-// share/templates/update_templates.py brings the templates up to date.
+// default style, each with a reason in deviations.json. The style files in
+// share/styles store all styles, but not the page setup without a reason.
+// share/templates/update_templates.py brings them up to date.
 //---------------------------------------------------------
 
 static const std::string TEMPLATES_DIR = std::string(engraving_tests_DATA_ROOT) + "/../../../share/templates";
+static const std::string STYLES_DIR = std::string(engraving_tests_DATA_ROOT) + "/../../../share/styles";
 
 // Used to list the tests, before the file system service is available
 static JsonDocument readJson(const std::string& fileName)
@@ -77,7 +79,20 @@ static std::string templateName(const std::string& path)
     return path.substr(start, path.find_last_of('.') - start);
 }
 
-// Template name -> the styles that deviations.json gives a reason for
+// The names under "templates" or "styleFiles" in a group of deviations.json, which can have either or both
+static std::vector<std::string> groupNames(const JsonObject& group, const std::string& key)
+{
+    std::vector<std::string> names;
+    if (group.contains(key)) {
+        const JsonArray array = group.value(key).toArray();
+        for (size_t i = 0; i < array.size(); ++i) {
+            names.push_back(array.at(i).toStdString());
+        }
+    }
+    return names;
+}
+
+// Template name or style file -> the styles that deviations.json gives a reason for
 static std::map<std::string, std::set<std::string> > documentedStyles()
 {
     std::map<std::string, std::set<std::string> > result;
@@ -87,15 +102,88 @@ static std::map<std::string, std::set<std::string> > documentedStyles()
         if (group.value("reason").toStdString().empty()) {
             continue;
         }
-        const JsonArray templates = group.value("templates").toArray();
         const JsonArray styles = group.value("styles").toArray();
-        for (size_t t = 0; t < templates.size(); ++t) {
-            for (size_t s = 0; s < styles.size(); ++s) {
-                result[templates.at(t).toStdString()].insert(styles.at(s).toStdString());
+        for (const char* key : { "templates", "styleFiles" }) {
+            for (const std::string& name : groupNames(group, key)) {
+                for (size_t s = 0; s < styles.size(); ++s) {
+                    result[name].insert(styles.at(s).toStdString());
+                }
             }
         }
     }
     return result;
+}
+
+// The style files in deviations.json, e.g. "MuseJazz.mss"
+static std::vector<std::string> styleFiles()
+{
+    std::set<std::string> files;
+    const JsonArray groups = readJson("deviations.json").rootObject().value("style").toArray();
+    for (size_t i = 0; i < groups.size(); ++i) {
+        for (const std::string& name : groupNames(groups.at(i).toObject(), "styleFiles")) {
+            files.insert(name);
+        }
+    }
+    return std::vector<std::string>(files.begin(), files.end());
+}
+
+static std::string version(const std::string& filePath)
+{
+    io::File file(filePath);
+    if (!file.open(io::IODevice::ReadOnly)) {
+        return std::string();
+    }
+    XmlReader xml(&file);
+    return xml.readNextStartElement() ? xml.attribute("version").toStdString() : std::string();
+}
+
+static MStyle readStyle(const std::string& filePath)
+{
+    MStyle style = DefaultStyle::baseStyle();
+    io::File file(filePath);
+    EXPECT_TRUE(file.open(io::IODevice::ReadOnly));
+    EXPECT_TRUE(style.read(&file));
+    return style;
+}
+
+static std::set<std::string> readStoredStyles(const std::string& filePath)
+{
+    std::set<std::string> tags;
+    io::File file(filePath);
+    EXPECT_TRUE(file.open(io::IODevice::ReadOnly));
+    XmlReader xml(&file);
+    xml.readNextStartElement(); // museScore
+    xml.readNextStartElement(); // Style
+    while (xml.readNextStartElement()) {
+        tags.insert(xml.name().ascii());
+        xml.skipCurrentElement();
+    }
+    return tags;
+}
+
+// The styles that this file sets to something other than the default
+static std::set<std::string> readDeviatingStyles(const std::string& filePath)
+{
+    const MStyle style = readStyle(filePath);
+    std::set<std::string> result;
+    for (const std::string& tag : readStoredStyles(filePath)) {
+        const Sid sid = MStyle::styleIdx(String::fromStdString(tag));
+        if (sid != Sid::NOSTYLE && style.value(sid) != DefaultStyle::baseStyle().value(sid)) {
+            result.insert(tag);
+        }
+    }
+    return result;
+}
+
+// Test names can only have letters, digits and underscores
+static std::string testName(std::string name)
+{
+    for (char& c : name) {
+        if (!std::isalnum(static_cast<unsigned char>(c))) {
+            c = '_';
+        }
+    }
+    return name;
 }
 
 class Engraving_TemplatesTests : public ::testing::TestWithParam<std::string>
@@ -107,16 +195,6 @@ protected:
         m_dirPath = m_filePath.substr(0, m_filePath.find_last_of('/'));
     }
 
-    static std::string version(const std::string& filePath)
-    {
-        io::File file(filePath);
-        if (!file.open(io::IODevice::ReadOnly)) {
-            return std::string();
-        }
-        XmlReader xml(&file);
-        return xml.readNextStartElement() ? xml.attribute("version").toStdString() : std::string();
-    }
-
     // Templates without styles of their own have no style file
     bool hasStyleFile() const
     {
@@ -125,43 +203,12 @@ protected:
 
     std::set<std::string> storedStyles() const
     {
-        std::set<std::string> tags;
-        if (!hasStyleFile()) {
-            return tags;
-        }
-
-        io::File file(m_dirPath + "/score_style.mss");
-        EXPECT_TRUE(file.open(io::IODevice::ReadOnly));
-        XmlReader xml(&file);
-        xml.readNextStartElement(); // museScore
-        xml.readNextStartElement(); // Style
-        while (xml.readNextStartElement()) {
-            tags.insert(xml.name().ascii());
-            xml.skipCurrentElement();
-        }
-        return tags;
+        return hasStyleFile() ? readStoredStyles(m_dirPath + "/score_style.mss") : std::set<std::string>();
     }
 
-    // The styles that this template sets to something other than the default
     std::set<std::string> deviatingStyles() const
     {
-        if (!hasStyleFile()) {
-            return {};
-        }
-
-        MStyle style = DefaultStyle::baseStyle();
-        io::File file(m_dirPath + "/score_style.mss");
-        EXPECT_TRUE(file.open(io::IODevice::ReadOnly));
-        EXPECT_TRUE(style.read(&file));
-
-        std::set<std::string> result;
-        for (const std::string& tag : storedStyles()) {
-            const Sid sid = MStyle::styleIdx(String::fromStdString(tag));
-            if (sid != Sid::NOSTYLE && style.value(sid) != DefaultStyle::baseStyle().value(sid)) {
-                result.insert(tag);
-            }
-        }
-        return result;
+        return hasStyleFile() ? readDeviatingStyles(m_dirPath + "/score_style.mss") : std::set<std::string>();
     }
 
     std::string m_filePath;
@@ -209,24 +256,92 @@ TEST_P(Engraving_TemplatesTests, containsNoUnneededFiles)
 
 INSTANTIATE_TEST_SUITE_P(Templates, Engraving_TemplatesTests, ::testing::ValuesIn(templatePaths()),
                          [](const ::testing::TestParamInfo<std::string>& info) {
-    // Test names can only have letters, digits and underscores
-    std::string name = info.param.substr(0, info.param.find_last_of('/'));
-    for (char& c : name) {
-        if (!std::isalnum(static_cast<unsigned char>(c))) {
-            c = '_';
-        }
-    }
-    return name;
+    return testName(info.param.substr(0, info.param.find_last_of('/')));
 });
 
-TEST(Engraving_TemplatesDeviationsTests, documentedTemplatesExist)
+class Engraving_StyleFilesTests : public ::testing::TestWithParam<std::string>
+{
+protected:
+    void SetUp() override
+    {
+        m_filePath = STYLES_DIR + "/" + GetParam();
+    }
+
+    std::string m_filePath;
+};
+
+TEST_P(Engraving_StyleFilesTests, savedInCurrentVersion)
+{
+    EXPECT_EQ(version(m_filePath), Constants::MSC_VERSION_STR);
+}
+
+TEST_P(Engraving_StyleFilesTests, onlyStoresPageSetupWithReason)
+{
+    const std::set<std::string> documented = documentedStyles()[GetParam()];
+    const std::set<std::string> stored = readStoredStyles(m_filePath);
+
+    for (const char* tag : { "pageWidth", "pageHeight", "pagePrintableWidth", "pageEvenLeftMargin", "pageOddLeftMargin",
+                             "pageEvenTopMargin", "pageEvenBottomMargin", "pageOddTopMargin", "pageOddBottomMargin",
+                             "pageTwosided" }) {
+        EXPECT_TRUE(!stored.count(tag) || documented.count(tag)) << tag << " is stored without a reason in deviations.json";
+    }
+}
+
+// Checks some styles that would otherwise be left from a style that was loaded before.
+// New styles are only added when update_templates.py is run, so don't check them all.
+TEST_P(Engraving_StyleFilesTests, storesDefaultsToo)
+{
+    const std::set<std::string> stored = readStoredStyles(m_filePath);
+
+    for (const char* tag : { "musicalSymbolFont", "musicalTextFont", "chordStyle", "chordDescriptionFile", "spatium",
+                             "concertPitch", "createMultiMeasureRests" }) {
+        EXPECT_TRUE(stored.count(tag)) << tag << " is missing: run update_templates.py";
+    }
+}
+
+TEST_P(Engraving_StyleFilesTests, documentedStylesDifferFromDefault)
+{
+    const std::set<std::string> documented = documentedStyles()[GetParam()];
+    const std::set<std::string> deviating = readDeviatingStyles(m_filePath);
+
+    for (const std::string& tag : documented) {
+        EXPECT_TRUE(deviating.count(tag)) << tag << " is in deviations.json, but the style file uses the default";
+    }
+}
+
+INSTANTIATE_TEST_SUITE_P(StyleFiles, Engraving_StyleFilesTests, ::testing::ValuesIn(styleFiles()),
+                         [](const ::testing::TestParamInfo<std::string>& info) {
+    return testName(info.param.substr(0, info.param.find_last_of('.')));
+});
+
+// The jazz templates and MuseJazz.mss have the same look
+TEST(Engraving_TemplatesDeviationsTests, jazzTemplatesMatchMuseJazz)
+{
+    const MStyle museJazz = readStyle(STYLES_DIR + "/MuseJazz.mss");
+    const std::set<std::string> documented = documentedStyles()["MuseJazz.mss"];
+
+    for (const char* name : { "01-Jazz_Lead_Sheet", "02-Big_Band", "03-Jazz_Combo" }) {
+        const MStyle style = readStyle(TEMPLATES_DIR + "/05-Jazz/" + name + "/score_style.mss");
+        for (const std::string& tag : documented) {
+            const Sid sid = MStyle::styleIdx(String::fromStdString(tag));
+            EXPECT_EQ(style.value(sid), museJazz.value(sid)) << tag << " in " << name << " differs from MuseJazz.mss";
+        }
+    }
+}
+
+TEST(Engraving_TemplatesDeviationsTests, documentedNamesExist)
 {
     std::set<std::string> names;
     for (const std::string& path : templatePaths()) {
         names.insert(templateName(path));
     }
+    for (const std::string& file : styleFiles()) {
+        if (io::File::exists(STYLES_DIR + "/" + file)) {
+            names.insert(file);
+        }
+    }
 
     for (const auto& [name, styles] : documentedStyles()) {
-        EXPECT_TRUE(names.count(name)) << name << " is in deviations.json, but there is no such template";
+        EXPECT_TRUE(names.count(name)) << name << " is in deviations.json, but there is no such template or style file";
     }
 }

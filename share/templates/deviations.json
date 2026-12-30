@@ -85,6 +85,9 @@
         "02-Big_Band",
         "03-Jazz_Combo"
       ],
+      "styleFiles": [
+        "MuseJazz.mss"
+      ],
       "styles": [
         "articulationFontFace",
         "bendFontFace",
@@ -165,17 +168,47 @@
         "02-Big_Band",
         "03-Jazz_Combo"
       ],
+      "styleFiles": [
+        "MuseJazz.mss"
+      ],
+      "styles": [
+        "chordSymbolBFontStyle",
+        "expressionFontStyle",
+        "glissandoFontStyle",
+        "hairpinFontStyle",
+        "measureNumberAlternateFontStyle",
+        "measureNumberFontStyle",
+        "mmRestRangeFontStyle",
+        "rhGuitarFingeringFontStyle",
+        "tupletFontStyle"
+      ],
+      "reason": "No italics: the MuseJazz Text font has none, and its letters already lean a little."
+    },
+    {
+      "templates": [
+        "01-Jazz_Lead_Sheet",
+        "02-Big_Band",
+        "03-Jazz_Combo"
+      ],
+      "styleFiles": [
+        "MuseJazz.mss"
+      ],
       "styles": [
         "barWidth",
+        "dashBarWidth",
         "doubleBarDistance",
         "doubleBarWidth",
         "endBarDistance",
         "endBarWidth",
+        "glissandoLineWidth",
         "hairpinLineWidth",
         "ledgerLineLength",
         "ledgerLineWidth",
+        "letRingLineWidth",
         "lyricsLineThickness",
+        "noteLineWidth",
         "ottavaLineWidth",
+        "palmMuteLineWidth",
         "pedalLineWidth",
         "repeatBarTips",
         "repeatBarlineDotSeparation",
@@ -183,16 +216,25 @@
         "slurMidWidth",
         "staffLineWidth",
         "stemWidth",
+        "systemTextLineLineWidth",
+        "tempoChangeLineWidth",
+        "textLineLineWidth",
+        "tieEndWidth",
+        "tieMidWidth",
         "tupletBracketWidth",
-        "voltaLineWidth"
+        "voltaLineWidth",
+        "whammyBarLineWidth"
       ],
-      "reason": "Handwritten look: line thicknesses, barlines, ledger lines and slurs that suit the MuseJazz font, based on share/styles/MuseJazz.mss."
+      "reason": "Handwritten look: line thicknesses, barlines, ledger lines, slurs, ties and text lines that suit the MuseJazz font."
     },
     {
       "templates": [
         "01-Jazz_Lead_Sheet",
         "02-Big_Band",
         "03-Jazz_Combo"
+      ],
+      "styleFiles": [
+        "MuseJazz.mss"
       ],
       "styles": [
         "tempoMusicalSymbolSize"
@@ -204,6 +246,9 @@
         "01-Jazz_Lead_Sheet",
         "02-Big_Band",
         "03-Jazz_Combo"
+      ],
+      "styleFiles": [
+        "MuseJazz.mss"
       ],
       "styles": [
         "chordDescriptionFile",
