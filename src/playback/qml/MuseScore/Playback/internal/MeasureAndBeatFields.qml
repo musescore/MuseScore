@@ -20,6 +20,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
  
+import MuseScore.Playback 1.0
 import QtQuick
 import QtQuick.Layouts
 
@@ -52,13 +53,13 @@ Item {
 
         anchors.centerIn: parent
 
-        spacing: 3
+        spacing: Math.round(3 * ui.theme.uiScale)
 
         Item {
             //! NOTE: explicit width prevents the content from jumping around
             // when a score is being played
             // See: https://github.com/musescore/MuseScore/issues/9633
-            Layout.preferredWidth: 26
+            Layout.preferredWidth: Math.round(26 * ui.theme.uiScale)
 
             NumberInputField {
                 id: measureNumberField
@@ -91,7 +92,7 @@ Item {
             //! NOTE: explicit width prevents the content from jumping around
             // when a score is being played
             // See: https://github.com/musescore/MuseScore/issues/9633
-            Layout.preferredWidth: 20
+            Layout.preferredWidth: Math.round(20 * ui.theme.uiScale)
 
             NumberInputField {
                 id: beatNumberField

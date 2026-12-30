@@ -657,6 +657,13 @@ std::string UiConfiguration::defaultFontFamily() const
 
 int UiConfiguration::defaultFontSize() const
 {
+#ifdef Q_OS_WASM
+    // Local patch (web/android): the app runs on phone/tablet touch screens;
+    // raise the base UI font (12 -> 15 px) so menus, toolbars and panels are
+    // easier to read and tap, while keeping the score area layout intact
+    // (icons and control heights derive from this size).
+    return 15;
+#endif
     return 12;
 }
 

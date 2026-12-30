@@ -302,6 +302,19 @@ qreal ThemeApi::defaultButtonSize() const
     return m_defaultButtonSize;
 }
 
+qreal ThemeApi::uiScale() const
+{
+#ifdef Q_OS_WASM
+    // Local patch (web/android): the mobile build raises the base UI font
+    // from the 12px desktop design to 15px; grow the frames/borders of the
+    // UI controls by the same ratio (15/12 = 1.25) so the boxes around the
+    // text keep up with their content.
+    return static_cast<qreal>(configuration()->defaultFontSize()) / 12.0;
+#else
+    return 1.0;
+#endif
+}
+
 qreal ThemeApi::borderWidth() const
 {
     return m_borderWidth;
@@ -452,11 +465,14 @@ void ThemeApi::calculateDefaultButtonSize()
     constexpr qreal MINIMUM_BUTTON_SIZE = 30.0;
     constexpr qreal BUTTON_PADDING = 8.0;
 
+    // Local patch (web/android): button boxes grow with the UI frame scale.
+    const qreal scale = uiScale();
+
     QFontMetricsF bodyFontMetrics(m_bodyFont);
     QFontMetricsF iconFontMetrics(m_iconsFont);
 
-    qreal requiredSize = std::max(bodyFontMetrics.height(), iconFontMetrics.height()) + BUTTON_PADDING;
-    m_defaultButtonSize = std::max(requiredSize, MINIMUM_BUTTON_SIZE);
+    qreal requiredSize = std::max(bodyFontMetrics.height(), iconFontMetrics.height()) + BUTTON_PADDING * scale;
+    m_defaultButtonSize = std::max(requiredSize, MINIMUM_BUTTON_SIZE * scale);
 }
 
 void ThemeApi::setupWidgetTheme()

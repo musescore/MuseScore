@@ -6096,6 +6096,16 @@ void NotationInteraction::addFret(int fretIndex)
     apply();
 }
 
+// Local patch (web/android): absolute fret for the note on the current TAB
+// input string at the input position (touch fret keypad; unlike addFret() it
+// replaces the fret instead of appending a digit).
+void NotationInteraction::setTabFret(int fretIndex)
+{
+    startEdit(TranslatableString("undoableAction", "Set fret %1").arg(fretIndex));
+    score()->cmdSetFret(fretIndex);
+    apply();
+}
+
 void NotationInteraction::changeSelectedElementsVoice(voice_idx_t voiceIndex)
 {
     if (selection()->isNone()) {

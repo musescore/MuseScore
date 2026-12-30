@@ -44,7 +44,8 @@ FocusScope {
     signal valueEdited(var newValue)
 
     implicitWidth: textField.contentWidth
-    implicitHeight: 30
+    // Local patch (web/android): scale the number field frame with the UI font.
+    implicitHeight: Math.round(30 * ui.theme.uiScale)
 
     opacity: enabled ? 1 : ui.theme.itemOpacityDisabled
 

@@ -89,7 +89,8 @@ TabButton {
     }
 
     background: Item {
-        implicitHeight: 32
+        // Local patch (web/android): scale the tab underline frame with the UI font.
+        implicitHeight: Math.round(32 * ui.theme.uiScale)
 
         NavigationFocusBorder { navigationCtrl: navCtrl }
 
@@ -100,7 +101,7 @@ TabButton {
             anchors.right: parent.right
             anchors.bottom: parent.bottom
 
-            height: 2
+            height: Math.max(2, Math.round(2 * ui.theme.uiScale))
 
             visible: isCurrent
             color: ui.theme.accentColor

@@ -47,8 +47,9 @@ FocusScope {
     property bool hasText: valueInput.text.length > 0
     property alias readOnly: valueInput.readOnly
 
-    property real textSidePadding: 12
-    property real accessoriesPadding: 4
+    // Local patch (web/android): scale the input frame with the UI font.
+    property real textSidePadding: 12 * ui.theme.uiScale
+    property real accessoriesPadding: 4 * ui.theme.uiScale
 
     readonly property alias inputField: valueInput
     readonly property alias background: background
@@ -96,7 +97,7 @@ FocusScope {
         }
     }
 
-    implicitHeight: 30
+    implicitHeight: Math.round(30 * ui.theme.uiScale)
     implicitWidth: parent.width
 
     opacity: root.enabled ? 1.0 : ui.theme.itemOpacityDisabled
@@ -139,7 +140,7 @@ FocusScope {
         color: ui.theme.textFieldColor
         border.color: ui.theme.strokeColor
         border.width: Math.max(ui.theme.borderWidth, 1)
-        radius: 3
+        radius: Math.round(3 * ui.theme.uiScale)
     }
 
     RowLayout {

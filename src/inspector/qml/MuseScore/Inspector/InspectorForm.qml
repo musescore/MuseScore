@@ -61,10 +61,11 @@ Rectangle {
         id: sectionList
         anchors.fill: parent
 
-        topMargin: 12
-        bottomMargin: 12
+        // Local patch (web/android): scale the inspector layout with the UI font.
+        topMargin: Math.round(12 * ui.theme.uiScale)
+        bottomMargin: Math.round(12 * ui.theme.uiScale)
 
-        spacing: 12
+        spacing: Math.round(12 * ui.theme.uiScale)
 
         interactive: !popupController.isAnyPopupOpen
 
@@ -115,9 +116,9 @@ Rectangle {
                 id: _item
 
                 anchors.left: parent.left
-                anchors.leftMargin: 12
+                anchors.leftMargin: Math.round(12 * ui.theme.uiScale)
                 anchors.right: parent.right
-                anchors.rightMargin: 12
+                anchors.rightMargin: Math.round(12 * ui.theme.uiScale)
 
                 sectionModel: delegateItem.inspectorSectionModel
                 anchorItem: root

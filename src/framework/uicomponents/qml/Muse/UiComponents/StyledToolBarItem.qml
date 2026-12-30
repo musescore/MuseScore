@@ -33,8 +33,9 @@ FlatButton {
     property bool hasMenu: Boolean(itemData) ? itemData.menuItems.length !== 0 : false
     property bool isMenuSecondary: Boolean(itemData) ? itemData.isMenuSecondary : false
 
-    width: Boolean(itemData) ? implicitWidth : 32
-    height: Boolean(itemData) ? implicitHeight : 32
+    // Local patch (web/android): scale the fallback button box with the UI font.
+    width: Boolean(itemData) ? implicitWidth : Math.round(32 * ui.theme.uiScale)
+    height: Boolean(itemData) ? implicitHeight : Math.round(32 * ui.theme.uiScale)
 
     accentButton: !transparent && Boolean(itemData) && (itemData.checked || menuLoader.isMenuOpened)
 

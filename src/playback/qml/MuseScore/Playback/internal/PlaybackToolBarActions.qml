@@ -45,7 +45,8 @@ Item {
     // between this toolbar and the undo/redo toolbar.
     width: endSeparator.visible ? endSeparator.x
                                 : tempoLoader.x + tempoLoader.width
-    height: 30
+    // Local patch (web/android): scale the playback toolbar with the UI font.
+    height: Math.round(30 * ui.theme.uiScale)
 
     ListView {
         id: buttonsListView
@@ -56,7 +57,7 @@ Item {
         height: contentHeight
 
         contentHeight: root.height
-        spacing: 4
+        spacing: Math.round(4 * ui.theme.uiScale)
 
         model: root.playbackModel
 
@@ -71,7 +72,7 @@ Item {
             required property MenuItem item
             required property int index
 
-            width: 30
+            width: Math.round(30 * ui.theme.uiScale)
             height: width
 
             icon: Boolean(item) ? item.icon : IconCode.NONE
@@ -114,9 +115,9 @@ Item {
         id: buttonsSeparator
 
         anchors.left: buttonsListView.right
-        anchors.leftMargin: 6
-        anchors.topMargin: 2
-        anchors.bottomMargin: 2
+        anchors.leftMargin: Math.round(6 * ui.theme.uiScale)
+        anchors.topMargin: Math.round(2 * ui.theme.uiScale)
+        anchors.bottomMargin: Math.round(2 * ui.theme.uiScale)
 
         orientation: Qt.Vertical
         visible: !root.floating
@@ -126,14 +127,14 @@ Item {
         id: timeField
 
         anchors.left: buttonsSeparator.right
-        anchors.leftMargin: 12
+        anchors.leftMargin: Math.round(12 * ui.theme.uiScale)
         anchors.verticalCenter: parent.verticalCenter
         anchors.verticalCenterOffset: 1 // for nicer visual alignment
 
         //! NOTE: explicit width prevents the content from jumping around
         // when a score is being played
         // See: https://github.com/musescore/MuseScore/issues/9633
-        width: 64
+        width: Math.round(64 * ui.theme.uiScale)
 
         maxTime: root.playbackModel.maxPlayTime
         maxMillisecondsNumber: 9
@@ -151,7 +152,7 @@ Item {
         id: measureAndBeatFields
 
         anchors.left: timeField.right
-        anchors.leftMargin: 6
+        anchors.leftMargin: Math.round(6 * ui.theme.uiScale)
         anchors.verticalCenter: parent.verticalCenter
         anchors.verticalCenterOffset: 1 // for nicer visual alignment
 
@@ -178,13 +179,13 @@ Item {
         id: tempoLoader
 
         anchors.left: measureAndBeatFields.right
-        anchors.leftMargin: 6
+        anchors.leftMargin: Math.round(6 * ui.theme.uiScale)
 
         readonly property int navigationOrderEnd: item?.navigation?.order ?? measureAndBeatFields.navigationOrderEnd
 
         // Fixed width prevents items from jumping around; but we
         // scale it according to the font size to prevent clipping
-        readonly property real tempoViewWidth: 60 * (ui.theme.bodyFont.pixelSize / ui.theme.defaultFont.pixelSize)
+        readonly property real tempoViewWidth: 60 * ui.theme.uiScale * (ui.theme.bodyFont.pixelSize / ui.theme.defaultFont.pixelSize)
 
         sourceComponent: root.floating ? tempoViewComponent : tempoButtonComponent
 
@@ -252,9 +253,9 @@ Item {
     SeparatorLine {
         id: endSeparator
         anchors.left: tempoLoader.right
-        anchors.leftMargin: 6
-        anchors.topMargin: 2
-        anchors.bottomMargin: 2
+        anchors.leftMargin: Math.round(6 * ui.theme.uiScale)
+        anchors.topMargin: Math.round(2 * ui.theme.uiScale)
+        anchors.bottomMargin: Math.round(2 * ui.theme.uiScale)
 
         orientation: Qt.Vertical
         visible: !root.floating

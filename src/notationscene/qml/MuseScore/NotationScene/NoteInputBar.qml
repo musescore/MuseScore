@@ -38,8 +38,9 @@ Item {
     property int maximumWidth: 0
     property int maximumHeight: 0
 
-    width: gridView.isHorizontal ? childrenRect.width : 76
-    height: !gridView.isHorizontal ? childrenRect.height : 40
+    // Local patch (web/android): scale the note input toolbar with the UI font.
+    width: gridView.isHorizontal ? childrenRect.width : Math.round(76 * ui.theme.uiScale)
+    height: !gridView.isHorizontal ? childrenRect.height : Math.round(40 * ui.theme.uiScale)
 
     property NavigationPanel navigationPanel: NavigationPanel {
         name: "NoteInputBar"
@@ -88,10 +89,10 @@ Item {
 
         sectionRole: "section"
 
-        rowSpacing: 4
-        columnSpacing: 4
+        rowSpacing: Math.round(4 * ui.theme.uiScale)
+        columnSpacing: Math.round(4 * ui.theme.uiScale)
 
-        cellWidth: 32
+        cellWidth: Math.round(32 * ui.theme.uiScale)
         cellHeight: cellWidth
 
         sectionWidth: isHorizontal ? 1 : width
@@ -181,7 +182,7 @@ Item {
     FlatButton {
         id: customizeButton
 
-        anchors.margins: 4
+        anchors.margins: Math.round(4 * ui.theme.uiScale)
 
         width: gridView.cellWidth
         height: gridView.cellHeight

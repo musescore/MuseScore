@@ -146,16 +146,17 @@ Row {
         }
     }
 
-    spacing: 27
+    // Local patch (web/android): scale the dialog content with the UI font.
+    spacing: Math.round(27 * ui.theme.uiScale)
 
     StyledIconLabel {
         id: icon
 
         anchors.top: parent.top
-        width: 48
-        height: 48
+        width: Math.round(48 * ui.theme.uiScale)
+        height: width
 
-        font.pixelSize: 48
+        font.pixelSize: Math.round(48 * ui.theme.uiScale)
         iconCode: root.standardIcon(root.type)
 
         visible: root.withIcon && !isEmpty
@@ -168,17 +169,17 @@ Row {
                                                             dontShowAgainCheckBox.implicitWidth) + 1
 
         // Allow the text to make the dialog wider, but not too much wider
-        readonly property real textsImplicitWidthBounded: Math.min(420, textsImplicitWidth)
+        readonly property real textsImplicitWidthBounded: Math.min(Math.round(420 * ui.theme.uiScale), textsImplicitWidth)
 
         // But if the buttons need more space, then the dialog becomes as wide as necessary
         width: Math.max(buttons.implicitWidth, textsImplicitWidthBounded)
 
-        spacing: 18
+        spacing: Math.round(18 * ui.theme.uiScale)
 
         Column {
             width: parent.width
-            height: Math.max(implicitHeight, 32)
-            spacing: 18
+            height: Math.max(implicitHeight, Math.round(32 * ui.theme.uiScale))
+            spacing: Math.round(18 * ui.theme.uiScale)
 
             StyledTextLabel {
                 id: titleLabel

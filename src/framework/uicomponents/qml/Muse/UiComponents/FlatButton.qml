@@ -82,10 +82,12 @@ FocusScope {
     property color accentColor: ui.theme.accentColor
 
     property bool isNarrow: buttonType === FlatButton.Horizontal
-    property real margins: isNarrow ? 12 : 16
-    property real minWidth: isNarrow ? 24 : 132
+    // Local patch (web/android): scale the button frame with the UI font
+    // (ui.theme.uiScale is 1.25 on the mobile/wasm build, 1.0 on desktop).
+    property real margins: (isNarrow ? 12 : 16) * ui.theme.uiScale
+    property real minWidth: (isNarrow ? 24 : 132) * ui.theme.uiScale
 
-    property real backgroundRadius: 3
+    property real backgroundRadius: 3 * ui.theme.uiScale
 
     property bool drawFocusBorderInsideRect: false
 
@@ -235,7 +237,7 @@ FocusScope {
 
         ColumnLayout {
             width: Math.min(implicitWidth, root.width)
-            spacing: 4
+            spacing: Math.round(4 * ui.theme.uiScale)
 
             StyledIconLabel {
                 Layout.alignment: Qt.AlignHCenter
@@ -263,7 +265,7 @@ FocusScope {
 
         RowLayout {
             width: Math.min(implicitWidth, root.width)
-            spacing: 8
+            spacing: Math.round(8 * ui.theme.uiScale)
 
             StyledIconLabel {
                 Layout.alignment: Qt.AlignVCenter
@@ -326,7 +328,7 @@ FocusScope {
 
             PropertyChanges {
                 target: root
-                implicitHeight: 48
+                implicitHeight: Math.round(48 * ui.theme.uiScale)
             }
 
         }

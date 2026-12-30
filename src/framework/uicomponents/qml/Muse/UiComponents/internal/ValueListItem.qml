@@ -47,18 +47,19 @@ ListItemBlank {
     property bool drawZebra: true
     property int keyColumnWidth: 0
     property bool startEditByDoubleClick: false
-    property int textInputSidePadding: 12
-    property int textInputHeight: 28
+    // Local patch (web/android): scale the list item row with the UI font.
+    property int textInputSidePadding: Math.round(12 * ui.theme.uiScale)
+    property int textInputHeight: Math.round(28 * ui.theme.uiScale)
 
     property alias spacing: row.spacing
     property real sideMargin: 0
-    property real valueItemWidth: 126
+    property real valueItemWidth: Math.round(126 * ui.theme.uiScale)
 
     signal keyEdited(string newKey)
     signal valueEdited(string newValue)
     signal escapeEdit()
 
-    height: 34
+    height: Math.round(34 * ui.theme.uiScale)
 
     normalColor: drawZebra ? ( (index % 2 == 0) ? ui.theme.backgroundSecondaryColor : ui.theme.backgroundPrimaryColor ) : ui.theme.backgroundPrimaryColor
 

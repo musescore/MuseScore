@@ -21,6 +21,7 @@
  */
 import QtQuick
 
+import Muse.Ui
 import Muse.UiComponents
 
 FocusScope {
@@ -49,7 +50,8 @@ FocusScope {
 
         width: root.width
 
-        spacing: 12
+        // Local patch (web/android): scale the section spacing with the UI font.
+        spacing: Math.round(12 * ui.theme.uiScale)
 
         ExpandableBlankSection {
             id: expandableSection

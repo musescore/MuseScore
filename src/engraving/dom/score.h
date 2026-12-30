@@ -397,6 +397,9 @@ public:
     void cmdRemoveParenthesesFromNotes();
     void cmdAddBraces();
     void cmdAddFret(int fret);
+    // Local patch (web/android): set the fret of the note on the current TAB
+    // input string (replaces the fret instead of appending a digit).
+    void cmdSetFret(int fret);
     void cmdSetBeamMode(BeamMode);
     void cmdRemovePart(Part*);
     void cmdAddTie(bool addToChord = false);

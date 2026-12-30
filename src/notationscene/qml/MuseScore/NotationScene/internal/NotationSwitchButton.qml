@@ -38,20 +38,20 @@ FlatRadioButton {
 
     signal closeRequested()
 
-    implicitWidth: Math.min(200, implicitContentWidth)
+    implicitWidth: Math.min(Math.round(200 * ui.theme.uiScale), implicitContentWidth)
     implicitHeight: ListView.view.height
 
     padding: 0
 
     contentItem: RowLayout {
         anchors.fill: parent
-        spacing: 4
+        spacing: Math.round(4 * ui.theme.uiScale)
 
         StyledTextLabel {
             Layout.alignment: Qt.AlignLeft
             Layout.fillWidth: root.implicitContentWidth > 200
             Layout.preferredWidth: implicitWidth
-            Layout.leftMargin: 12
+            Layout.leftMargin: Math.round(12 * ui.theme.uiScale)
 
             horizontalAlignment: Text.AlignLeft
 
@@ -65,7 +65,7 @@ FlatRadioButton {
         }
 
         FlatButton {
-            Layout.preferredHeight: 20
+            Layout.preferredHeight: Math.round(20 * ui.theme.uiScale)
             Layout.preferredWidth: height
             Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
 
@@ -73,7 +73,7 @@ FlatRadioButton {
             icon: IconCode.CLOSE_X_ROUNDED
             iconFont {
                 family: ui.theme.iconsFont.family
-                pixelSize: 12
+                pixelSize: Math.round(12 * ui.theme.uiScale)
             }
 
             navigation.name: "Close" + root.navigation.name

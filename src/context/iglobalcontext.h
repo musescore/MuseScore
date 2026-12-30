@@ -22,6 +22,8 @@
 #ifndef MU_CONTEXT_IGLOBALCONTEXT_H
 #define MU_CONTEXT_IGLOBALCONTEXT_H
 
+#include <QList>
+
 #include "async/notification.h"
 #include "modularity/imoduleinterface.h"
 #include "project/inotationproject.h"
@@ -39,6 +41,14 @@ public:
     virtual void setCurrentProject(const project::INotationProjectPtr& project) = 0;
     virtual project::INotationProjectPtr currentProject() const = 0;
     virtual muse::async::Notification currentProjectChanged() const = 0;
+
+    // Local patch (web/android): multi-score tabs in the single-window wasm
+    // build. Every project that has been opened or created in this window
+    // stays alive in this list until it is closed; on the desktop build the
+    // list only ever contains the current project (one project per window).
+    virtual QList<project::INotationProjectPtr> openProjects() const = 0;
+    virtual muse::async::Notification openProjectsChanged() const = 0;
+    virtual void removeOpenProject(const project::INotationProjectPtr& project) = 0;
 
     virtual notation::IMasterNotationPtr currentMasterNotation() const = 0;
     virtual muse::async::Notification currentMasterNotationChanged() const = 0;

@@ -257,6 +257,14 @@ class ThemeApi : public api::ApiObject, public async::Asyncable
      */
     Q_PROPERTY(qreal defaultButtonSize READ defaultButtonSize NOTIFY themeChanged)
 
+    /** APIDOC
+     * @readonly
+     * @q_property {Number}
+     */
+    // Local patch (web/android): frame scale factor of the UI controls
+    // (1.25 on the mobile/wasm build where the base font is 15px, 1.0 desktop)
+    Q_PROPERTY(qreal uiScale READ uiScale NOTIFY themeChanged)
+
     // internal
     Q_PROPERTY(int flickableMaxVelocity READ flickableMaxVelocity CONSTANT)
 
@@ -307,6 +315,7 @@ public:
     QFont defaultFont() const;
 
     qreal defaultButtonSize() const;
+    qreal uiScale() const;
     qreal borderWidth() const;
     qreal navCtrlBorderWidth() const;
     qreal accentOpacityNormal() const;
