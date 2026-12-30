@@ -27,7 +27,8 @@
 using namespace muse;
 using namespace muse::draw;
 
-BufferedPaintProvider::BufferedPaintProvider()
+BufferedPaintProvider::BufferedPaintProvider(double deviceLogicalDpi)
+    : m_deviceLogicalDpi(deviceLogicalDpi)
 {
     m_drawObjectsLogger = new DrawObjectsLogger();
     clear();
@@ -277,7 +278,7 @@ void BufferedPaintProvider::restore()
 
 double BufferedPaintProvider::deviceLogicalDpi() const
 {
-    return 360;
+    return m_deviceLogicalDpi;
 }
 
 void BufferedPaintProvider::setTransform(const Transform& transform)
