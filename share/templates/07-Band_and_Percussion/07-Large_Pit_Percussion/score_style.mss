@@ -20,14 +20,44 @@
     <minSystemDistance>8.5</minSystemDistance>
     <maxSystemDistance>15</maxSystemDistance>
     <alignSystemToMargin>1</alignSystemToMargin>
+    <instrumentNamesShowTranspositionLong>1</instrumentNamesShowTranspositionLong>
+    <instrumentNamesShowTranspositionShort>1</instrumentNamesShowTranspositionShort>
+    <instrumentNamesFormatLong>name-in-transp-num</instrumentNamesFormatLong>
+    <instrumentNamesCustomFormatLong>$name in $transposition $number</instrumentNamesCustomFormatLong>
+    <instrumentNamesFormatShort>name-in-transp-num</instrumentNamesFormatShort>
+    <instrumentNamesCustomFormatShort>$name in $transposition $number</instrumentNamesCustomFormatShort>
+    <instrumentNamesAlignLong>right-right</instrumentNamesAlignLong>
+    <instrumentNamesAlignShort>right-right</instrumentNamesAlignShort>
+    <instrumentNamesStackVertically>0</instrumentNamesStackVertically>
+    <instrumentNamesAlignIncludeGroupBrackets>1</instrumentNamesAlignIncludeGroupBrackets>
+    <instrumentNumeralsTrailingDotSingle>0</instrumentNumeralsTrailingDotSingle>
+    <instrumentNumeralsTrailingDotMultiple>0</instrumentNumeralsTrailingDotMultiple>
+    <instrumentNumeralsOrientation>horizontal</instrumentNumeralsOrientation>
+    <instrumentNumeralsVerticalThreshold>2</instrumentNumeralsVerticalThreshold>
+    <instrumentNumeralsHorizontalThreshold>2</instrumentNumeralsHorizontalThreshold>
+    <instrumentNumeralsHyphenEnable>1</instrumentNumeralsHyphenEnable>
+    <instrumentNumeralsHyphenThreshold>1</instrumentNumeralsHyphenThreshold>
+    <textForUnisonLabel>a </textForUnisonLabel>
+    <unisonLabelRestateOnNewSystem>auto</unisonLabelRestateOnNewSystem>
+    <sharedOnStaffNumeralsFollowInstrumentNumerals>1</sharedOnStaffNumeralsFollowInstrumentNumerals>
+    <sharedOnStaffNumeralsTrailingDotSingle>0</sharedOnStaffNumeralsTrailingDotSingle>
+    <sharedOnStaffNumeralsTrailingDotMultiple>0</sharedOnStaffNumeralsTrailingDotMultiple>
+    <sharedOnStaffNumeralsHyphenEnable>1</sharedOnStaffNumeralsHyphenEnable>
+    <sharedOnStaffNumeralsHyphenThreshold>1</sharedOnStaffNumeralsHyphenThreshold>
+    <staveSharingInstrChangePlayerNum>1</staveSharingInstrChangePlayerNum>
+    <staveSharingChangeMinDistance>0.5</staveSharingChangeMinDistance>
+    <windsNameByGroup>1</windsNameByGroup>
+    <vocalsNameByGroup>1</vocalsNameByGroup>
+    <stringsNameByGroup>0</stringsNameByGroup>
+    <othersNameByGroup>0</othersNameByGroup>
     <enableVerticalSpread>1</enableVerticalSpread>
     <spreadSystem>2.5</spreadSystem>
     <spreadSquareBracket>1.2</spreadSquareBracket>
     <spreadCurlyBracket>1.1</spreadCurlyBracket>
     <minSystemSpread>8.5</minSystemSpread>
     <maxSystemSpread>32</maxSystemSpread>
-    <minSpreadSpread>3.5</minSpreadSpread>
-    <maxSpreadSpread>20</maxSpreadSpread>
+    <minStaffSpread>3.5</minStaffSpread>
+    <maxStaffSpread>20</maxStaffSpread>
     <maxAkkoladeDistance>6.5</maxAkkoladeDistance>
     <maxPageFillSpread>6</maxPageFillSpread>
     <lyricsPlacement>1</lyricsPlacement>
@@ -41,6 +71,7 @@
     <lyricsDashMaxLength>0.6</lyricsDashMaxLength>
     <lyricsDashMaxDistance>16</lyricsDashMaxDistance>
     <lyricsDashForce>1</lyricsDashForce>
+    <lyricsDashFirstAndLastGapAreHalf>1</lyricsDashFirstAndLastGapAreHalf>
     <lyricsAlignVerseNumber>1</lyricsAlignVerseNumber>
     <lyricsLineThickness>0.1</lyricsLineThickness>
     <lyricsMelismaAlign>left,baseline</lyricsMelismaAlign>
@@ -48,6 +79,18 @@
     <lyricsDashPad>0.05</lyricsDashPad>
     <lyricsDashLineThickness>0.1</lyricsDashLineThickness>
     <lyricsDashYposRatio>0.5</lyricsDashYposRatio>
+    <lyricsShowDashIfSyllableOnFirstNote>1</lyricsShowDashIfSyllableOnFirstNote>
+    <lyricsMelismaForce>0</lyricsMelismaForce>
+    <lyricsMelismaMinLength>1</lyricsMelismaMinLength>
+    <lyricsDashPosAtStartOfSystem>0</lyricsDashPosAtStartOfSystem>
+    <lyricsAvoidBarlines>1</lyricsAvoidBarlines>
+    <lyricsAutoCenterOnGrandStaff>0</lyricsAutoCenterOnGrandStaff>
+    <lyricsAutoCenterOnVocalStaves>0</lyricsAutoCenterOnVocalStaves>
+    <lyricsStackingOrder>1</lyricsStackingOrder>
+    <lyricsLimitDashCount>0</lyricsLimitDashCount>
+    <lyricsMaxDashCount>1</lyricsMaxDashCount>
+    <lyricsCenterDashedSyllables>0</lyricsCenterDashedSyllables>
+    <lyricsMoveVersesTogether>1</lyricsMoveVersesTogether>
     <lyricsOddFontFace>Edwin</lyricsOddFontFace>
     <lyricsOddFontSize>10</lyricsOddFontSize>
     <lyricsOddLineSpacing>1</lyricsOddLineSpacing>
@@ -61,6 +104,7 @@
     <lyricsOddFrameRound>0</lyricsOddFrameRound>
     <lyricsOddFrameFgColor r="0" g="0" b="0" a="255"/>
     <lyricsOddFrameBgColor r="255" g="255" b="255" a="0"/>
+    <lyricsOddPosition>center</lyricsOddPosition>
     <lyricsEvenFontFace>Edwin</lyricsEvenFontFace>
     <lyricsEvenFontSize>10</lyricsEvenFontSize>
     <lyricsEvenLineSpacing>1</lyricsEvenLineSpacing>
@@ -74,6 +118,7 @@
     <lyricsEvenFrameRound>0</lyricsEvenFrameRound>
     <lyricsEvenFrameFgColor r="0" g="0" b="0" a="255"/>
     <lyricsEvenFrameBgColor r="255" g="255" b="255" a="0"/>
+    <lyricsEvenPosition>center</lyricsEvenPosition>
     <figuredBassFontFamily>MScoreBC</figuredBassFontFamily>
     <figuredBassYOffset>6</figuredBassYOffset>
     <figuredBassLineHeight>1</figuredBassLineHeight>
@@ -81,20 +126,33 @@
     <figuredBassStyle>0</figuredBassStyle>
     <systemFrameDistance>7</systemFrameDistance>
     <frameSystemDistance>7</frameSystemDistance>
+    <paddingToNotationAbove>2</paddingToNotationAbove>
+    <paddingToNotationBelow>2</paddingToNotationBelow>
     <minMeasureWidth>8</minMeasureWidth>
     <barWidth>0.18</barWidth>
     <doubleBarWidth>0.18</doubleBarWidth>
     <endBarWidth>0.55</endBarWidth>
+    <dashBarWidth>0.18</dashBarWidth>
+    <dashBarDash>0.6</dashBarDash>
+    <dashBarGap>0.57</dashBarGap>
     <doubleBarDistance>0.37</doubleBarDistance>
     <endBarDistance>0.37</endBarDistance>
     <repeatBarlineDotSeparation>0.37</repeatBarlineDotSeparation>
     <repeatBarTips>0</repeatBarTips>
     <startBarlineSingle>0</startBarlineSingle>
     <startBarlineMultiple>1</startBarlineMultiple>
+    <maskBarlinesForText>1</maskBarlinesForText>
     <bracketWidth>0.45</bracketWidth>
     <bracketDistance>0.45</bracketDistance>
     <akkoladeWidth>1.5</akkoladeWidth>
     <akkoladeBarDistance>0.35</akkoladeBarDistance>
+    <groupBracketLineWidth>0.11</groupBracketLineWidth>
+    <groupBracketHookLen>1</groupBracketHookLen>
+    <groupBracketTextOrientation>vertical</groupBracketTextOrientation>
+    <groupBracketTextAlign>0</groupBracketTextAlign>
+    <groupBracketHangTextIntoMargin>1</groupBracketHangTextIntoMargin>
+    <groupBracketDistanceToNames>1</groupBracketDistanceToNames>
+    <groupBracketDistanceToGroupBracket>1</groupBracketDistanceToGroupBracket>
     <dividerLeft>0</dividerLeft>
     <dividerLeftSym>systemDivider</dividerLeftSym>
     <dividerLeftX>0</dividerLeftX>
@@ -103,11 +161,14 @@
     <dividerRightSym>systemDivider</dividerRightSym>
     <dividerRightX>0</dividerRightX>
     <dividerRightY>0</dividerRightY>
+    <dividerLeftAlignToSystemBarline>1</dividerLeftAlignToSystemBarline>
+    <dividerRightAlignToSystemBarline>1</dividerRightAlignToSystemBarline>
+    <dividerLeftSize>1</dividerLeftSize>
+    <dividerRightSize>1</dividerRightSize>
     <clefLeftMargin>0.75</clefLeftMargin>
     <keysigLeftMargin>0.5</keysigLeftMargin>
     <ambitusMargin>0.5</ambitusMargin>
     <timesigLeftMargin>0.63</timesigLeftMargin>
-    <timesigScale w="1" h="1"/>
     <midClefKeyRightMargin>1</midClefKeyRightMargin>
     <clefKeyRightMargin>0.8</clefKeyRightMargin>
     <clefKeyDistance>0.75</clefKeyDistance>
@@ -116,20 +177,43 @@
     <keyBarlineDistance>1</keyBarlineDistance>
     <systemHeaderDistance>2.5</systemHeaderDistance>
     <systemHeaderTimeSigDistance>2</systemHeaderTimeSigDistance>
+    <systemHeaderMinStartOfSystemDistance>1.25</systemHeaderMinStartOfSystemDistance>
     <systemTrailerRightMargin>0.5</systemTrailerRightMargin>
     <clefBarlineDistance>0.5</clefBarlineDistance>
     <timesigBarlineDistance>0.5</timesigBarlineDistance>
+    <timeSigPlacement>normal</timeSigPlacement>
+    <timeSigCenterOnBarline>1</timeSigCenterOnBarline>
+    <timeSigVSMarginCentered>hangIntoMargin</timeSigVSMarginCentered>
+    <timeSigVSMarginNonCentered>rightAlignToBarline</timeSigVSMarginNonCentered>
+    <timeSigCenterAcrossStaveGroup>0</timeSigCenterAcrossStaveGroup>
+    <timeSigNormalStyle>normal</timeSigNormalStyle>
+    <timeSigNormalScale w="1" h="1"/>
+    <timeSigNormalScaleLock>1</timeSigNormalScaleLock>
+    <timeSigNormalNumDist>0</timeSigNormalNumDist>
+    <timeSigNormalY>0</timeSigNormalY>
+    <timeSigAboveStyle>normal</timeSigAboveStyle>
+    <timeSigAboveScale w="2" h="2"/>
+    <timeSigAboveScaleLock>1</timeSigAboveScaleLock>
+    <timeSigAboveNumDist>0.1</timeSigAboveNumDist>
+    <timeSigAboveY>-1</timeSigAboveY>
+    <timeSigAcrossStyle>narrow</timeSigAcrossStyle>
+    <timeSigAcrossScale w="4" h="4"/>
+    <timeSigAcrossScaleLock>1</timeSigAcrossScaleLock>
+    <timeSigAcrossNumDist>0.1</timeSigAcrossNumDist>
+    <timeSigAcrossY>0</timeSigAcrossY>
     <useStraightNoteFlags>0</useStraightNoteFlags>
     <stemWidth>0.1</stemWidth>
     <shortenStem>1</shortenStem>
     <stemLength>3.5</stemLength>
     <shortStemStartLocation>1</shortStemStartLocation>
     <shortestStem>2.5</shortestStem>
+    <combineVoice>1</combineVoice>
     <beginRepeatLeftMargin>1</beginRepeatLeftMargin>
     <minNoteDistance>0.35</minNoteDistance>
     <barNoteDistance>1.25</barNoteDistance>
     <barAccidentalDistance>0.65</barAccidentalDistance>
     <noteBarDistance>1.5</noteBarDistance>
+    <spacingDensity>1</spacingDensity>
     <measureSpacing>1.5</measureSpacing>
     <measureRepeatNumberPos>-0.5</measureRepeatNumberPos>
     <mrNumberSeries>0</mrNumberSeries>
@@ -140,16 +224,25 @@
     <staffLineWidth>0.11</staffLineWidth>
     <ledgerLineWidth>0.16</ledgerLineWidth>
     <ledgerLineLength>0.33</ledgerLineLength>
+    <stemSlashPosition>2</stemSlashPosition>
+    <stemSlashAngle>40</stemSlashAngle>
+    <stemSlashThickness>0.125</stemSlashThickness>
     <accidentalDistance>0.22</accidentalDistance>
     <accidentalNoteDistance>0.25</accidentalNoteDistance>
     <bracketedAccidentalPadding>0.175</bracketedAccidentalPadding>
     <alignAccidentalsLeft>0</alignAccidentalsLeft>
+    <accidentalOrderFollowsNoteDisplacement>0</accidentalOrderFollowsNoteDisplacement>
+    <alignAccidentalOctavesAcrossSubChords>0</alignAccidentalOctavesAcrossSubChords>
+    <keepAccidentalSecondsTogether>0</keepAccidentalSecondsTogether>
+    <alignOffsetOctaveAccidentals>0</alignOffsetOctaveAccidentals>
     <keysigAccidentalDistance>0.3</keysigAccidentalDistance>
     <keysigNaturalDistance>0.4</keysigNaturalDistance>
     <beamWidth>0.5</beamWidth>
-    <beamDistance>0.5</beamDistance>
+    <useWideBeams>0</useWideBeams>
     <beamMinLen>1.1</beamMinLen>
     <beamNoSlope>0</beamNoSlope>
+    <snapCustomBeamsToGrid>1</snapCustomBeamsToGrid>
+    <frenchStyleBeams>0</frenchStyleBeams>
     <dotMag>1</dotMag>
     <dotNoteDistance>0.5</dotNoteDistance>
     <dotRestDistance>0.25</dotRestDistance>
@@ -162,15 +255,20 @@
     <articulationAnchorDefault>2</articulationAnchorDefault>
     <articulationAnchorLuteFingering>4</articulationAnchorLuteFingering>
     <articulationAnchorOther>0</articulationAnchorOther>
+    <articulationStemHAlign>2</articulationStemHAlign>
+    <articulationKeepTogether>1</articulationKeepTogether>
+    <trillAlwaysShowCueNote>0</trillAlwaysShowCueNote>
     <lastSystemFillLimit>0.3</lastSystemFillLimit>
+    <enableStaveSharing>0</enableStaveSharing>
+    <allowVoiceCrossing>0</allowVoiceCrossing>
     <hairpinPlacement>1</hairpinPlacement>
     <hairpinPosAbove x="0" y="-1.75"/>
     <hairpinPosBelow x="0" y="1.75"/>
-    <hairpinLinePosAbove x="0" y="-1.0"/>
-    <hairpinLinePosBelow x="0" y="2.0"/>
+    <hairpinLinePosAbove x="0" y="-1"/>
+    <hairpinLinePosBelow x="0" y="2"/>
     <hairpinHeight>1.15</hairpinHeight>
     <hairpinContHeight>0.5</hairpinContHeight>
-    <hairpinWidth>0.12</hairpinWidth>
+    <hairpinLineWidth>0.12</hairpinLineWidth>
     <hairpinFontFace>Edwin</hairpinFontFace>
     <hairpinFontSize>10</hairpinFontSize>
     <hairpinLineSpacing>1</hairpinLineSpacing>
@@ -184,24 +282,32 @@
     <hairpinFrameRound>0</hairpinFrameRound>
     <hairpinFrameFgColor r="0" g="0" b="0" a="255"/>
     <hairpinFrameBgColor r="255" g="255" b="255" a="0"/>
+    <hairpinPosition>left</hairpinPosition>
     <hairpinText></hairpinText>
     <hairpinCrescText>cresc.</hairpinCrescText>
     <hairpinDecrescText>dim.</hairpinDecrescText>
     <hairpinCrescContText>(cresc.)</hairpinCrescContText>
     <hairpinDecrescContText>(dim.)</hairpinDecrescContText>
-    <hairpinLineStyle>1</hairpinLineStyle>
-    <hairpinLineLineStyle>6</hairpinLineLineStyle>
+    <hairpinLineStyle>solid</hairpinLineStyle>
+    <hairpinDashLineLen>3</hairpinDashLineLen>
+    <hairpinDashGapLen>3</hairpinDashGapLen>
+    <hairpinLineLineStyle>dashed</hairpinLineLineStyle>
+    <hairpinLineDashLineLen>6</hairpinLineDashLineLen>
+    <hairpinLineDashGapLen>9</hairpinLineDashGapLen>
+    <hairpinOffset x="0" y="0"/>
     <pedalPlacement>1</pedalPlacement>
     <pedalPosAbove x="0" y="-1"/>
     <pedalPosBelow x="0" y="2.5"/>
     <pedalLineWidth>0.11</pedalLineWidth>
-    <pedalListStyle>1</pedalListStyle>
-    <pedalBeginTextOffset x="0" y="0.15"/>
+    <pedalLineStyle>solid</pedalLineStyle>
+    <pedalDashLineLen>4</pedalDashLineLen>
+    <pedalDashGapLen>4</pedalDashGapLen>
     <pedalHookHeight>1.2</pedalHookHeight>
     <pedalFontFace>Edwin</pedalFontFace>
     <pedalFontSize>10</pedalFontSize>
     <pedalLineSpacing>1</pedalLineSpacing>
     <pedalFontSpatiumDependent>1</pedalFontSpatiumDependent>
+    <pedalMusicalSymbolsScale>1</pedalMusicalSymbolsScale>
     <pedalFontStyle>0</pedalFontStyle>
     <pedalColor r="0" g="0" b="0" a="255"/>
     <pedalTextAlign>left,baseline</pedalTextAlign>
@@ -211,6 +317,14 @@
     <pedalFrameRound>0</pedalFrameRound>
     <pedalFrameFgColor r="0" g="0" b="0" a="255"/>
     <pedalFrameBgColor r="255" g="255" b="255" a="0"/>
+    <pedalPosition>left</pedalPosition>
+    <pedalText>&lt;sym&gt;keyboardPedalPed&lt;/sym&gt;</pedalText>
+    <pedalHookText></pedalHookText>
+    <pedalContinueText>&lt;sym&gt;keyboardPedalParensLeft&lt;/sym&gt;&lt;sym&gt;keyboardPedalPed&lt;/sym&gt;&lt;sym&gt;keyboardPedalParensRight&lt;/sym&gt;</pedalContinueText>
+    <pedalContinueHookText></pedalContinueHookText>
+    <pedalEndText></pedalEndText>
+    <pedalRosetteEndText>&lt;sym&gt;keyboardPedalUp&lt;/sym&gt;</pedalRosetteEndText>
+    <pedalOffset x="0" y="0"/>
     <trillPlacement>0</trillPlacement>
     <trillPosAbove x="0" y="-0.5"/>
     <trillPosBelow x="0" y="2"/>
@@ -219,6 +333,7 @@
     <vibratoPosBelow x="0" y="1"/>
     <harmonyFretDist>1</harmonyFretDist>
     <minHarmonyDistance>0.5</minHarmonyDistance>
+    <harmonyHarmonyDistance>0.5</harmonyHarmonyDistance>
     <maxHarmonyBarDistance>3</maxHarmonyBarDistance>
     <maxChordShiftAbove>0</maxChordShiftAbove>
     <maxChordShiftBelow>0</maxChordShiftBelow>
@@ -228,8 +343,8 @@
     <harmonyVoiceLiteral>1</harmonyVoiceLiteral>
     <harmonyVoicing>0</harmonyVoicing>
     <harmonyDuration>0</harmonyDuration>
-    <chordSymbolPosAbove x="0" y="-2.5"/>
-    <chordSymbolPosBelow x="0" y="3.5"/>
+    <chordSymbolAPosAbove x="0" y="-2.5"/>
+    <chordSymbolAPosBelow x="0" y="3.5"/>
     <chordSymbolBPosAbove x="0" y="-5"/>
     <chordSymbolBPosBelow x="0" y="3.5"/>
     <romanNumeralPosAbove x="0" y="-2.5"/>
@@ -288,6 +403,7 @@
     <nashvilleNumberFrameRound>0</nashvilleNumberFrameRound>
     <nashvilleNumberFrameFgColor r="0" g="0" b="0" a="255"/>
     <nashvilleNumberFrameBgColor r="255" g="255" b="255" a="0"/>
+    <displayCapoChords>0</displayCapoChords>
     <capoPosition>0</capoPosition>
     <fretNumMag>2</fretNumMag>
     <fretNumPos>0</fretNumPos>
@@ -299,11 +415,19 @@
     <fretFrets>4</fretFrets>
     <fretNut>1</fretNut>
     <fretDotSize>1</fretDotSize>
+    <fretDotSpatiumSize>0.5</fretDotSpatiumSize>
     <fretStringSpacing>0.7</fretStringSpacing>
     <fretFretSpacing>0.7</fretFretSpacing>
     <fretOrientation>0</fretOrientation>
     <maxFretShiftAbove>0</maxFretShiftAbove>
     <maxFretShiftBelow>0</maxFretShiftBelow>
+    <fretNutThickness>0.3</fretNutThickness>
+    <fretUseCustomSuffix>0</fretUseCustomSuffix>
+    <fretCustomSuffix>fr</fretCustomSuffix>
+    <barreAppearanceSlur>0</barreAppearanceSlur>
+    <barreLineWidth>0.85</barreLineWidth>
+    <fretShowFingerings>0</fretShowFingerings>
+    <fretStyleExtended>0</fretStyleExtended>
     <showPageNumber>1</showPageNumber>
     <showPageNumberOne>0</showPageNumberOne>
     <pageNumberOddEven>1</pageNumberOddEven>
@@ -311,23 +435,28 @@
     <showMeasureNumberOne>0</showMeasureNumberOne>
     <measureNumberInterval>5</measureNumberInterval>
     <measureNumberSystem>1</measureNumberSystem>
-    <measureNumberAllStaffs>0</measureNumberAllStaffs>
+    <measureNumberPlacementMode>above-system</measureNumberPlacementMode>
     <smallNoteMag>0.7</smallNoteMag>
+    <scaleRythmicSpacingForSmallNotes>1</scaleRythmicSpacingForSmallNotes>
     <graceNoteMag>0.7</graceNoteMag>
+    <graceToMainNoteDist>0.45</graceToMainNoteDist>
+    <graceToGraceNoteDist>0.3</graceToGraceNoteDist>
     <smallStaffMag>0.7</smallStaffMag>
     <smallClefMag>0.8</smallClefMag>
     <genClef>1</genClef>
+    <hideTabClefAfterFirst>1</hideTabClefAfterFirst>
     <genKeysig>1</genKeysig>
     <genCourtesyTimesig>1</genCourtesyTimesig>
     <genCourtesyKeysig>1</genCourtesyKeysig>
     <genCourtesyClef>1</genCourtesyClef>
+    <keySigCourtesyBarlineMode>2</keySigCourtesyBarlineMode>
+    <timeSigCourtesyBarlineMode>0</timeSigCourtesyBarlineMode>
+    <barlineBeforeSigChange>0</barlineBeforeSigChange>
+    <doubleBarlineBeforeKeySig>0</doubleBarlineBeforeKeySig>
+    <doubleBarlineBeforeTimeSig>0</doubleBarlineBeforeTimeSig>
     <swingRatio>60</swingRatio>
     <swingUnit></swingUnit>
-    <useStandardNoteNames>1</useStandardNoteNames>
-    <useGermanNoteNames>0</useGermanNoteNames>
-    <useFullGermanNoteNames>0</useFullGermanNoteNames>
-    <useSolfeggioNoteNames>0</useSolfeggioNoteNames>
-    <useFrenchNoteNames>0</useFrenchNoteNames>
+    <chordSymbolSpelling>standard</chordSymbolSpelling>
     <automaticCapitalization>1</automaticCapitalization>
     <lowerCaseMinorChords>0</lowerCaseMinorChords>
     <lowerCaseBassNotes>0</lowerCaseBassNotes>
@@ -339,11 +468,29 @@
     <chordExtensionAdjust>0</chordExtensionAdjust>
     <chordModifierMag>1</chordModifierMag>
     <chordModifierAdjust>0</chordModifierAdjust>
+    <verticallyStackModifiers>0</verticallyStackModifiers>
+    <chordStackedModifierMag>0.75</chordStackedModifierMag>
+    <chordBassNoteStagger>0</chordBassNoteStagger>
+    <chordBassNoteScale>1</chordBassNoteScale>
+    <polychordDividerThickness>0.11</polychordDividerThickness>
+    <polychordDividerSpacing>0.4</polychordDividerSpacing>
+    <verticallyAlignChordSymbols>1</verticallyAlignChordSymbols>
+    <chordSymPosition>center</chordSymPosition>
+    <chordAlignmentToFretboard>center</chordAlignmentToFretboard>
+    <chordAlignmentExcludeModifiers>0</chordAlignmentExcludeModifiers>
     <concertPitch>0</concertPitch>
+    <multiVoiceRestTwoSpaceOffset>0</multiVoiceRestTwoSpaceOffset>
+    <mergeMatchingRests>0</mergeMatchingRests>
     <createMultiMeasureRests>0</createMultiMeasureRests>
     <minEmptyMeasures>1</minEmptyMeasures>
+    <singleMeasureMMRestUseNormalRest>1</singleMeasureMMRestUseNormalRest>
+    <singleMeasureMMRestShowNumber>1</singleMeasureMMRestShowNumber>
     <minMMRestWidth>6</minMMRestWidth>
+    <mmRestConstantWidth>0</mmRestConstantWidth>
+    <mmRestReferenceWidth>2</mmRestReferenceWidth>
+    <mmRestMaxWidthIncrease>8</mmRestMaxWidthIncrease>
     <mmRestNumberPos>-0.5</mmRestNumberPos>
+    <mmRestBetweenStaves>1</mmRestBetweenStaves>
     <mmRestNumberMaskHBar>1</mmRestNumberMaskHBar>
     <multiMeasureRestMargin>1.25</multiMeasureRestMargin>
     <mmRestHBarThickness>0.7</mmRestHBarThickness>
@@ -357,22 +504,51 @@
     <enableIndentationOnFirstSystem>1</enableIndentationOnFirstSystem>
     <firstSystemIndentationValue>5</firstSystemIndentationValue>
     <alwaysShowBracketsWhenEmptyStavesAreHidden>0</alwaysShowBracketsWhenEmptyStavesAreHidden>
+    <alwaysShowSquareBracketsWhenEmptyStavesAreHidden>0</alwaysShowSquareBracketsWhenEmptyStavesAreHidden>
     <hideInstrumentNameIfOneInstrument>1</hideInstrumentNameIfOneInstrument>
+    <firstSystemInstNameVisibility>0</firstSystemInstNameVisibility>
+    <subsSystemInstNameVisibility>1</subsSystemInstNameVisibility>
     <gateTime>100</gateTime>
     <tenutoGateTime>100</tenutoGateTime>
     <staccatoGateTime>50</staccatoGateTime>
     <slurGateTime>100</slurGateTime>
-    <ArpeggioNoteDistance>0.4</ArpeggioNoteDistance>
-    <ArpeggioAccidentalDistance>0.3</ArpeggioAccidentalDistance>
-    <ArpeggioAccidentalDistanceMin>0.33</ArpeggioAccidentalDistanceMin>
-    <ArpeggioLineWidth>0.18</ArpeggioLineWidth>
-    <ArpeggioHookLen>0.8</ArpeggioHookLen>
-    <ArpeggioHiddenInStdIfTab>0</ArpeggioHiddenInStdIfTab>
+    <arpeggioNoteDistance>0.4</arpeggioNoteDistance>
+    <arpeggioAccidentalDistance>0.3</arpeggioAccidentalDistance>
+    <arpeggioAccidentalDistanceMin>0.33</arpeggioAccidentalDistanceMin>
+    <arpeggioLineWidth>0.18</arpeggioLineWidth>
+    <arpeggioHookLen>0.8</arpeggioHookLen>
+    <arpeggioHiddenInStdIfTab>0</arpeggioHiddenInStdIfTab>
+    <chordBracketNoteDistance>0.15</chordBracketNoteDistance>
+    <chordBracketLineWidth>0.1</chordBracketLineWidth>
+    <chordBracketHookLen>0.7</chordBracketHookLen>
     <slurEndWidth>0.05</slurEndWidth>
     <slurMidWidth>0.21</slurMidWidth>
     <slurDottedWidth>0.1</slurDottedWidth>
+    <angleHangingSlursAwayFromStaff>0</angleHangingSlursAwayFromStaff>
+    <tieEndWidth>0.05</tieEndWidth>
+    <tieMidWidth>0.21</tieMidWidth>
+    <tieDottedWidth>0.1</tieDottedWidth>
     <minTieLength>1</minTieLength>
+    <minHangingTieLength>1.5</minHangingTieLength>
+    <minStraightGlissandoLength>1.2</minStraightGlissandoLength>
+    <minWigglyGlissandoLength>2</minWigglyGlissandoLength>
     <slurMinDistance>0.5</slurMinDistance>
+    <tieMinDistance>0.5</tieMinDistance>
+    <maskSlursOverSignatures>1</maskSlursOverSignatures>
+    <maskTiesOverSignatures>1</maskTiesOverSignatures>
+    <maskSlursOverMeasureNumbers>0</maskSlursOverMeasureNumbers>
+    <maskTiesOverMeasureNumbers>0</maskTiesOverMeasureNumbers>
+    <laissezVibMinDistance>0.5</laissezVibMinDistance>
+    <headerToLineStartDistance>1</headerToLineStartDistance>
+    <lineEndToBarlineDistance>0.25</lineEndToBarlineDistance>
+    <barlineToLineStartDistance>0.65</barlineToLineStartDistance>
+    <tiePlacementSingleNote>outside</tiePlacementSingleNote>
+    <tiePlacementChord>outside</tiePlacementChord>
+    <tieDotsPlacement>auto</tieDotsPlacement>
+    <tieMinShoulderHeight>0.3</tieMinShoulderHeight>
+    <tieMaxShoulderHeight>2</tieMaxShoulderHeight>
+    <minLaissezVibLength>2</minLaissezVibLength>
+    <laissezVibUseSmuflSym>0</laissezVibUseSmuflSym>
     <sectionPause>3</sectionPause>
     <musicalSymbolFont>Leland</musicalSymbolFont>
     <musicalTextFont>Leland Text</musicalTextFont>
@@ -397,7 +573,9 @@
     <voltaPosAbove x="0" y="-3"/>
     <voltaHook>2.2</voltaHook>
     <voltaLineWidth>0.11</voltaLineWidth>
-    <voltaLineStyle>1</voltaLineStyle>
+    <voltaLineStyle>solid</voltaLineStyle>
+    <voltaDashLineLen>5</voltaDashLineLen>
+    <voltaDashGapLen>5</voltaDashGapLen>
     <voltaFontFace>Edwin</voltaFontFace>
     <voltaFontSize>11</voltaFontSize>
     <voltaLineSpacing>1</voltaLineSpacing>
@@ -412,6 +590,9 @@
     <voltaFrameRound>0</voltaFrameRound>
     <voltaFrameFgColor r="0" g="0" b="0" a="255"/>
     <voltaFrameBgColor r="255" g="255" b="255" a="0"/>
+    <voltaPosition>left</voltaPosition>
+    <voltaAlignStartBeforeKeySig>0</voltaAlignStartBeforeKeySig>
+    <voltaAlignEndLeftOfBarline>0</voltaAlignEndLeftOfBarline>
     <ottava8VAPlacement>0</ottava8VAPlacement>
     <ottava8VBPlacement>1</ottava8VBPlacement>
     <ottava15MAPlacement>0</ottava15MAPlacement>
@@ -447,38 +628,46 @@
     <ottavaHookAbove>1</ottavaHookAbove>
     <ottavaHookBelow>1</ottavaHookBelow>
     <ottavaLineWidth>0.11</ottavaLineWidth>
-    <ottavaLineStyle>2</ottavaLineStyle>
+    <ottavaLineStyle>dashed</ottavaLineStyle>
+    <ottavaDashLineLen>6</ottavaDashLineLen>
+    <ottavaDashGapLen>6</ottavaDashGapLen>
     <ottavaNumbersOnly>1</ottavaNumbersOnly>
     <ottavaFontFace>Edwin</ottavaFontFace>
     <ottavaFontSize>10</ottavaFontSize>
     <ottavaLineSpacing>1</ottavaLineSpacing>
     <ottavaFontSpatiumDependent>1</ottavaFontSpatiumDependent>
+    <ottavaMusicalSymbolsScale>1</ottavaMusicalSymbolsScale>
     <ottavaFontStyle>0</ottavaFontStyle>
     <ottavaColor r="0" g="0" b="0" a="255"/>
-    <ottavaTextAlign>left,center</ottavaTextAlign>
+    <ottavaTextAlignAbove>left,top</ottavaTextAlignAbove>
+    <ottavaTextAlignBelow>left,baseline</ottavaTextAlignBelow>
     <ottavaFrameType>0</ottavaFrameType>
     <ottavaFramePadding>0.2</ottavaFramePadding>
     <ottavaFrameWidth>0.1</ottavaFrameWidth>
     <ottavaFrameRound>0</ottavaFrameRound>
     <ottavaFrameFgColor r="0" g="0" b="0" a="255"/>
     <ottavaFrameBgColor r="255" g="255" b="255" a="0"/>
+    <ottavaPosition>left</ottavaPosition>
     <tabClef>31</tabClef>
     <tremoloWidth>1.2</tremoloWidth>
     <tremoloBoxHeight>0.65</tremoloBoxHeight>
     <tremoloLineWidth>0.5</tremoloLineWidth>
     <tremoloDistance>0.8</tremoloDistance>
-    <tremoloStrokeStyle>0</tremoloStrokeStyle>
+    <tremoloStyle>0</tremoloStyle>
     <tremoloStrokeLengthMultiplier>0.62</tremoloStrokeLengthMultiplier>
+    <tremoloNoteSidePadding>1.25</tremoloNoteSidePadding>
+    <tremoloOutSidePadding>0.5</tremoloOutSidePadding>
     <linearStretch>1.5</linearStretch>
     <crossMeasureValues>0</crossMeasureValues>
     <keySigNaturals>0</keySigNaturals>
+    <keySigShowNaturalsChangingSharpsFlats>1</keySigShowNaturalsChangingSharpsFlats>
     <tupletMaxSlope>0.5</tupletMaxSlope>
-    <tupletOufOfStaff>1</tupletOufOfStaff>
+    <tupletOutOfStaff>1</tupletOutOfStaff>
     <tupletVHeadDistance>0.5</tupletVHeadDistance>
     <tupletVStemDistance>0.5</tupletVStemDistance>
     <tupletStemLeftDistance>0.5</tupletStemLeftDistance>
     <tupletStemRightDistance>0.5</tupletStemRightDistance>
-    <tupletNoteLeftDistance>0.0</tupletNoteLeftDistance>
+    <tupletNoteLeftDistance>0</tupletNoteLeftDistance>
     <tupletNoteRightDistance>0</tupletNoteRightDistance>
     <tupletBracketWidth>0.1</tupletBracketWidth>
     <tupletDirection>0</tupletDirection>
@@ -488,9 +677,11 @@
     <tupletFontSize>9</tupletFontSize>
     <tupletLineSpacing>1</tupletLineSpacing>
     <tupletFontSpatiumDependent>1</tupletFontSpatiumDependent>
+    <tupletMusicalSymbolsScale>1</tupletMusicalSymbolsScale>
     <tupletFontStyle>2</tupletFontStyle>
     <tupletColor r="0" g="0" b="0" a="255"/>
     <tupletAlign>center,center</tupletAlign>
+    <tupletUseSymbols>0</tupletUseSymbols>
     <tupletBracketHookHeight>0.75</tupletBracketHookHeight>
     <tupletOffset x="0" y="0"/>
     <tupletFrameType>0</tupletFrameType>
@@ -499,34 +690,60 @@
     <tupletFrameRound>0</tupletFrameRound>
     <tupletFrameFgColor r="0" g="0" b="0" a="255"/>
     <tupletFrameBgColor r="255" g="255" b="255" a="0"/>
-    <barreLineWidth>0.85</barreLineWidth>
+    <tupletPosition>center</tupletPosition>
+    <tupletExtendToEndOfDuration>0</tupletExtendToEndOfDuration>
+    <tupletNumberRythmicCenter>0</tupletNumberRythmicCenter>
+    <tupletNestedOppositeSide>0</tupletNestedOppositeSide>
     <scaleBarlines>0</scaleBarlines>
     <barGraceDistance>1</barGraceDistance>
     <minVerticalDistance>0.5</minVerticalDistance>
+    <skylineMinHorizontalClearance>0.25</skylineMinHorizontalClearance>
     <ornamentStyle>0</ornamentStyle>
     <autoplaceHairpinDynamicsDistance>0.5</autoplaceHairpinDynamicsDistance>
+    <dynamicsHairpinVoiceBasedPlacement>0</dynamicsHairpinVoiceBasedPlacement>
+    <dynamicsHairpinsAutoCenterOnGrandStaff>1</dynamicsHairpinsAutoCenterOnGrandStaff>
+    <dynamicsHairpinsAutoCenterOnVocalStaves>0</dynamicsHairpinsAutoCenterOnVocalStaves>
+    <dynamicsHairpinsAboveForVocalStaves>1</dynamicsHairpinsAboveForVocalStaves>
+    <dynamicsOverrideFont>0</dynamicsOverrideFont>
+    <dynamicsFont>Leland</dynamicsFont>
+    <dynamicsSize>1</dynamicsSize>
     <dynamicsPlacement>1</dynamicsPlacement>
-    <dynamicsPosAbove x="0" y="-1.0"/>
-    <dynamicsPosBelow x="0" y="2.0"/>
+    <dynamicsPosAbove x="0" y="-1"/>
+    <dynamicsPosBelow x="0" y="2"/>
+    <avoidBarLines>1</avoidBarLines>
+    <snapToDynamics>1</snapToDynamics>
+    <centerOnNotehead>1</centerOnNotehead>
     <dynamicsMinDistance>0.5</dynamicsMinDistance>
     <textLinePlacement>0</textLinePlacement>
     <textLinePosAbove x="0" y="-1"/>
     <textLinePosBelow x="0" y="1"/>
+    <textLineLineWidth>0.15</textLineLineWidth>
+    <textLineLineStyle>solid</textLineLineStyle>
+    <textLineDashLineLen>4</textLineDashLineLen>
+    <textLineDashGapLen>4</textLineDashGapLen>
+    <textLineHookHeight>1.5</textLineHookHeight>
     <textLineFrameType>0</textLineFrameType>
     <textLineFramePadding>0.2</textLineFramePadding>
     <textLineFrameWidth>0.1</textLineFrameWidth>
     <textLineFrameRound>0</textLineFrameRound>
     <textLineFrameFgColor r="0" g="0" b="0" a="255"/>
     <textLineFrameBgColor r="255" g="255" b="255" a="0"/>
+    <textLinePosition>left</textLinePosition>
     <systemTextLinePlacement>0</systemTextLinePlacement>
     <systemTextLinePosAbove x="0" y="-1"/>
     <systemTextLinePosBelow x="0" y="1"/>
+    <systemTextLineLineWidth>0.15</systemTextLineLineWidth>
+    <systemTextLineLineStyle>solid</systemTextLineLineStyle>
+    <systemTextLineDashLineLen>4</systemTextLineDashLineLen>
+    <systemTextLineDashGapLen>4</systemTextLineDashGapLen>
+    <systemTextLineHookHeight>1.5</systemTextLineHookHeight>
     <systemTextLineFrameType>0</systemTextLineFrameType>
     <systemTextLineFramePadding>0.2</systemTextLineFramePadding>
     <systemTextLineFrameWidth>0.1</systemTextLineFrameWidth>
     <systemTextLineFrameRound>0</systemTextLineFrameRound>
     <systemTextLineFrameFgColor r="0" g="0" b="0" a="255"/>
     <systemTextLineFrameBgColor r="255" g="255" b="255" a="0"/>
+    <systemTextLinePosition>left</systemTextLinePosition>
     <tremoloBarLineWidth>0.12</tremoloBarLineWidth>
     <jumpPosAbove x="0" y="-2"/>
     <markerPosAbove x="0" y="-2"/>
@@ -547,6 +764,7 @@
     <defaultOffsetType>1</defaultOffsetType>
     <defaultSystemFlag>0</defaultSystemFlag>
     <defaultText></defaultText>
+    <defaultPosition>left</defaultPosition>
     <titleFontFace>Edwin</titleFontFace>
     <titleFontSize>22</titleFontSize>
     <titleLineSpacing>1</titleLineSpacing>
@@ -562,6 +780,7 @@
     <titleFrameRound>0</titleFrameRound>
     <titleFrameFgColor r="0" g="0" b="0" a="255"/>
     <titleFrameBgColor r="255" g="255" b="255" a="0"/>
+    <titlePosition>center</titlePosition>
     <subTitleFontFace>Edwin</subTitleFontFace>
     <subTitleFontSize>14</subTitleFontSize>
     <subTitleLineSpacing>1</subTitleLineSpacing>
@@ -577,6 +796,7 @@
     <subTitleFrameRound>0</subTitleFrameRound>
     <subTitleFrameFgColor r="0" g="0" b="0" a="255"/>
     <subTitleFrameBgColor r="255" g="255" b="255" a="0"/>
+    <subTitlePosition>center</subTitlePosition>
     <composerFontFace>Edwin</composerFontFace>
     <composerFontSize>10</composerFontSize>
     <composerLineSpacing>1</composerLineSpacing>
@@ -592,6 +812,7 @@
     <composerFrameRound>0</composerFrameRound>
     <composerFrameFgColor r="0" g="0" b="0" a="255"/>
     <composerFrameBgColor r="255" g="255" b="255" a="0"/>
+    <composerPosition>right</composerPosition>
     <lyricistFontFace>Edwin</lyricistFontFace>
     <lyricistFontSize>10</lyricistFontSize>
     <lyricistLineSpacing>1</lyricistLineSpacing>
@@ -607,6 +828,7 @@
     <lyricistFrameRound>0</lyricistFrameRound>
     <lyricistFrameFgColor r="0" g="0" b="0" a="255"/>
     <lyricistFrameBgColor r="255" g="255" b="255" a="0"/>
+    <lyricistPosition>left</lyricistPosition>
     <fingeringFontFace>Edwin</fingeringFontFace>
     <fingeringFontSize>8</fingeringFontSize>
     <fingeringLineSpacing>1</fingeringLineSpacing>
@@ -621,6 +843,21 @@
     <fingeringFrameFgColor r="0" g="0" b="0" a="255"/>
     <fingeringFrameBgColor r="255" g="255" b="255" a="0"/>
     <fingeringOffset x="0" y="0"/>
+    <fingeringPosition>center</fingeringPosition>
+    <tabFretNumberFontFace>FreeSans</tabFretNumberFontFace>
+    <tabFretNumberFontSize>9</tabFretNumberFontSize>
+    <tabFretNumberLineSpacing>1</tabFretNumberLineSpacing>
+    <tabFretNumberFontSpatiumDependent>1</tabFretNumberFontSpatiumDependent>
+    <tabFretNumberFontStyle>0</tabFretNumberFontStyle>
+    <tabFretNumberColor r="0" g="0" b="0" a="255"/>
+    <tabFretNumberAlign>left,baseline</tabFretNumberAlign>
+    <tabFretNumberOffset x="0" y="0"/>
+    <tabFretNumberFrameType>0</tabFretNumberFrameType>
+    <tabFretNumberFramePadding>0.2</tabFretNumberFramePadding>
+    <tabFretNumberFrameWidth>0.1</tabFretNumberFrameWidth>
+    <tabFretNumberFrameRound>0</tabFretNumberFrameRound>
+    <tabFretNumberFrameFgColor r="0" g="0" b="0" a="255"/>
+    <tabFretNumberFrameBgColor r="255" g="255" b="255" a="0"/>
     <lhGuitarFingeringFontFace>Edwin</lhGuitarFingeringFontFace>
     <lhGuitarFingeringFontSize>8</lhGuitarFingeringFontSize>
     <lhGuitarFingeringLineSpacing>1</lhGuitarFingeringLineSpacing>
@@ -635,6 +872,7 @@
     <lhGuitarFingeringFrameFgColor r="0" g="0" b="0" a="255"/>
     <lhGuitarFingeringFrameBgColor r="255" g="255" b="255" a="0"/>
     <lhGuitarFingeringOffset x="-0.5" y="0"/>
+    <lhGuitarFingeringPosition>right</lhGuitarFingeringPosition>
     <rhGuitarFingeringFontFace>Edwin</rhGuitarFingeringFontFace>
     <rhGuitarFingeringFontSize>8</rhGuitarFingeringFontSize>
     <rhGuitarFingeringLineSpacing>1</rhGuitarFingeringLineSpacing>
@@ -649,6 +887,35 @@
     <rhGuitarFingeringFrameFgColor r="0" g="0" b="0" a="255"/>
     <rhGuitarFingeringFrameBgColor r="255" g="255" b="255" a="0"/>
     <rhGuitarFingeringOffset x="0" y="0"/>
+    <rhGuitarFingeringPosition>center</rhGuitarFingeringPosition>
+    <hammerOnPullOffTappingFontFace>Edwin</hammerOnPullOffTappingFontFace>
+    <hammerOnPullOffTappingFontSize>8</hammerOnPullOffTappingFontSize>
+    <hammerOnPullOffTappingLineSpacing>1</hammerOnPullOffTappingLineSpacing>
+    <hammerOnPullOffTappingFontSpatiumDependent>1</hammerOnPullOffTappingFontSpatiumDependent>
+    <hammerOnPullOffTappingFontStyle>0</hammerOnPullOffTappingFontStyle>
+    <hammerOnPullOffTappingColor r="0" g="0" b="0" a="255"/>
+    <hammerOnPullOffTappingAlign>left,baseline</hammerOnPullOffTappingAlign>
+    <hammerOnPullOffTappingFrameType>0</hammerOnPullOffTappingFrameType>
+    <hammerOnPullOffTappingFramePadding>0.2</hammerOnPullOffTappingFramePadding>
+    <hammerOnPullOffTappingFrameWidth>0.1</hammerOnPullOffTappingFrameWidth>
+    <hammerOnPullOffTappingFrameRound>0</hammerOnPullOffTappingFrameRound>
+    <hammerOnPullOffTappingFrameFgColor r="0" g="0" b="0" a="255"/>
+    <hammerOnPullOffTappingFrameBgColor r="255" g="255" b="255" a="0"/>
+    <hammerOnPullOffTappingOffset x="0" y="0"/>
+    <hammerOnPullOffTappingPosition>left</hammerOnPullOffTappingPosition>
+    <hopoShowOnStandardStaves>1</hopoShowOnStandardStaves>
+    <hopoShowOnTabStaves>1</hopoShowOnTabStaves>
+    <hopoUpperCase>1</hopoUpperCase>
+    <hopoShowAll>1</hopoShowAll>
+    <hopoAlignLettersStandardStaves>1</hopoAlignLettersStandardStaves>
+    <hopoAlignLettersTabStaves>1</hopoAlignLettersTabStaves>
+    <lhTappingSymbolNormalStave>dot</lhTappingSymbolNormalStave>
+    <lhTappingSymbolTab>dot</lhTappingSymbolTab>
+    <lhTappingShowItemsNormalStave>0</lhTappingShowItemsNormalStave>
+    <lhTappingShowItemsTab>0</lhTappingShowItemsTab>
+    <lhTappingSlurTopAndBottomNoteOnTab>1</lhTappingSlurTopAndBottomNoteOnTab>
+    <rhTappingSymbolNormalStave>plus</rhTappingSymbolNormalStave>
+    <rhTappingSymbolTab>T</rhTappingSymbolTab>
     <stringNumberFontFace>Edwin</stringNumberFontFace>
     <stringNumberFontSize>8</stringNumberFontSize>
     <stringNumberLineSpacing>1</stringNumberLineSpacing>
@@ -663,6 +930,77 @@
     <stringNumberFrameFgColor r="0" g="0" b="0" a="255"/>
     <stringNumberFrameBgColor r="255" g="255" b="255" a="0"/>
     <stringNumberOffset x="0" y="0"/>
+    <stringNumberPosition>center</stringNumberPosition>
+    <stringTuningsFontSize>9</stringTuningsFontSize>
+    <harpPedalDiagramFontFace>Edwin</harpPedalDiagramFontFace>
+    <harpPedalDiagramFontSize>10</harpPedalDiagramFontSize>
+    <harpPedalDiagramLineSpacing>1</harpPedalDiagramLineSpacing>
+    <harpPedalDiagramFontSpatiumDependent>1</harpPedalDiagramFontSpatiumDependent>
+    <harpPedalDiagramMusicalSymbolsScale>1</harpPedalDiagramMusicalSymbolsScale>
+    <harpPedalDiagramFontStyle>0</harpPedalDiagramFontStyle>
+    <harpPedalDiagramColor r="0" g="0" b="0" a="255"/>
+    <harpPedalDiagramAlign>center,center</harpPedalDiagramAlign>
+    <harpPedalDiagramFrameType>0</harpPedalDiagramFrameType>
+    <harpPedalDiagramFramePadding>0.2</harpPedalDiagramFramePadding>
+    <harpPedalDiagramFrameWidth>0.1</harpPedalDiagramFrameWidth>
+    <harpPedalDiagramFrameRound>0</harpPedalDiagramFrameRound>
+    <harpPedalDiagramFrameFgColor r="0" g="0" b="0" a="255"/>
+    <harpPedalDiagramFrameBgColor r="255" g="255" b="255" a="0"/>
+    <harpPedalDiagramOffset x="0" y="0"/>
+    <harpPedalDiagramPlacement>0</harpPedalDiagramPlacement>
+    <harpPedalDiagramPosAbove x="0" y="-1"/>
+    <harpPedalDiagramPosBelow x="0" y="2.5"/>
+    <harpPedalDiagramMinDistance>0.5</harpPedalDiagramMinDistance>
+    <harpPedalDiagramPosition>center</harpPedalDiagramPosition>
+    <harpPedalTextDiagramFontFace>Edwin</harpPedalTextDiagramFontFace>
+    <harpPedalTextDiagramFontSize>8</harpPedalTextDiagramFontSize>
+    <harpPedalTextDiagramLineSpacing>1</harpPedalTextDiagramLineSpacing>
+    <harpPedalTextDiagramFontSpatiumDependent>1</harpPedalTextDiagramFontSpatiumDependent>
+    <harpPedalTextDiagramFontStyle>0</harpPedalTextDiagramFontStyle>
+    <harpPedalTextDiagramColor r="0" g="0" b="0" a="255"/>
+    <harpPedalTextDiagramAlign>left,baseline</harpPedalTextDiagramAlign>
+    <harpPedalTextDiagramFrameType>0</harpPedalTextDiagramFrameType>
+    <harpPedalTextDiagramFramePadding>0.2</harpPedalTextDiagramFramePadding>
+    <harpPedalTextDiagramFrameWidth>0.1</harpPedalTextDiagramFrameWidth>
+    <harpPedalTextDiagramFrameRound>0</harpPedalTextDiagramFrameRound>
+    <harpPedalTextDiagramFrameFgColor r="0" g="0" b="0" a="255"/>
+    <harpPedalTextDiagramFrameBgColor r="255" g="255" b="255" a="0"/>
+    <harpPedalTextDiagramOffset x="0" y="0"/>
+    <harpPedalTextDiagramPlacement>1</harpPedalTextDiagramPlacement>
+    <harpPedalTextDiagramPosAbove x="0" y="-1.5"/>
+    <harpPedalTextDiagramPosBelow x="0" y="2.5"/>
+    <harpPedalTextDiagramMinDistance>0.5</harpPedalTextDiagramMinDistance>
+    <harpPedalTextDiagramPosition>left</harpPedalTextDiagramPosition>
+    <articulationFontFace>Edwin</articulationFontFace>
+    <articulationFontSize>8</articulationFontSize>
+    <articulationLineSpacing>1</articulationLineSpacing>
+    <articulationFontSpatiumDependent>1</articulationFontSpatiumDependent>
+    <articulationFontStyle>0</articulationFontStyle>
+    <articulationColor r="0" g="0" b="0" a="255"/>
+    <articulationAlign>left,baseline</articulationAlign>
+    <articulationFrameType>0</articulationFrameType>
+    <articulationFramePadding>0.2</articulationFramePadding>
+    <articulationFrameWidth>0.1</articulationFrameWidth>
+    <articulationFrameRound>0</articulationFrameRound>
+    <articulationFrameFgColor r="0" g="0" b="0" a="255"/>
+    <articulationFrameBgColor r="255" g="255" b="255" a="0"/>
+    <articulationOffset x="0" y="0"/>
+    <articulationPosition>left</articulationPosition>
+    <jianpuNumberFontFace>FreeSans</jianpuNumberFontFace>
+    <jianpuNumberFontSize>9</jianpuNumberFontSize>
+    <jianpuNumberLineSpacing>1</jianpuNumberLineSpacing>
+    <jianpuNumberFontSpatiumDependent>1</jianpuNumberFontSpatiumDependent>
+    <jianpuNumberFontStyle>0</jianpuNumberFontStyle>
+    <jianpuNumberColor r="0" g="0" b="0" a="255"/>
+    <jianpuNumberAlign>left,baseline</jianpuNumberAlign>
+    <jianpuNumberOffset x="0" y="0"/>
+    <jianpuNumberFrameType>0</jianpuNumberFrameType>
+    <jianpuNumberFramePadding>0.2</jianpuNumberFramePadding>
+    <jianpuNumberFrameWidth>0.1</jianpuNumberFrameWidth>
+    <jianpuNumberFrameRound>0</jianpuNumberFrameRound>
+    <jianpuNumberFrameFgColor r="0" g="0" b="0" a="255"/>
+    <jianpuNumberFrameBgColor r="255" g="255" b="255" a="0"/>
+    <jianpuNumberPosition>left</jianpuNumberPosition>
     <longInstrumentFontFace>Edwin</longInstrumentFontFace>
     <longInstrumentFontSize>10</longInstrumentFontSize>
     <longInstrumentLineSpacing>1</longInstrumentLineSpacing>
@@ -677,6 +1015,7 @@
     <longInstrumentFrameRound>0</longInstrumentFrameRound>
     <longInstrumentFrameFgColor r="0" g="0" b="0" a="255"/>
     <longInstrumentFrameBgColor r="255" g="255" b="255" a="0"/>
+    <longInstrumentPosition>right</longInstrumentPosition>
     <shortInstrumentFontFace>Edwin</shortInstrumentFontFace>
     <shortInstrumentFontSize>10</shortInstrumentFontSize>
     <shortInstrumentLineSpacing>1</shortInstrumentLineSpacing>
@@ -691,6 +1030,7 @@
     <shortInstrumentFrameRound>0</shortInstrumentFrameRound>
     <shortInstrumentFrameFgColor r="0" g="0" b="0" a="255"/>
     <shortInstrumentFrameBgColor r="255" g="255" b="255" a="0"/>
+    <shortInstrumentPosition>right</shortInstrumentPosition>
     <partInstrumentFontFace>Edwin</partInstrumentFontFace>
     <partInstrumentFontSize>14</partInstrumentFontSize>
     <partInstrumentLineSpacing>1</partInstrumentLineSpacing>
@@ -705,6 +1045,22 @@
     <partInstrumentFrameRound>0</partInstrumentFrameRound>
     <partInstrumentFrameFgColor r="0" g="0" b="0" a="255"/>
     <partInstrumentFrameBgColor r="255" g="255" b="255" a="0"/>
+    <partInstrumentPosition>left</partInstrumentPosition>
+    <groupBracketFontFace>Edwin</groupBracketFontFace>
+    <groupBracketFontSize>10</groupBracketFontSize>
+    <groupBracketLineSpacing>1</groupBracketLineSpacing>
+    <groupBracketFontSpatiumDependent>1</groupBracketFontSpatiumDependent>
+    <groupBracketFontStyle>0</groupBracketFontStyle>
+    <groupBracketColor r="0" g="0" b="0" a="255"/>
+    <groupBracketAlign>center,center</groupBracketAlign>
+    <groupBracketOffset x="0" y="0"/>
+    <groupBracketFrameType>0</groupBracketFrameType>
+    <groupBracketFramePadding>0.2</groupBracketFramePadding>
+    <groupBracketFrameWidth>0.1</groupBracketFrameWidth>
+    <groupBracketFrameRound>0</groupBracketFrameRound>
+    <groupBracketFrameFgColor r="0" g="0" b="0" a="255"/>
+    <groupBracketFrameBgColor r="255" g="255" b="255" a="0"/>
+    <groupBracketPosition>center</groupBracketPosition>
     <dynamicsFontFace>Edwin</dynamicsFontFace>
     <dynamicsFontSize>10</dynamicsFontSize>
     <dynamicsLineSpacing>1</dynamicsLineSpacing>
@@ -718,6 +1074,7 @@
     <dynamicsFrameRound>0</dynamicsFrameRound>
     <dynamicsFrameFgColor r="0" g="0" b="0" a="255"/>
     <dynamicsFrameBgColor r="255" g="255" b="255" a="0"/>
+    <dynamicsPosition>center</dynamicsPosition>
     <expressionFontFace>Edwin</expressionFontFace>
     <expressionFontSize>10</expressionFontSize>
     <expressionLineSpacing>1</expressionLineSpacing>
@@ -727,12 +1084,16 @@
     <expressionAlign>left,baseline</expressionAlign>
     <expressionPlacement>1</expressionPlacement>
     <expressionOffset x="0" y="2.5"/>
+    <expressionPosAbove x="0" y="-1.5"/>
+    <expressionPosBelow x="0" y="2.5"/>
     <expressionFrameType>0</expressionFrameType>
     <expressionFramePadding>0.2</expressionFramePadding>
     <expressionFrameWidth>0.1</expressionFrameWidth>
     <expressionFrameRound>0</expressionFrameRound>
     <expressionFrameFgColor r="0" g="0" b="0" a="255"/>
     <expressionFrameBgColor r="255" g="255" b="255" a="0"/>
+    <expressionMinDistance>0.5</expressionMinDistance>
+    <expressionPosition>left</expressionPosition>
     <tempoFontFace>Edwin</tempoFontFace>
     <tempoFontSize>12</tempoFontSize>
     <tempoLineSpacing>1</tempoLineSpacing>
@@ -751,6 +1112,30 @@
     <tempoFrameRound>0</tempoFrameRound>
     <tempoFrameFgColor r="0" g="0" b="0" a="255"/>
     <tempoFrameBgColor r="255" g="255" b="255" a="0"/>
+    <tempoPosition>left</tempoPosition>
+    <tempoChangeFontFace>Edwin</tempoChangeFontFace>
+    <tempoChangeFontSize>12</tempoChangeFontSize>
+    <tempoChangeLineSpacing>1</tempoChangeLineSpacing>
+    <tempoChangeFontSpatiumDependent>1</tempoChangeFontSpatiumDependent>
+    <tempoChangeFontStyle>1</tempoChangeFontStyle>
+    <tempoChangeColor r="0" g="0" b="0" a="255"/>
+    <tempoChangeAlign>left,baseline</tempoChangeAlign>
+    <tempoChangeSystemFlag>1</tempoChangeSystemFlag>
+    <tempoChangePlacement>0</tempoChangePlacement>
+    <tempoChangePosAbove x="0" y="-2"/>
+    <tempoChangePosBelow x="0" y="3"/>
+    <tempoChangeMinDistance>0.5</tempoChangeMinDistance>
+    <tempoChangeFrameType>0</tempoChangeFrameType>
+    <tempoChangeFramePadding>0.2</tempoChangeFramePadding>
+    <tempoChangeFrameWidth>0.1</tempoChangeFrameWidth>
+    <tempoChangeFrameRound>0</tempoChangeFrameRound>
+    <tempoChangeFrameFgColor r="0" g="0" b="0" a="255"/>
+    <tempoChangeFrameBgColor r="255" g="255" b="255" a="0"/>
+    <tempoChangePosition>left</tempoChangePosition>
+    <tempoChangeLineWidth>0.15</tempoChangeLineWidth>
+    <tempoChangeLineStyle>dashed</tempoChangeLineStyle>
+    <tempoChangeDashLineLen>6</tempoChangeDashLineLen>
+    <tempoChangeDashGapLen>9</tempoChangeDashGapLen>
     <metronomeFontFace>Edwin</metronomeFontFace>
     <metronomeFontSize>12</metronomeFontSize>
     <metronomeLineSpacing>1</metronomeLineSpacing>
@@ -766,16 +1151,19 @@
     <metronomeFrameRound>0</metronomeFrameRound>
     <metronomeFrameFgColor r="0" g="0" b="0" a="255"/>
     <metronomeFrameBgColor r="255" g="255" b="255" a="0"/>
+    <metronomePosition>left</metronomePosition>
     <measureNumberFontFace>Edwin</measureNumberFontFace>
     <measureNumberFontSize>8</measureNumberFontSize>
     <measureNumberLineSpacing>1</measureNumberLineSpacing>
     <measureNumberFontSpatiumDependent>0</measureNumberFontSpatiumDependent>
     <measureNumberFontStyle>2</measureNumberFontStyle>
     <measureNumberColor r="0" g="0" b="0" a="255"/>
-    <measureNumberOffset x="0" y="-2"/>
+    <measureNumberPosAbove x="0" y="-2"/>
+    <measureNumberPosBelow x="0" y="2"/>
     <measureNumberOffsetType>1</measureNumberOffsetType>
     <measureNumberVPlacement>0</measureNumberVPlacement>
     <measureNumberHPlacement>left</measureNumberHPlacement>
+    <measureNumberMinDistance>0.5</measureNumberMinDistance>
     <measureNumberAlign>left,baseline</measureNumberAlign>
     <measureNumberFrameType>0</measureNumberFrameType>
     <measureNumberFramePadding>0.2</measureNumberFramePadding>
@@ -783,6 +1171,26 @@
     <measureNumberFrameRound>0</measureNumberFrameRound>
     <measureNumberFrameFgColor r="0" g="0" b="0" a="255"/>
     <measureNumberFrameBgColor r="255" g="255" b="255" a="0"/>
+    <measureNumberPosition>left</measureNumberPosition>
+    <measureNumberTextStyle>measure_number</measureNumberTextStyle>
+    <measureNumberAlignToBarline>1</measureNumberAlignToBarline>
+    <measureNumberAvoidance>fit-in-gaps</measureNumberAvoidance>
+    <measureNumberAlternateFontFace>Edwin</measureNumberAlternateFontFace>
+    <measureNumberAlternateFontSize>10</measureNumberAlternateFontSize>
+    <measureNumberAlternateLineSpacing>1</measureNumberAlternateLineSpacing>
+    <measureNumberAlternateFontSpatiumDependent>0</measureNumberAlternateFontSpatiumDependent>
+    <measureNumberAlternateFontStyle>3</measureNumberAlternateFontStyle>
+    <measureNumberAlternateColor r="0" g="0" b="0" a="255"/>
+    <measureNumberAlternateAlign>left,baseline</measureNumberAlternateAlign>
+    <measureNumberAlternatePosAbove x="0" y="-4"/>
+    <measureNumberAlternatePosBelow x="0" y="4"/>
+    <measureNumberAlternateFrameType>1</measureNumberAlternateFrameType>
+    <measureNumberAlternateFramePadding>0.2</measureNumberAlternateFramePadding>
+    <measureNumberAlternateFrameWidth>0.1</measureNumberAlternateFrameWidth>
+    <measureNumberAlternateFrameRound>0</measureNumberAlternateFrameRound>
+    <measureNumberAlternateFrameFgColor r="0" g="0" b="0" a="255"/>
+    <measureNumberAlternateFrameBgColor r="255" g="255" b="255" a="0"/>
+    <measureNumberAlternatePosition>left</measureNumberAlternatePosition>
     <mmRestShowMeasureNumberRange>0</mmRestShowMeasureNumberRange>
     <mmRestRangeBracketType>0</mmRestRangeBracketType>
     <mmRestRangeFontFace>Edwin</mmRestRangeFontFace>
@@ -790,8 +1198,8 @@
     <mmRestRangeFontSpatiumDependent>0</mmRestRangeFontSpatiumDependent>
     <mmRestRangeFontStyle>2</mmRestRangeFontStyle>
     <mmRestRangeColor r="0" g="0" b="0" a="255"/>
-    <measureNumberPosAbove x="0" y="-2"/>
-    <measureNumberPosBelow x="0" y="2"/>
+    <mmRestRangePosAbove x="0" y="-3"/>
+    <mmRestRangePosBelow x="0" y="1"/>
     <mmRestRangeOffsetType>1</mmRestRangeOffsetType>
     <mmRestRangeVPlacement>1</mmRestRangeVPlacement>
     <mmRestRangeHPlacement>center</mmRestRangeHPlacement>
@@ -802,6 +1210,9 @@
     <mmRestRangeFrameRound>0</mmRestRangeFrameRound>
     <mmRestRangeFrameFgColor r="0" g="0" b="0" a="255"/>
     <mmRestRangeFrameBgColor r="255" g="255" b="255" a="0"/>
+    <mmRestRangePosition>center</mmRestRangePosition>
+    <mmRestRangeMinDistance>0.5</mmRestRangeMinDistance>
+    <mmRestRangeTextStyle>mmrest_range</mmRestRangeTextStyle>
     <translatorFontFace>Edwin</translatorFontFace>
     <translatorFontSize>10</translatorFontSize>
     <translatorLineSpacing>1</translatorLineSpacing>
@@ -816,42 +1227,94 @@
     <translatorFrameRound>0</translatorFrameRound>
     <translatorFrameFgColor r="0" g="0" b="0" a="255"/>
     <translatorFrameBgColor r="255" g="255" b="255" a="0"/>
-    <systemFontFace>Edwin</systemFontFace>
-    <systemFontSize>10</systemFontSize>
+    <translatorPosition>left</translatorPosition>
+    <systemTextFontFace>Edwin</systemTextFontFace>
+    <systemTextFontSize>10</systemTextFontSize>
     <systemTextLineSpacing>1</systemTextLineSpacing>
-    <systemFontSpatiumDependent>1</systemFontSpatiumDependent>
-    <systemFontStyle>0</systemFontStyle>
+    <systemTextFontSpatiumDependent>1</systemTextFontSpatiumDependent>
+    <systemTextFontStyle>0</systemTextFontStyle>
     <systemTextColor r="0" g="0" b="0" a="255"/>
-    <systemAlign>left,baseline</systemAlign>
-    <systemOffsetType>1</systemOffsetType>
-    <systemPlacement>0</systemPlacement>
-    <systemPosAbove x="0" y="-2"/>
-    <systemPosBelow x="0" y="3.5"/>
-    <systemMinDistance>0.5</systemMinDistance>
-    <systemFrameType>0</systemFrameType>
-    <systemFramePadding>0.2</systemFramePadding>
-    <systemFrameWidth>0.1</systemFrameWidth>
-    <systemFrameRound>0</systemFrameRound>
-    <systemFrameFgColor r="0" g="0" b="0" a="255"/>
-    <systemFrameBgColor r="255" g="255" b="255" a="0"/>
-    <staffFontFace>Edwin</staffFontFace>
-    <staffFontSize>10</staffFontSize>
+    <systemTextAlign>left,baseline</systemTextAlign>
+    <systemTextOffsetType>1</systemTextOffsetType>
+    <systemTextPlacement>0</systemTextPlacement>
+    <systemTextPosAbove x="0" y="-2"/>
+    <systemTextPosBelow x="0" y="3.5"/>
+    <systemTextMinDistance>0.5</systemTextMinDistance>
+    <systemTextFrameType>0</systemTextFrameType>
+    <systemTextFramePadding>0.2</systemTextFramePadding>
+    <systemTextFrameWidth>0.1</systemTextFrameWidth>
+    <systemTextFrameRound>0</systemTextFrameRound>
+    <systemTextFrameFgColor r="0" g="0" b="0" a="255"/>
+    <systemTextFrameBgColor r="255" g="255" b="255" a="0"/>
+    <systemTextPosition>left</systemTextPosition>
+    <staffTextFontFace>Edwin</staffTextFontFace>
+    <staffTextFontSize>10</staffTextFontSize>
     <staffTextLineSpacing>1</staffTextLineSpacing>
-    <staffFontSpatiumDependent>1</staffFontSpatiumDependent>
-    <staffFontStyle>0</staffFontStyle>
+    <staffTextFontSpatiumDependent>1</staffTextFontSpatiumDependent>
+    <staffTextFontStyle>0</staffTextFontStyle>
     <staffTextColor r="0" g="0" b="0" a="255"/>
-    <staffAlign>left,baseline</staffAlign>
-    <systemOffsetType>1</systemOffsetType>
-    <staffPlacement>0</staffPlacement>
-    <staffPosAbove x="0" y="-1"/>
-    <staffPosBelow x="0" y="2.5"/>
-    <staffMinDistance>0.5</staffMinDistance>
-    <staffFrameType>0</staffFrameType>
-    <staffFramePadding>0.2</staffFramePadding>
-    <staffFrameWidth>0.1</staffFrameWidth>
-    <staffFrameRound>0</staffFrameRound>
-    <staffFrameFgColor r="0" g="0" b="0" a="255"/>
-    <staffFrameBgColor r="255" g="255" b="255" a="0"/>
+    <staffTextAlign>left,baseline</staffTextAlign>
+    <staffTextOffsetType>1</staffTextOffsetType>
+    <staffTextPlacement>0</staffTextPlacement>
+    <staffTextPosAbove x="0" y="-1"/>
+    <staffTextPosBelow x="0" y="2.5"/>
+    <staffTextMinDistance>0.5</staffTextMinDistance>
+    <staffTextFrameType>0</staffTextFrameType>
+    <staffTextFramePadding>0.2</staffTextFramePadding>
+    <staffTextFrameWidth>0.1</staffTextFrameWidth>
+    <staffTextFrameRound>0</staffTextFrameRound>
+    <staffTextFrameFgColor r="0" g="0" b="0" a="255"/>
+    <staffTextFrameBgColor r="255" g="255" b="255" a="0"/>
+    <staffTextPosition>left</staffTextPosition>
+    <staveSharingLabelFontFace>Edwin</staveSharingLabelFontFace>
+    <staveSharingLabelFontSize>10</staveSharingLabelFontSize>
+    <staveSharingLabelLineSpacing>1</staveSharingLabelLineSpacing>
+    <staveSharingLabelFontSpatiumDependent>1</staveSharingLabelFontSpatiumDependent>
+    <staveSharingLabelFontStyle>0</staveSharingLabelFontStyle>
+    <staveSharingLabelColor r="0" g="0" b="0" a="255"/>
+    <staveSharingLabelAlign>left,baseline</staveSharingLabelAlign>
+    <staveSharingLabelOffsetType>1</staveSharingLabelOffsetType>
+    <staveSharingLabelPlacement>0</staveSharingLabelPlacement>
+    <staveSharingLabelPosAbove x="0" y="-1"/>
+    <staveSharingLabelPosBelow x="0" y="2.5"/>
+    <staveSharingLabelMinDistance>0.5</staveSharingLabelMinDistance>
+    <staveSharingLabelFrameType>0</staveSharingLabelFrameType>
+    <staveSharingLabelFramePadding>0.2</staveSharingLabelFramePadding>
+    <staveSharingLabelFrameWidth>0.1</staveSharingLabelFrameWidth>
+    <staveSharingLabelFrameRound>0</staveSharingLabelFrameRound>
+    <staveSharingLabelFrameFgColor r="0" g="0" b="0" a="255"/>
+    <staveSharingLabelFrameBgColor r="255" g="255" b="255" a="0"/>
+    <staveSharingLabelPosition>left</staveSharingLabelPosition>
+    <fretDiagramFingeringFontFace>FreeSans</fretDiagramFingeringFontFace>
+    <fretDiagramFingeringFontSize>6</fretDiagramFingeringFontSize>
+    <fretDiagramFingeringLineSpacing>1</fretDiagramFingeringLineSpacing>
+    <fretDiagramFingeringFontSpatiumDependent>1</fretDiagramFingeringFontSpatiumDependent>
+    <fretDiagramFingeringFontStyle>0</fretDiagramFingeringFontStyle>
+    <fretDiagramFingeringColor r="0" g="0" b="0" a="255"/>
+    <fretDiagramFingeringAlign>left,baseline</fretDiagramFingeringAlign>
+    <fretDiagramFingeringPosAbove x="0" y="-1"/>
+    <fretDiagramFingeringFrameType>0</fretDiagramFingeringFrameType>
+    <fretDiagramFingeringFramePadding>0.2</fretDiagramFingeringFramePadding>
+    <fretDiagramFingeringFrameWidth>0.1</fretDiagramFingeringFrameWidth>
+    <fretDiagramFingeringFrameRound>0</fretDiagramFingeringFrameRound>
+    <fretDiagramFingeringFrameFgColor r="0" g="0" b="0" a="255"/>
+    <fretDiagramFingeringFrameBgColor r="255" g="255" b="255" a="0"/>
+    <fretDiagramFingeringPosition>left</fretDiagramFingeringPosition>
+    <fretDiagramFretNumberFontFace>FreeSans</fretDiagramFretNumberFontFace>
+    <fretDiagramFretNumberFontSize>6</fretDiagramFretNumberFontSize>
+    <fretDiagramFretNumberLineSpacing>1</fretDiagramFretNumberLineSpacing>
+    <fretDiagramFretNumberFontSpatiumDependent>1</fretDiagramFretNumberFontSpatiumDependent>
+    <fretDiagramFretNumberFontStyle>0</fretDiagramFretNumberFontStyle>
+    <fretDiagramFretNumberColor r="0" g="0" b="0" a="255"/>
+    <fretDiagramFretNumberAlign>left,baseline</fretDiagramFretNumberAlign>
+    <fretDiagramFretNumberPosAbove x="0" y="-1"/>
+    <fretDiagramFretNumberFrameType>0</fretDiagramFretNumberFrameType>
+    <fretDiagramFretNumberFramePadding>0.2</fretDiagramFretNumberFramePadding>
+    <fretDiagramFretNumberFrameWidth>0.1</fretDiagramFretNumberFrameWidth>
+    <fretDiagramFretNumberFrameRound>0</fretDiagramFretNumberFrameRound>
+    <fretDiagramFretNumberFrameFgColor r="0" g="0" b="0" a="255"/>
+    <fretDiagramFretNumberFrameBgColor r="255" g="255" b="255" a="0"/>
+    <fretDiagramFretNumberPosition>left</fretDiagramFretNumberPosition>
     <rehearsalMarkFontFace>Edwin</rehearsalMarkFontFace>
     <rehearsalMarkFontSize>14</rehearsalMarkFontSize>
     <rehearsalMarkLineSpacing>1</rehearsalMarkLineSpacing>
@@ -865,10 +1328,29 @@
     <rehearsalMarkFrameRound>0</rehearsalMarkFrameRound>
     <rehearsalMarkFrameFgColor r="0" g="0" b="0" a="255"/>
     <rehearsalMarkFrameBgColor r="255" g="255" b="255" a="0"/>
+    <rehearsalMarkPosition>center</rehearsalMarkPosition>
     <rehearsalMarkPlacement>0</rehearsalMarkPlacement>
     <rehearsalMarkPosAbove x="0" y="-2"/>
     <rehearsalMarkPosBelow x="0" y="4"/>
     <rehearsalMarkMinDistance>0.5</rehearsalMarkMinDistance>
+    <repeatPlayCountFontFace>Edwin</repeatPlayCountFontFace>
+    <repeatPlayCountFontSize>10</repeatPlayCountFontSize>
+    <repeatPlayCountLineSpacing>1</repeatPlayCountLineSpacing>
+    <repeatPlayCountFontSpatiumDependent>1</repeatPlayCountFontSpatiumDependent>
+    <repeatPlayCountFontStyle>0</repeatPlayCountFontStyle>
+    <repeatPlayCountColor r="0" g="0" b="0" a="255"/>
+    <repeatPlayCountAlign>left,baseline</repeatPlayCountAlign>
+    <repeatPlayCountPlacement>0</repeatPlayCountPlacement>
+    <repeatPlayCountFrameType>0</repeatPlayCountFrameType>
+    <repeatPlayCountFramePadding>0.2</repeatPlayCountFramePadding>
+    <repeatPlayCountFrameWidth>0.1</repeatPlayCountFrameWidth>
+    <repeatPlayCountFrameRound>0</repeatPlayCountFrameRound>
+    <repeatPlayCountFrameFgColor r="0" g="0" b="0" a="255"/>
+    <repeatPlayCountFrameBgColor r="255" g="255" b="255" a="0"/>
+    <repeatPlayCountPosition>left</repeatPlayCountPosition>
+    <repeatPlayCountPosAbove x="0" y="-2"/>
+    <repeatPlayCountPosBelow x="0" y="4"/>
+    <repeatPlayCountMinDistance>0.5</repeatPlayCountMinDistance>
     <repeatLeftFontFace>Edwin</repeatLeftFontFace>
     <repeatLeftFontSize>10</repeatLeftFontSize>
     <repeatLeftLineSpacing>1</repeatLeftLineSpacing>
@@ -883,6 +1365,7 @@
     <repeatLeftFrameRound>0</repeatLeftFrameRound>
     <repeatLeftFrameFgColor r="0" g="0" b="0" a="255"/>
     <repeatLeftFrameBgColor r="255" g="255" b="255" a="0"/>
+    <repeatLeftPosition>left</repeatLeftPosition>
     <repeatRightFontFace>Edwin</repeatRightFontFace>
     <repeatRightFontSize>10</repeatRightFontSize>
     <repeatRightLineSpacing>1</repeatRightLineSpacing>
@@ -897,6 +1380,7 @@
     <repeatRightFrameRound>0</repeatRightFrameRound>
     <repeatRightFrameFgColor r="0" g="0" b="0" a="255"/>
     <repeatRightFrameBgColor r="255" g="255" b="255" a="0"/>
+    <repeatRightPosition>right</repeatRightPosition>
     <frameFontFace>Edwin</frameFontFace>
     <frameFontSize>10</frameFontSize>
     <frameLineSpacing>1</frameLineSpacing>
@@ -911,6 +1395,7 @@
     <frameFrameRound>0</frameFrameRound>
     <frameFrameFgColor r="0" g="0" b="0" a="255"/>
     <frameFrameBgColor r="255" g="255" b="255" a="0"/>
+    <framePosition>left</framePosition>
     <textLineFontFace>Edwin</textLineFontFace>
     <textLineFontSize>10</textLineFontSize>
     <textLineLineSpacing>1</textLineLineSpacing>
@@ -920,11 +1405,33 @@
     <textLineTextAlign>left,center</textLineTextAlign>
     <textLineSystemFlag>0</textLineSystemFlag>
     <systemTextLineFontFace>Edwin</systemTextLineFontFace>
+    <systemTextLineFontSize>10</systemTextLineFontSize>
+    <systemTextLineLineSpacing>1</systemTextLineLineSpacing>
     <systemTextLineFontSpatiumDependent>1</systemTextLineFontSpatiumDependent>
     <systemTextLineFontStyle>0</systemTextLineFontStyle>
     <systemTextLineColor r="0" g="0" b="0" a="255"/>
     <systemTextLineTextAlign>left,center</systemTextLineTextAlign>
     <systemTextLineSystemFlag>1</systemTextLineSystemFlag>
+    <noteLinePlacement>0</noteLinePlacement>
+    <noteLineFontFace>Edwin</noteLineFontFace>
+    <noteLineFontSize>10</noteLineFontSize>
+    <noteLineLineSpacing>1</noteLineLineSpacing>
+    <noteLineFontSpatiumDependent>1</noteLineFontSpatiumDependent>
+    <noteLineFontStyle>0</noteLineFontStyle>
+    <noteLineColor r="0" g="0" b="0" a="255"/>
+    <noteLineAlign>left,center</noteLineAlign>
+    <noteLineOffset x="0" y="0"/>
+    <noteLineFrameType>0</noteLineFrameType>
+    <noteLineFramePadding>0.2</noteLineFramePadding>
+    <noteLineFrameWidth>0.1</noteLineFrameWidth>
+    <noteLineFrameRound>0</noteLineFrameRound>
+    <noteLineFrameFgColor r="0" g="0" b="0" a="255"/>
+    <noteLineFrameBgColor r="255" g="255" b="255" a="0"/>
+    <noteLinePosition>left</noteLinePosition>
+    <noteLineWidth>0.15</noteLineWidth>
+    <noteLineStyle>solid</noteLineStyle>
+    <noteLineDashLineLen>5</noteLineDashLineLen>
+    <noteLineDashGapLen>5</noteLineDashGapLen>
     <glissandoFontFace>Edwin</glissandoFontFace>
     <glissandoFontSize>8</glissandoFontSize>
     <glissandoLineSpacing>1</glissandoLineSpacing>
@@ -939,8 +1446,16 @@
     <glissandoFrameRound>0</glissandoFrameRound>
     <glissandoFrameFgColor r="0" g="0" b="0" a="255"/>
     <glissandoFrameBgColor r="255" g="255" b="255" a="0"/>
+    <glissandoPosition>left</glissandoPosition>
     <glissandoLineWidth>0.15</glissandoLineWidth>
     <glissandoText>gliss.</glissandoText>
+    <glissandoStyle>0</glissandoStyle>
+    <glissandoStyleHarp>3</glissandoStyleHarp>
+    <glissandoType>0</glissandoType>
+    <glissandoLineStyle>solid</glissandoLineStyle>
+    <glissandoDashLineLen>5</glissandoDashLineLen>
+    <glissandoDashGapLen>5</glissandoDashGapLen>
+    <glissandoShowText>1</glissandoShowText>
     <bendFontFace>Edwin</bendFontFace>
     <bendFontSize>8</bendFontSize>
     <bendLineSpacing>1</bendLineSpacing>
@@ -955,8 +1470,23 @@
     <bendFrameRound>0</bendFrameRound>
     <bendFrameFgColor r="0" g="0" b="0" a="255"/>
     <bendFrameBgColor r="255" g="255" b="255" a="0"/>
+    <bendPosition>left</bendPosition>
     <bendLineWidth>0.15</bendLineWidth>
     <bendArrowWidth>0.5</bendArrowWidth>
+    <guitarBendLineWidth>0.13</guitarBendLineWidth>
+    <guitarBendLineWidthTab>0.15</guitarBendLineWidthTab>
+    <guitarBendHeightAboveTABStaff>1.5</guitarBendHeightAboveTABStaff>
+    <guitarBendPartialBendHeight>1.5</guitarBendPartialBendHeight>
+    <guitarBendUseFull>0</guitarBendUseFull>
+    <guitarBendArrowWidth>1</guitarBendArrowWidth>
+    <guitarBendArrowHeight>1</guitarBendArrowHeight>
+    <useCueSizeFretForGraceBends>0</useCueSizeFretForGraceBends>
+    <showFretOnFullBendRelease>1</showFretOnFullBendRelease>
+    <alignPreBendAndPreDiveToGraceNote>0</alignPreBendAndPreDiveToGraceNote>
+    <useFractionCharacters>1</useFractionCharacters>
+    <guitarDivesAboveStaff>0</guitarDivesAboveStaff>
+    <guitarDiveLineWidth>0.13</guitarDiveLineWidth>
+    <guitarDiveLineWidthTab>0.15</guitarDiveLineWidthTab>
     <headerFontFace>Edwin</headerFontFace>
     <headerFontSize>9</headerFontSize>
     <headerLineSpacing>1</headerLineSpacing>
@@ -971,6 +1501,7 @@
     <headerFrameRound>0</headerFrameRound>
     <headerFrameFgColor r="0" g="0" b="0" a="255"/>
     <headerFrameBgColor r="255" g="255" b="255" a="0"/>
+    <headerPosition>center</headerPosition>
     <footerFontFace>Edwin</footerFontFace>
     <footerFontSize>9</footerFontSize>
     <footerLineSpacing>1</footerLineSpacing>
@@ -985,6 +1516,37 @@
     <footerFrameRound>0</footerFrameRound>
     <footerFrameFgColor r="0" g="0" b="0" a="255"/>
     <footerFrameBgColor r="255" g="255" b="255" a="0"/>
+    <footerPosition>center</footerPosition>
+    <copyrightFontFace>Edwin</copyrightFontFace>
+    <copyrightFontSize>9</copyrightFontSize>
+    <copyrightLineSpacing>1</copyrightLineSpacing>
+    <copyrightFontSpatiumDependent>0</copyrightFontSpatiumDependent>
+    <copyrightFontStyle>0</copyrightFontStyle>
+    <copyrightColor r="0" g="0" b="0" a="255"/>
+    <copyrightAlign>center,bottom</copyrightAlign>
+    <copyrightOffset x="0" y="0"/>
+    <copyrightFrameType>0</copyrightFrameType>
+    <copyrightFramePadding>0.2</copyrightFramePadding>
+    <copyrightFrameWidth>0.1</copyrightFrameWidth>
+    <copyrightFrameRound>0</copyrightFrameRound>
+    <copyrightFrameFgColor r="0" g="0" b="0" a="255"/>
+    <copyrightFrameBgColor r="255" g="255" b="255" a="0"/>
+    <copyrightPosition>center</copyrightPosition>
+    <pageNumberFontFace>Edwin</pageNumberFontFace>
+    <pageNumberFontSize>11</pageNumberFontSize>
+    <pageNumberLineSpacing>1</pageNumberLineSpacing>
+    <pageNumberFontSpatiumDependent>0</pageNumberFontSpatiumDependent>
+    <pageNumberFontStyle>1</pageNumberFontStyle>
+    <pageNumberColor r="0" g="0" b="0" a="255"/>
+    <pageNumberAlign>center,top</pageNumberAlign>
+    <pageNumberOffset x="0" y="0"/>
+    <pageNumberFrameType>0</pageNumberFrameType>
+    <pageNumberFramePadding>0.2</pageNumberFramePadding>
+    <pageNumberFrameWidth>0.1</pageNumberFrameWidth>
+    <pageNumberFrameRound>0</pageNumberFrameRound>
+    <pageNumberFrameFgColor r="0" g="0" b="0" a="255"/>
+    <pageNumberFrameBgColor r="255" g="255" b="255" a="0"/>
+    <pageNumberPosition>center</pageNumberPosition>
     <instrumentChangeFontFace>Edwin</instrumentChangeFontFace>
     <instrumentChangeFontSize>10</instrumentChangeFontSize>
     <instrumentChangeLineSpacing>1</instrumentChangeLineSpacing>
@@ -1003,6 +1565,7 @@
     <instrumentChangeFrameRound>0</instrumentChangeFrameRound>
     <instrumentChangeFrameFgColor r="0" g="0" b="0" a="255"/>
     <instrumentChangeFrameBgColor r="255" g="255" b="255" a="0"/>
+    <instrumentChangePosition>left</instrumentChangePosition>
     <stickingFontFace>Edwin</stickingFontFace>
     <stickingFontSize>10</stickingFontSize>
     <stickingLineSpacing>1</stickingLineSpacing>
@@ -1021,6 +1584,7 @@
     <stickingFrameRound>0</stickingFrameRound>
     <stickingFrameFgColor r="0" g="0" b="0" a="255"/>
     <stickingFrameBgColor r="255" g="255" b="255" a="0"/>
+    <stickingPosition>center</stickingPosition>
     <figuredBassFontFace>MScoreBC</figuredBassFontFace>
     <figuredBassFontSize>8</figuredBassFontSize>
     <figuredBassLineSpacing>1</figuredBassLineSpacing>
@@ -1043,6 +1607,7 @@
     <user1FrameRound>0</user1FrameRound>
     <user1FrameFgColor r="0" g="0" b="0" a="255"/>
     <user1FrameBgColor r="255" g="255" b="255" a="0"/>
+    <user1Position>left</user1Position>
     <user2Name></user2Name>
     <user2FontFace>Edwin</user2FontFace>
     <user2FontSize>10</user2FontSize>
@@ -1059,6 +1624,7 @@
     <user2FrameRound>0</user2FrameRound>
     <user2FrameFgColor r="0" g="0" b="0" a="255"/>
     <user2FrameBgColor r="255" g="255" b="255" a="0"/>
+    <user2Position>left</user2Position>
     <user3Name></user3Name>
     <user3FontFace>Edwin</user3FontFace>
     <user3FontSize>10</user3FontSize>
@@ -1075,6 +1641,7 @@
     <user3FrameRound>0</user3FrameRound>
     <user3FrameFgColor r="0" g="0" b="0" a="255"/>
     <user3FrameBgColor r="255" g="255" b="255" a="0"/>
+    <user3Position>left</user3Position>
     <user4Name></user4Name>
     <user4FontFace>Edwin</user4FontFace>
     <user4FontSize>10</user4FontSize>
@@ -1091,6 +1658,7 @@
     <user4FrameRound>0</user4FrameRound>
     <user4FrameFgColor r="0" g="0" b="0" a="255"/>
     <user4FrameBgColor r="255" g="255" b="255" a="0"/>
+    <user4Position>left</user4Position>
     <user5Name></user5Name>
     <user5FontFace>Edwin</user5FontFace>
     <user5FontSize>10</user5FontSize>
@@ -1107,6 +1675,7 @@
     <user5FrameRound>0</user5FrameRound>
     <user5FrameFgColor r="0" g="0" b="0" a="255"/>
     <user5FrameBgColor r="255" g="255" b="255" a="0"/>
+    <user5Position>left</user5Position>
     <user6Name></user6Name>
     <user6FontFace>Edwin</user6FontFace>
     <user6FontSize>10</user6FontSize>
@@ -1123,6 +1692,7 @@
     <user6FrameRound>0</user6FrameRound>
     <user6FrameFgColor r="0" g="0" b="0" a="255"/>
     <user6FrameBgColor r="255" g="255" b="255" a="0"/>
+    <user6Position>left</user6Position>
     <user7Name></user7Name>
     <user7FontFace>Edwin</user7FontFace>
     <user7FontSize>10</user7FontSize>
@@ -1139,6 +1709,7 @@
     <user7FrameRound>0</user7FrameRound>
     <user7FrameFgColor r="0" g="0" b="0" a="255"/>
     <user7FrameBgColor r="255" g="255" b="255" a="0"/>
+    <user7Position>left</user7Position>
     <user8Name></user8Name>
     <user8FontFace>Edwin</user8FontFace>
     <user8FontSize>10</user8FontSize>
@@ -1155,6 +1726,7 @@
     <user8FrameRound>0</user8FrameRound>
     <user8FrameFgColor r="0" g="0" b="0" a="255"/>
     <user8FrameBgColor r="255" g="255" b="255" a="0"/>
+    <user8Position>left</user8Position>
     <user9Name></user9Name>
     <user9FontFace>Edwin</user9FontFace>
     <user9FontSize>10</user9FontSize>
@@ -1171,6 +1743,7 @@
     <user9FrameRound>0</user9FrameRound>
     <user9FrameFgColor r="0" g="0" b="0" a="255"/>
     <user9FrameBgColor r="255" g="255" b="255" a="0"/>
+    <user9Position>left</user9Position>
     <user10Name></user10Name>
     <user10FontFace>Edwin</user10FontFace>
     <user10FontSize>10</user10FontSize>
@@ -1187,6 +1760,7 @@
     <user10FrameRound>0</user10FrameRound>
     <user10FrameFgColor r="0" g="0" b="0" a="255"/>
     <user10FrameBgColor r="255" g="255" b="255" a="0"/>
+    <user10Position>left</user10Position>
     <user11Name></user11Name>
     <user11FontFace>Edwin</user11FontFace>
     <user11FontSize>10</user11FontSize>
@@ -1203,6 +1777,7 @@
     <user11FrameRound>0</user11FrameRound>
     <user11FrameFgColor r="0" g="0" b="0" a="255"/>
     <user11FrameBgColor r="255" g="255" b="255" a="0"/>
+    <user11Position>left</user11Position>
     <user12Name></user12Name>
     <user12FontFace>Edwin</user12FontFace>
     <user12FontSize>10</user12FontSize>
@@ -1219,6 +1794,7 @@
     <user12FrameRound>0</user12FrameRound>
     <user12FrameFgColor r="0" g="0" b="0" a="255"/>
     <user12FrameBgColor r="255" g="255" b="255" a="0"/>
+    <user12Position>left</user12Position>
     <letRingFontFace>Edwin</letRingFontFace>
     <letRingFontSize>10</letRingFontSize>
     <letRingLineSpacing>1</letRingLineSpacing>
@@ -1231,8 +1807,9 @@
     <letRingPosAbove x="0" y="0"/>
     <letRingPosBelow x="0" y="0"/>
     <letRingLineWidth>0.11</letRingLineWidth>
-    <letRingLineStyle>2</letRingLineStyle>
-    <letRingBeginTextOffset x="0" y="0.15"/>
+    <letRingLineStyle>dashed</letRingLineStyle>
+    <letRingDashLineLen>5</letRingDashLineLen>
+    <letRingDashGapLen>5</letRingDashGapLen>
     <letRingText>let ring</letRingText>
     <letRingFrameType>0</letRingFrameType>
     <letRingFramePadding>0.2</letRingFramePadding>
@@ -1240,7 +1817,34 @@
     <letRingFrameRound>0</letRingFrameRound>
     <letRingFrameFgColor r="0" g="0" b="0" a="255"/>
     <letRingFrameBgColor r="255" g="255" b="255" a="0"/>
+    <letRingPosition>left</letRingPosition>
     <letRingEndHookType>3</letRingEndHookType>
+    <letRingOffset x="0" y="0"/>
+    <whammyBarFontFace>Edwin</whammyBarFontFace>
+    <whammyBarFontSize>10</whammyBarFontSize>
+    <whammyBarLineSpacing>1</whammyBarLineSpacing>
+    <whammyBarFontSpatiumDependent>1</whammyBarFontSpatiumDependent>
+    <whammyBarFontStyle>0</whammyBarFontStyle>
+    <whammyBarColor r="0" g="0" b="0" a="255"/>
+    <whammyBarTextAlign>left,center</whammyBarTextAlign>
+    <whammyBarHookHeight>0.6</whammyBarHookHeight>
+    <whammyBarPlacement>1</whammyBarPlacement>
+    <whammyBarPosAbove x="0" y="0"/>
+    <whammyBarPosBelow x="0" y="0"/>
+    <whammyBarLineWidth>0.11</whammyBarLineWidth>
+    <whammyBarLineStyle>dashed</whammyBarLineStyle>
+    <whammyBarDashLineLen>5</whammyBarDashLineLen>
+    <whammyBarDashGapLen>5</whammyBarDashGapLen>
+    <whammyBarText>w/bar</whammyBarText>
+    <whammyBarFrameType>0</whammyBarFrameType>
+    <whammyBarFramePadding>0.2</whammyBarFramePadding>
+    <whammyBarFrameWidth>0.1</whammyBarFrameWidth>
+    <whammyBarFrameRound>0</whammyBarFrameRound>
+    <whammyBarFrameFgColor r="0" g="0" b="0" a="255"/>
+    <whammyBarFrameBgColor r="255" g="255" b="255" a="0"/>
+    <whammyBarPosition>left</whammyBarPosition>
+    <whammyBarEndHookType>3</whammyBarEndHookType>
+    <whammyBarOffset x="0" y="0"/>
     <palmMuteFontFace>Edwin</palmMuteFontFace>
     <palmMuteFontSize>10</palmMuteFontSize>
     <palmMuteLineSpacing>1</palmMuteLineSpacing>
@@ -1253,8 +1857,9 @@
     <palmMutePosAbove x="0" y="0"/>
     <palmMutePosBelow x="0" y="0"/>
     <palmMuteLineWidth>0.11</palmMuteLineWidth>
-    <palmMuteLineStyle>2</palmMuteLineStyle>
-    <palmMuteBeginTextOffset x="0" y="0.15"/>
+    <palmMuteLineStyle>dashed</palmMuteLineStyle>
+    <palmMuteDashLineLen>5</palmMuteDashLineLen>
+    <palmMuteDashGapLen>5</palmMuteDashGapLen>
     <palmMuteText>P.M.</palmMuteText>
     <palmMuteFrameType>0</palmMuteFrameType>
     <palmMuteFramePadding>0.2</palmMuteFramePadding>
@@ -1262,7 +1867,9 @@
     <palmMuteFrameRound>0</palmMuteFrameRound>
     <palmMuteFrameFgColor r="0" g="0" b="0" a="255"/>
     <palmMuteFrameBgColor r="255" g="255" b="255" a="0"/>
+    <palmMutePosition>left</palmMutePosition>
     <palmMuteEndHookType>3</palmMuteEndHookType>
+    <palmMuteOffset x="0" y="0"/>
     <fermataPosAbove x="0" y="-0.5"/>
     <fermataPosBelow x="0" y="0.5"/>
     <fermataMinDistance>0.4</fermataMinDistance>
@@ -1282,8 +1889,202 @@
     <voltaMinDistance>1</voltaMinDistance>
     <figuredBassMinDistance>0.5</figuredBassMinDistance>
     <tupletMinDistance>0.5</tupletMinDistance>
+    <slurShowTabSimple>1</slurShowTabSimple>
+    <slurShowTabCommon>1</slurShowTabCommon>
+    <fermataShowTabSimple>1</fermataShowTabSimple>
+    <fermataShowTabCommon>1</fermataShowTabCommon>
+    <dynamicsShowTabSimple>1</dynamicsShowTabSimple>
+    <dynamicsShowTabCommon>1</dynamicsShowTabCommon>
+    <hairpinShowTabSimple>1</hairpinShowTabSimple>
+    <hairpinShowTabCommon>1</hairpinShowTabCommon>
+    <accentShowTabSimple>1</accentShowTabSimple>
+    <accentShowTabCommon>1</accentShowTabCommon>
+    <staccatoShowTabSimple>1</staccatoShowTabSimple>
+    <staccatoShowTabCommon>1</staccatoShowTabCommon>
+    <harmonicMarkShowTabSimple>1</harmonicMarkShowTabSimple>
+    <harmonicMarkShowTabCommon>1</harmonicMarkShowTabCommon>
+    <letRingShowTabSimple>1</letRingShowTabSimple>
+    <letRingShowTabCommon>1</letRingShowTabCommon>
+    <palmMuteShowTabSimple>1</palmMuteShowTabSimple>
+    <palmMuteShowTabCommon>1</palmMuteShowTabCommon>
+    <rasgueadoShowTabSimple>1</rasgueadoShowTabSimple>
+    <rasgueadoShowTabCommon>1</rasgueadoShowTabCommon>
+    <mordentShowTabSimple>1</mordentShowTabSimple>
+    <mordentShowTabCommon>1</mordentShowTabCommon>
+    <turnShowTabSimple>1</turnShowTabSimple>
+    <turnShowTabCommon>1</turnShowTabCommon>
+    <wahShowTabSimple>1</wahShowTabSimple>
+    <wahShowTabCommon>1</wahShowTabCommon>
+    <golpeShowTabSimple>1</golpeShowTabSimple>
+    <golpeShowTabCommon>1</golpeShowTabCommon>
+    <tabShowTiedFret>0</tabShowTiedFret>
+    <tabParenthesizeTiedFret>0</tabParenthesizeTiedFret>
+    <parenthesizeTiedFretIfArticulation>1</parenthesizeTiedFretIfArticulation>
+    <tabFretPadding>0.1</tabFretPadding>
+    <chordlineThickness>0.16</chordlineThickness>
+    <dummyMusicalSymbolsScale>1</dummyMusicalSymbolsScale>
+    <dummyMusicalSymbolSize>12</dummyMusicalSymbolSize>
+    <articulationMusicalSymbolSize>8</articulationMusicalSymbolSize>
+    <bendMusicalSymbolSize>8</bendMusicalSymbolSize>
+    <chordSymbolAMusicalSymbolSize>10</chordSymbolAMusicalSymbolSize>
+    <chordSymbolBMusicalSymbolSize>10</chordSymbolBMusicalSymbolSize>
+    <composerMusicalSymbolSize>10</composerMusicalSymbolSize>
+    <copyrightMusicalSymbolSize>9</copyrightMusicalSymbolSize>
+    <defaultMusicalSymbolSize>10</defaultMusicalSymbolSize>
+    <dynamicsMusicalSymbolSize>10</dynamicsMusicalSymbolSize>
+    <expressionMusicalSymbolSize>10</expressionMusicalSymbolSize>
+    <figuredBassMusicalSymbolSize>8</figuredBassMusicalSymbolSize>
+    <fingeringMusicalSymbolSize>8</fingeringMusicalSymbolSize>
+    <footerMusicalSymbolSize>9</footerMusicalSymbolSize>
+    <frameMusicalSymbolSize>10</frameMusicalSymbolSize>
+    <fretDiagramFingeringMusicalSymbolSize>6</fretDiagramFingeringMusicalSymbolSize>
+    <fretDiagramFretNumberMusicalSymbolSize>6</fretDiagramFretNumberMusicalSymbolSize>
+    <glissandoMusicalSymbolSize>8</glissandoMusicalSymbolSize>
+    <groupBracketMusicalSymbolSize>10</groupBracketMusicalSymbolSize>
+    <hairpinMusicalSymbolSize>10</hairpinMusicalSymbolSize>
+    <hammerOnPullOffTappingMusicalSymbolSize>8</hammerOnPullOffTappingMusicalSymbolSize>
+    <harpPedalDiagramMusicalSymbolSize>10</harpPedalDiagramMusicalSymbolSize>
+    <harpPedalTextDiagramMusicalSymbolSize>8</harpPedalTextDiagramMusicalSymbolSize>
+    <headerMusicalSymbolSize>9</headerMusicalSymbolSize>
+    <instrumentChangeMusicalSymbolSize>10</instrumentChangeMusicalSymbolSize>
+    <jianpuNumberMusicalSymbolSize>9</jianpuNumberMusicalSymbolSize>
+    <letRingMusicalSymbolSize>10</letRingMusicalSymbolSize>
+    <lhGuitarFingeringMusicalSymbolSize>8</lhGuitarFingeringMusicalSymbolSize>
+    <longInstrumentMusicalSymbolSize>10</longInstrumentMusicalSymbolSize>
+    <lyricistMusicalSymbolSize>10</lyricistMusicalSymbolSize>
+    <lyricsEvenMusicalSymbolSize>10</lyricsEvenMusicalSymbolSize>
+    <lyricsOddMusicalSymbolSize>10</lyricsOddMusicalSymbolSize>
+    <measureNumberAlternateMusicalSymbolSize>10</measureNumberAlternateMusicalSymbolSize>
+    <measureNumberMusicalSymbolSize>8</measureNumberMusicalSymbolSize>
+    <metronomeMusicalSymbolSize>12</metronomeMusicalSymbolSize>
+    <mmRestRangeMusicalSymbolSize>8</mmRestRangeMusicalSymbolSize>
+    <nashvilleNumberMusicalSymbolSize>12</nashvilleNumberMusicalSymbolSize>
+    <noteLineMusicalSymbolSize>10</noteLineMusicalSymbolSize>
+    <ottavaMusicalSymbolSize>10</ottavaMusicalSymbolSize>
+    <pageNumberMusicalSymbolSize>11</pageNumberMusicalSymbolSize>
+    <palmMuteMusicalSymbolSize>10</palmMuteMusicalSymbolSize>
+    <whammyBarMusicalSymbolSize>10</whammyBarMusicalSymbolSize>
+    <partInstrumentMusicalSymbolSize>14</partInstrumentMusicalSymbolSize>
+    <pedalMusicalSymbolSize>10</pedalMusicalSymbolSize>
+    <rehearsalMarkMusicalSymbolSize>14</rehearsalMarkMusicalSymbolSize>
+    <repeatLeftMusicalSymbolSize>18</repeatLeftMusicalSymbolSize>
+    <repeatPlayCountMusicalSymbolSize>10</repeatPlayCountMusicalSymbolSize>
+    <repeatRightMusicalSymbolSize>18</repeatRightMusicalSymbolSize>
+    <rhGuitarFingeringMusicalSymbolSize>8</rhGuitarFingeringMusicalSymbolSize>
+    <romanNumeralMusicalSymbolSize>12</romanNumeralMusicalSymbolSize>
+    <shortInstrumentMusicalSymbolSize>10</shortInstrumentMusicalSymbolSize>
+    <staffTextMusicalSymbolSize>10</staffTextMusicalSymbolSize>
+    <stickingMusicalSymbolSize>10</stickingMusicalSymbolSize>
+    <stringNumberMusicalSymbolSize>8</stringNumberMusicalSymbolSize>
+    <stringTuningsMusicalSymbolSize>9</stringTuningsMusicalSymbolSize>
+    <subTitleMusicalSymbolSize>14</subTitleMusicalSymbolSize>
+    <systemTextLineMusicalSymbolSize>10</systemTextLineMusicalSymbolSize>
+    <systemTextMusicalSymbolSize>10</systemTextMusicalSymbolSize>
+    <tabFretNumberMusicalSymbolSize>9</tabFretNumberMusicalSymbolSize>
+    <tempoChangeMusicalSymbolSize>12</tempoChangeMusicalSymbolSize>
+    <tempoMusicalSymbolSize>20</tempoMusicalSymbolSize>
+    <textLineMusicalSymbolSize>10</textLineMusicalSymbolSize>
+    <titleMusicalSymbolSize>22</titleMusicalSymbolSize>
+    <translatorMusicalSymbolSize>10</translatorMusicalSymbolSize>
+    <tupletMusicalSymbolSize>9</tupletMusicalSymbolSize>
+    <user1MusicalSymbolSize>10</user1MusicalSymbolSize>
+    <user2MusicalSymbolSize>10</user2MusicalSymbolSize>
+    <user3MusicalSymbolSize>10</user3MusicalSymbolSize>
+    <user4MusicalSymbolSize>10</user4MusicalSymbolSize>
+    <user5MusicalSymbolSize>10</user5MusicalSymbolSize>
+    <user6MusicalSymbolSize>10</user6MusicalSymbolSize>
+    <user7MusicalSymbolSize>10</user7MusicalSymbolSize>
+    <user8MusicalSymbolSize>10</user8MusicalSymbolSize>
+    <user9MusicalSymbolSize>10</user9MusicalSymbolSize>
+    <user10MusicalSymbolSize>10</user10MusicalSymbolSize>
+    <user11MusicalSymbolSize>10</user11MusicalSymbolSize>
+    <user12MusicalSymbolSize>10</user12MusicalSymbolSize>
+    <voltaMusicalSymbolSize>11</voltaMusicalSymbolSize>
     <autoplaceEnabled>1</autoplaceEnabled>
     <defaultsVersion>400</defaultsVersion>
-    <Spatium>0.75</Spatium>
+    <changesBeforeBarlineRepeats>1</changesBeforeBarlineRepeats>
+    <changesBeforeBarlineOtherJumps>1</changesBeforeBarlineOtherJumps>
+    <placeClefsBeforeRepeats>0</placeClefsBeforeRepeats>
+    <changesBetweenEndStartRepeat>1</changesBetweenEndStartRepeat>
+    <showCourtesiesRepeats>1</showCourtesiesRepeats>
+    <useParensRepeatCourtesies>1</useParensRepeatCourtesies>
+    <showCourtesiesOtherJumps>1</showCourtesiesOtherJumps>
+    <useParensOtherJumpCourtesies>1</useParensOtherJumpCourtesies>
+    <showCourtesiesAfterCancellingRepeats>1</showCourtesiesAfterCancellingRepeats>
+    <useParensRepeatCourtesiesAfterCancelling>1</useParensRepeatCourtesiesAfterCancelling>
+    <showCourtesiesAfterCancellingOtherJumps>1</showCourtesiesAfterCancellingOtherJumps>
+    <useParensOtherJumpCourtesiesAfterCancelling>1</useParensOtherJumpCourtesiesAfterCancelling>
+    <smallParens>1</smallParens>
+    <harmonyParenUseSmuflSym>0</harmonyParenUseSmuflSym>
+    <repeatPlayCountPreset>nx</repeatPlayCountPreset>
+    <repeatPlayCountShow>1</repeatPlayCountShow>
+    <repeatPlayCountShowSingleRepeats>0</repeatPlayCountShowSingleRepeats>
+    <systemObjectsBelowBottomStaff>0</systemObjectsBelowBottomStaff>
+    <gradualTempoChangeBeginLineArrowHeight>1</gradualTempoChangeBeginLineArrowHeight>
+    <gradualTempoChangeBeginLineArrowWidth>0.5</gradualTempoChangeBeginLineArrowWidth>
+    <gradualTempoChangeEndLineArrowHeight>1</gradualTempoChangeEndLineArrowHeight>
+    <gradualTempoChangeEndLineArrowWidth>0.5</gradualTempoChangeEndLineArrowWidth>
+    <hairpinBeginLineArrowHeight>1</hairpinBeginLineArrowHeight>
+    <hairpinBeginLineArrowWidth>0.5</hairpinBeginLineArrowWidth>
+    <hairpinEndLineArrowHeight>1</hairpinEndLineArrowHeight>
+    <hairpinEndLineArrowWidth>0.5</hairpinEndLineArrowWidth>
+    <noteLineBeginLineArrowHeight>1</noteLineBeginLineArrowHeight>
+    <noteLineBeginLineArrowWidth>0.5</noteLineBeginLineArrowWidth>
+    <noteLineEndLineArrowHeight>1</noteLineEndLineArrowHeight>
+    <noteLineEndLineArrowWidth>0.5</noteLineEndLineArrowWidth>
+    <ottavaBeginLineArrowHeight>1</ottavaBeginLineArrowHeight>
+    <ottavaBeginLineArrowWidth>0.5</ottavaBeginLineArrowWidth>
+    <ottavaEndLineArrowHeight>1</ottavaEndLineArrowHeight>
+    <ottavaEndLineArrowWidth>0.5</ottavaEndLineArrowWidth>
+    <pedalBeginLineArrowHeight>1</pedalBeginLineArrowHeight>
+    <pedalBeginLineArrowWidth>0.5</pedalBeginLineArrowWidth>
+    <pedalEndLineArrowHeight>1</pedalEndLineArrowHeight>
+    <pedalEndLineArrowWidth>0.5</pedalEndLineArrowWidth>
+    <textLineBeginLineArrowHeight>1</textLineBeginLineArrowHeight>
+    <textLineBeginLineArrowWidth>0.5</textLineBeginLineArrowWidth>
+    <textLineEndLineArrowHeight>1</textLineEndLineArrowHeight>
+    <textLineEndLineArrowWidth>0.5</textLineEndLineArrowWidth>
+    <palmMuteBeginLineArrowHeight>1</palmMuteBeginLineArrowHeight>
+    <palmMuteBeginLineArrowWidth>0.5</palmMuteBeginLineArrowWidth>
+    <palmMuteEndLineArrowHeight>1</palmMuteEndLineArrowHeight>
+    <palmMuteEndLineArrowWidth>0.5</palmMuteEndLineArrowWidth>
+    <gradualTempoChangeBeginFilledArrowHeight>1</gradualTempoChangeBeginFilledArrowHeight>
+    <gradualTempoChangeBeginFilledArrowWidth>0.85</gradualTempoChangeBeginFilledArrowWidth>
+    <gradualTempoChangeEndFilledArrowHeight>1</gradualTempoChangeEndFilledArrowHeight>
+    <gradualTempoChangeEndFilledArrowWidth>0.85</gradualTempoChangeEndFilledArrowWidth>
+    <hairpinBeginFilledArrowHeight>1</hairpinBeginFilledArrowHeight>
+    <hairpinBeginFilledArrowWidth>0.85</hairpinBeginFilledArrowWidth>
+    <hairpinEndFilledArrowHeight>1</hairpinEndFilledArrowHeight>
+    <hairpinEndFilledArrowWidth>0.85</hairpinEndFilledArrowWidth>
+    <noteLineBeginFilledArrowHeight>1</noteLineBeginFilledArrowHeight>
+    <noteLineBeginFilledArrowWidth>0.85</noteLineBeginFilledArrowWidth>
+    <noteLineEndFilledArrowHeight>1</noteLineEndFilledArrowHeight>
+    <noteLineEndFilledArrowWidth>0.85</noteLineEndFilledArrowWidth>
+    <ottavaBeginFilledArrowHeight>1</ottavaBeginFilledArrowHeight>
+    <ottavaBeginFilledArrowWidth>0.85</ottavaBeginFilledArrowWidth>
+    <ottavaEndFilledArrowHeight>1</ottavaEndFilledArrowHeight>
+    <ottavaEndFilledArrowWidth>0.85</ottavaEndFilledArrowWidth>
+    <pedalBeginFilledArrowHeight>1</pedalBeginFilledArrowHeight>
+    <pedalBeginFilledArrowWidth>0.85</pedalBeginFilledArrowWidth>
+    <pedalEndFilledArrowHeight>1</pedalEndFilledArrowHeight>
+    <pedalEndFilledArrowWidth>0.85</pedalEndFilledArrowWidth>
+    <textLineBeginFilledArrowHeight>1</textLineBeginFilledArrowHeight>
+    <textLineBeginFilledArrowWidth>0.85</textLineBeginFilledArrowWidth>
+    <textLineEndFilledArrowHeight>1</textLineEndFilledArrowHeight>
+    <textLineEndFilledArrowWidth>0.85</textLineEndFilledArrowWidth>
+    <palmMuteBeginFilledArrowHeight>1</palmMuteBeginFilledArrowHeight>
+    <palmMuteBeginFilledArrowWidth>0.85</palmMuteBeginFilledArrowWidth>
+    <palmMuteEndFilledArrowHeight>1</palmMuteEndFilledArrowHeight>
+    <palmMuteEndFilledArrowWidth>0.85</palmMuteEndFilledArrowWidth>
+    <jianpuNumberVerticalDistance>0.5</jianpuNumberVerticalDistance>
+    <jianpuVoiceVerticalDistance>0.8</jianpuVoiceVerticalDistance>
+    <jianpuOctaveDotRadius>0.1</jianpuOctaveDotRadius>
+    <jianpuOctaveDotDistance>0.3</jianpuOctaveDotDistance>
+    <jianpuDiminutionBeamThickness>0.1</jianpuDiminutionBeamThickness>
+    <jianpuDiminutionBeamDistance>0.3</jianpuDiminutionBeamDistance>
+    <jianpuDiminutionBeamPlacement>1</jianpuDiminutionBeamPlacement>
+    <jianpuDurationLineThickness>0.1</jianpuDurationLineThickness>
+    <oversizedNoteheads>0</oversizedNoteheads>
+    <spatium>0.75</spatium>
     </Style>
   </museScore>
