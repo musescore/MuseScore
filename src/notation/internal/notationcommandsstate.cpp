@@ -198,6 +198,7 @@ static const std::map<Command, voice_idx_t> VOICE_COMMANDS = {
 
 static const std::vector<Command> NOTE_COMMANDS = {
     AddNoteCommand::id,
+    AddDrumNoteCommand::id,
     AddNoteC_ToNextChordCommand::id,
     AddNoteD_ToNextChordCommand::id,
     AddNoteE_ToNextChordCommand::id,
@@ -473,6 +474,7 @@ void NotationCommandsState::init()
         updateCommandStates(ADD_COMMANDS);
         updateCommandStates({ ToggleRestCommand::id });
         updateCommandStates(commands(VOICE_COMMANDS));
+        updateCommandStates(NOTE_COMMANDS);
         updateCommandStates(NOTE_OR_REST_SELECTED_COMMANDS);
         updateCommandStates(TUPLET_COMMANDS);
         updateCommandStates(commands(MOVE_SELECTION_COMMANDS));
