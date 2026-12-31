@@ -437,6 +437,39 @@ TEST_F(Engraving_BeamTests, jianpuArticulationsClearDurationLines)
     }
 }
 
+TEST_F(Engraving_BeamTests, jianpuArticulationsClearBeamRaisedByRest)
+{
+    for (SymId symbol : { SymId::articStaccatoAbove, SymId::articAccentAbove }) {
+        SCOPED_TRACE(static_cast<int>(symbol));
+        std::unique_ptr<MasterScore> score(ScoreRW::readScore(BEAM_DATA_DIR + u"jianpuBeam.mscx"));
+        ASSERT_TRUE(score);
+        ChordRest* previous = score->firstMeasure()->firstChordRest(0);
+        ASSERT_TRUE(previous);
+        ChordRest* rest = Navigation::nextChordRest(previous);
+        while (rest && !rest->isRest()) {
+            previous = rest;
+            rest = Navigation::nextChordRest(rest);
+        }
+        ASSERT_TRUE(rest);
+        ASSERT_TRUE(previous->isChord());
+        Chord* chord = toChord(previous);
+        chord->upNote()->setPitch(60);
+        rest->setDurationType(TDuration(DurationType::V_32ND));
+        score->style().set(Sid::jianpuDiminutionBeamPlacement, PlacementV::ABOVE);
+        Articulation* articulation = Factory::createArticulation(chord);
+        articulation->setSymId(symbol);
+        chord->add(articulation);
+        score->setLayoutAll();
+        score->doLayout();
+
+        ASSERT_TRUE(chord->beam());
+        ASSERT_EQ(chord->beam(), rest->beam());
+        ASSERT_TRUE(articulation->up());
+        expectJianpuBeamClearance(chord, articulation, PlacementV::ABOVE,
+                                  score->style().styleAbsolute(Sid::articulationMinDistance) * chord->mag());
+    }
+}
+
 TEST_F(Engraving_BeamTests, jianpuGraceArticulationClearsDurationLines)
 {
     std::unique_ptr<MasterScore> score(ScoreRW::readScore(BEAM_DATA_DIR + u"jianpuBeam.mscx"));

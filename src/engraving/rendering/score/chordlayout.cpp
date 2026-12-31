@@ -4091,6 +4091,9 @@ std::optional<double> ChordLayout::computeJianpuArticulationEdge(const Chord* ch
         if (above) {
             for (const ChordRest* cr : beam->elements()) {
                 if (!cr->isChord()) {
+                    const double restStack = BeamTremoloLayout::strokeCount(beam->ldata(), cr)
+                                             * ctx.conf().styleAbsolute(Sid::jianpuDiminutionBeamDistance) * mag;
+                    stack = std::max(stack, restStack);
                     continue;
                 }
                 const auto& dots = toChord(cr)->upNote()->jianpuOctaveDots();
