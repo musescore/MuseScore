@@ -44,6 +44,13 @@ static void drawItem(IPaintProviderPtr& provider, const DrawData::Item& item, co
         provider->setAntialiasing(st.isAntialiasing);
         provider->setCompositionMode(st.compositionMode);
 
+        if (st.mask) {
+            provider->save();
+            provider->setTransform(st.mask->transform);
+            provider->setMask(st.mask->background, st.mask->rects);
+            provider->setTransform(st.transform);
+        }
+
         for (const DrawPath& path : d.paths) {
             provider->setPen(path.pen);
             provider->setBrush(path.brush);
@@ -72,11 +79,17 @@ static void drawItem(IPaintProviderPtr& provider, const DrawData::Item& item, co
                 provider->drawTiledPixmap(px.rect, px.pm, px.offset);
             }
         }
+
+        if (st.mask) {
+            provider->restore();
+        }
     }
 
     // second draw chilren
     for (const DrawData::Item& ch : item.chilren) {
+        provider->beginObject(ch.name);
         drawItem(provider, ch, states, overlay);
+        provider->endObject();
     }
 }
 
