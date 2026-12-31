@@ -32,19 +32,19 @@ source $BUILD_TOOLS/environment.sh
 
 bash ./buildscripts/ci/tools/make_build_number.sh
 BUILD_NUMBER=$(cat ./$ARTIFACTS_DIR/env/build_number.env)
-MUSESCORE_REVISION=$(git rev-parse --short=7 HEAD)
+MUSE_APP_REVISION=$(git rev-parse --short=7 HEAD)
 
 cmake --fresh --preset ci-vtest \
     -DMUSE_APP_BUILD_MODE=dev \
     -DCMAKE_BUILD_NUMBER="$BUILD_NUMBER" \
-    -DMUSESCORE_REVISION="$MUSESCORE_REVISION"
+    -DMUSE_APP_REVISION="$MUSE_APP_REVISION"
 cmake --build $BUILD_DIR
 cmake --install $BUILD_DIR
 
 bash ./buildscripts/ci/linux/tools/prepare_appdir.sh $BUILD_DIR 4portable
 
 bash ./buildscripts/ci/tools/make_version_env.sh $BUILD_NUMBER
-bash ./buildscripts/ci/tools/make_revision_env.sh $MUSESCORE_REVISION
+bash ./buildscripts/ci/tools/make_revision_env.sh $MUSE_APP_REVISION
 bash ./buildscripts/ci/tools/make_branch_env.sh
 
 # =========== Pack ==========================

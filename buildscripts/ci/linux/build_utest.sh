@@ -47,12 +47,12 @@ if [ "$ENABLE_CODE_COVERAGE" == "true" ]; then PRESET=ci-utest-code-coverage; fi
 
 echo "=== BUILD ==="
 
-MUSESCORE_REVISION=$(git rev-parse --short=7 HEAD)
+MUSE_APP_REVISION=$(git rev-parse --short=7 HEAD)
 
 # --fresh: switching presets must not leave behind values cached by the previous one
 cmake --fresh --preset "$PRESET" \
     -DCMAKE_BUILD_NUMBER="$BUILD_NUMBER" \
-    -DMUSESCORE_REVISION="$MUSESCORE_REVISION"
+    -DMUSE_APP_REVISION="$MUSE_APP_REVISION"
 cmake --build build.debug
 cmake --install build.debug
 

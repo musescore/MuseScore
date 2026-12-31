@@ -81,7 +81,7 @@ set(MUSE_APP_BUILD_MODE "dev" CACHE STRING "Build mode")
 # - testing - for testing versions (alpha, beta, RC)
 # - release - for stable release builds
 
-set(MUSESCORE_REVISION "" CACHE STRING "Build revision")
+set(MUSE_APP_REVISION "" CACHE STRING "Build revision")
 
 include(${MUSE_FRAMEWORK_SRC_PATH}/cmake/MuseDeclareOptions.cmake)
 

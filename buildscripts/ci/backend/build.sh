@@ -54,19 +54,19 @@ source $BUILD_TOOLS/environment.sh
 
 echo "=== BUILD ==="
 
-MUSESCORE_REVISION=$(git rev-parse --short=7 HEAD)
+MUSE_APP_REVISION=$(git rev-parse --short=7 HEAD)
 
 cmake --fresh --preset ci-backend \
     -DMUSE_APP_BUILD_MODE="$MUSE_APP_BUILD_MODE" \
     -DCMAKE_BUILD_NUMBER="$BUILD_NUMBER" \
-    -DMUSESCORE_REVISION="$MUSESCORE_REVISION"
+    -DMUSE_APP_REVISION="$MUSE_APP_REVISION"
 cmake --build build.release
 cmake --install build.release --strip
 
 bash ./buildscripts/ci/linux/tools/prepare_appdir.sh build.release 4portable
 
 bash ./buildscripts/ci/tools/make_version_env.sh $BUILD_NUMBER
-bash ./buildscripts/ci/tools/make_revision_env.sh $MUSESCORE_REVISION
+bash ./buildscripts/ci/tools/make_revision_env.sh $MUSE_APP_REVISION
 bash ./buildscripts/ci/tools/make_branch_env.sh
 
 df -h .
