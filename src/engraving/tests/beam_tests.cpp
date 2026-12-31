@@ -721,6 +721,119 @@ TEST_F(Engraving_BeamTests, jianpuLoureSplitArticulationsClearDurationLines)
     }
 }
 
+TEST_F(Engraving_BeamTests, jianpuSplitArticulationsDragIndependently)
+{
+    for (ArticulationAnchor anchor : { ArticulationAnchor::TOP, ArticulationAnchor::BOTTOM }) {
+        SCOPED_TRACE(static_cast<int>(anchor));
+        std::unique_ptr<MasterScore> score(ScoreRW::readScore(BEAM_DATA_DIR + u"jianpuBeam.mscx"));
+        ASSERT_TRUE(score);
+        Chord* chord = score->firstMeasure()->findChord(Fraction(0, 1), 0);
+        ASSERT_TRUE(chord);
+        std::unique_ptr<Articulation> loure(Factory::createArticulation(chord));
+        loure->setSymId(SymId::articTenutoStaccatoAbove);
+        score->startCmd(TranslatableString::untranslatable("Add loure"));
+        ASSERT_TRUE(EditChord::toggleArticulation(score.get(), chord, loure.get()));
+        score->endCmd();
+        ASSERT_EQ(chord->articulations().size(), 2);
+        Articulation* first = chord->articulations()[0];
+        Articulation* second = chord->articulations()[1];
+        ASSERT_TRUE(first->isStaccato());
+        ASSERT_TRUE(second->isTenuto());
+        first->setAnchor(anchor);
+        second->setAnchor(anchor);
+        score->setLayoutAll();
+        score->doLayout();
+
+        const bool above = anchor == ArticulationAnchor::TOP;
+        const double minDistance = score->style().styleAbsolute(Sid::articulationMinDistance) * chord->mag();
+        const double gap = above ? first->y() + first->ldata()->bbox().top() - second->y() - second->ldata()->bbox().bottom()
+                           : second->y() + second->ldata()->bbox().top() - first->y() - first->ldata()->bbox().bottom();
+        EXPECT_GE(gap + 1e-6, minDistance);
+        const double firstY = first->y();
+        const double secondY = second->y();
+        const double delta = (above ? -2.0 : 2.0) * chord->spatium();
+
+        auto drag = [&](Articulation* articulation) {
+            EditData ed;
+            score->startCmd(TranslatableString::untranslatable("Drag articulation"));
+            articulation->startDrag(ed);
+            ed.evtDelta = PointF(0.0, delta);
+            articulation->drag(ed);
+            articulation->endDrag(ed);
+            score->endCmd();
+            score->doLayout();
+        };
+        drag(first);
+        EXPECT_NEAR(first->y(), firstY + delta, 1e-6);
+        EXPECT_NEAR(second->y(), secondY, 1e-6);
+        drag(second);
+        EXPECT_NEAR(first->y(), firstY + delta, 1e-6);
+        EXPECT_NEAR(second->y(), secondY + delta, 1e-6);
+        score->setLayoutAll();
+        score->doLayout();
+        EXPECT_NEAR(first->y(), firstY + delta, 1e-6);
+        EXPECT_NEAR(second->y(), secondY + delta, 1e-6);
+    }
+}
+
+TEST_F(Engraving_BeamTests, jianpuTenutoAndStaccatissimoDragIndependently)
+{
+    for (ArticulationAnchor anchor : { ArticulationAnchor::AUTO, ArticulationAnchor::TOP, ArticulationAnchor::BOTTOM }) {
+        SCOPED_TRACE(static_cast<int>(anchor));
+        std::unique_ptr<MasterScore> score(ScoreRW::readScore(BEAM_DATA_DIR + u"jianpuBeam.mscx"));
+        ASSERT_TRUE(score);
+        Chord* chord = score->firstMeasure()->findChord(Fraction(0, 1), 0);
+        ASSERT_TRUE(chord);
+        for (SymId symbol : { SymId::articTenutoAbove, SymId::articStaccatissimoAbove }) {
+            std::unique_ptr<Articulation> articulation(Factory::createArticulation(chord));
+            articulation->setSymId(symbol);
+            score->startCmd(TranslatableString::untranslatable("Add articulation"));
+            ASSERT_TRUE(EditChord::toggleArticulation(score.get(), chord, articulation.get()));
+            articulation.release();
+            score->endCmd();
+        }
+        ASSERT_EQ(chord->articulations().size(), 2);
+        Articulation* first = chord->articulations()[0];
+        Articulation* second = chord->articulations()[1];
+        ASSERT_TRUE(first->isTenuto());
+        ASSERT_TRUE(first->layoutCloseToNote());
+        ASSERT_FALSE(second->layoutCloseToNote());
+        first->setAnchor(anchor);
+        second->setAnchor(anchor);
+        score->setLayoutAll();
+        score->doLayout();
+
+        auto drag = [&](Articulation* articulation, double delta) {
+            EditData ed;
+            score->startCmd(TranslatableString::untranslatable("Drag articulation"));
+            articulation->startDrag(ed);
+            ed.evtDelta = PointF(0.0, delta * chord->spatium());
+            articulation->drag(ed);
+            articulation->endDrag(ed);
+            score->endCmd();
+            score->doLayout();
+        };
+        const double firstY = first->y();
+        const double secondY = second->y();
+        drag(first, -2.0);
+        EXPECT_NEAR(first->y(), firstY - 2.0 * chord->spatium(), 1e-6);
+        EXPECT_NEAR(second->y(), secondY, 1e-6);
+        drag(second, -2.0);
+        EXPECT_NEAR(first->y(), firstY - 2.0 * chord->spatium(), 1e-6);
+        EXPECT_NEAR(second->y(), secondY - 2.0 * chord->spatium(), 1e-6);
+        drag(first, 4.0);
+        EXPECT_NEAR(first->y(), firstY + 2.0 * chord->spatium(), 1e-6);
+        EXPECT_NEAR(second->y(), secondY - 2.0 * chord->spatium(), 1e-6);
+        drag(first, 1.0);
+        EXPECT_NEAR(first->y(), firstY + 3.0 * chord->spatium(), 1e-6);
+        EXPECT_NEAR(second->y(), secondY - 2.0 * chord->spatium(), 1e-6);
+        score->setLayoutAll();
+        score->doLayout();
+        EXPECT_NEAR(first->y(), firstY + 3.0 * chord->spatium(), 1e-6);
+        EXPECT_NEAR(second->y(), secondY - 2.0 * chord->spatium(), 1e-6);
+    }
+}
+
 TEST_F(Engraving_BeamTests, singleGraceNoteBeam)
 {
     for (bool jianpu : { false, true }) {

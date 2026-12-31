@@ -1007,7 +1007,7 @@ void ChordLayout::layoutArticulations(Chord* item, LayoutContext& ctx)
                     y += prevVisibleArticulation->height() + minDist;
                 }
                 if (item->onJianpuStaff()) {
-                    y = std::max(y, prevVisibleArticulation->y() + prevVisibleArticulation->ldata()->bbox().bottom()
+                    y = std::max(y, prevVisibleArticulation->ldata()->pos().y() + prevVisibleArticulation->ldata()->bbox().bottom()
                                  + minDist - a->ldata()->bbox().top());
                 }
             }
@@ -1074,7 +1074,7 @@ void ChordLayout::layoutArticulations(Chord* item, LayoutContext& ctx)
                     y -= prevVisibleArticulation->height() + minDist;
                 }
                 if (item->onJianpuStaff()) {
-                    y = std::min(y, prevVisibleArticulation->y() + prevVisibleArticulation->ldata()->bbox().top()
+                    y = std::min(y, prevVisibleArticulation->ldata()->pos().y() + prevVisibleArticulation->ldata()->bbox().top()
                                  - minDist - a->ldata()->bbox().bottom());
                 }
             }
@@ -1133,6 +1133,9 @@ void ChordLayout::layoutArticulations2(Chord* item, LayoutContext& ctx, bool lay
     double stemDist = ctx.conf().styleAbsolute(Sid::propertyDistanceStem) * mag;
     double noteDist = ctx.conf().styleAbsolute(Sid::propertyDistanceHead) * mag;
     double yOffset = item->staffOffsetY();
+    const auto articulationY = [item](const Articulation* a) {
+        return item->onJianpuStaff() ? a->ldata()->pos().y() : a->y();
+    };
 
     double chordTopY = item->upPos() - 0.5 * item->upNote()->headHeight() + yOffset;       // note position of highest note
     double chordBotY = item->downPos() + 0.5 * item->upNote()->headHeight() + yOffset;     // note position of lowest note
@@ -1170,9 +1173,9 @@ void ChordLayout::layoutArticulations2(Chord* item, LayoutContext& ctx, bool lay
         ArticulationAnchor aa = a->anchor();
         if (a->layoutCloseToNote() && a->visible() && aa == ArticulationAnchor::AUTO) {
             if (a->up()) {
-                chordTopY = a->y() - a->height() - minDist + yOffset;
+                chordTopY = articulationY(a) - a->height() - minDist + yOffset;
             } else {
-                chordBotY = a->y() + a->height() + minDist + yOffset;
+                chordBotY = articulationY(a) + a->height() + minDist + yOffset;
             }
         }
     }
@@ -1186,11 +1189,11 @@ void ChordLayout::layoutArticulations2(Chord* item, LayoutContext& ctx, bool lay
         }
         if (a->up()) {
             if (a->visible()) {
-                chordTopY = a->y() - a->height() - minDist + yOffset;
+                chordTopY = articulationY(a) - a->height() - minDist + yOffset;
             }
         } else {
             if (a->visible()) {
-                chordBotY = a->y() + a->height() + minDist + yOffset;
+                chordBotY = articulationY(a) + a->height() + minDist + yOffset;
             }
         }
     }
