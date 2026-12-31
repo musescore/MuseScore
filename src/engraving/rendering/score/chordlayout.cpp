@@ -92,7 +92,7 @@ static double jianpuBeamOffset(const Chord* chord, PlacementV placement, const L
 
     const int lines = BeamTremoloLayout::strokeCount(beam->ldata(), chord);
     const double distance = ctx.conf().styleAbsolute(Sid::jianpuDiminutionBeamDistance);
-    return (distance * lines) * chord->magS();
+    return (distance * lines) * chord->mag();
 }
 
 void ChordLayout::layout(Chord* item, LayoutContext& ctx)
