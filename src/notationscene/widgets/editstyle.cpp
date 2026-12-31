@@ -559,7 +559,6 @@ void EditStyle::classBegin()
         { StyleId::pedalPosBelow,           false, pedalLinePosBelow,       resetPedalLinePosBelow },
         { StyleId::pedalLineWidth,          false, pedalLineWidth,          resetPedalLineWidth },
 
-        { StyleId::trillPlacement,          false, trillLinePlacement,      resetTrillLinePlacement },
         { StyleId::trillPosAbove,           false, trillLinePosAbove,       resetTrillLinePosAbove },
         { StyleId::trillPosBelow,           false, trillLinePosBelow,       resetTrillLinePosBelow },
 
@@ -790,7 +789,6 @@ void EditStyle::classBegin()
         textLinePlacement,
         systemTextLinePlacement,
         pedalLinePlacement,
-        trillLinePlacement,
         vibratoLinePlacement,
         tempoTextPlacement,
         staffTextPlacement,
