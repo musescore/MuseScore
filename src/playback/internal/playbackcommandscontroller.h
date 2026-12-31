@@ -96,7 +96,7 @@ public:
 
 private:
 
-    muse::Ret togglePlay();
+    muse::Ret togglePlay(const TogglePlayCommand& command);
     muse::Ret play(const PlayCommand& command);
     muse::Ret pause(const PauseCommand& command);
     muse::Ret stop();

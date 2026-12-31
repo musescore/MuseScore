@@ -79,8 +79,8 @@ public:
     muse::RetCode isPlayAllowed() const override;
     muse::async::Channel<muse::RetCode> isPlayAllowedChanged() const override;
 
-    muse::RetCode togglePlay() override;
-    muse::RetCode play(bool showErrors = true) override;
+    muse::RetCode togglePlay(bool ignoreOnlineSoundsError = false) override;
+    muse::RetCode play(bool ignoreOnlineSoundsError = false) override;
     muse::RetCode playFromSelection(bool showErrors = true) override;
     muse::RetCode pause(bool select = false) override;
     muse::RetCode stop() override;

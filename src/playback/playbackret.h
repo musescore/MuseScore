@@ -31,4 +31,5 @@ inline constexpr muse::RetCode ProjectIsEmptyCode("playback/project-is-empty");
 inline constexpr muse::RetCode ProjectIsNotLoadedCode("playback/project-is-not-loaded");
 inline constexpr muse::RetCode EditingElementCode("playback/editing-element");
 inline constexpr muse::RetCode NoSelectionCode("playback/no-selection");
+inline constexpr muse::RetCode OnlineSoundsProcessingErrorCode("playback/online-sounds-processing-error");
 }

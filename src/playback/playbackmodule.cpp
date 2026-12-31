@@ -35,6 +35,7 @@
 #include "internal/soundprofilesrepository.h"
 #include "internal/knownaudiopluginsconfigurator.h"
 #include "internal/playbackcommandscontroller.h"
+#include "qml/MuseScore/Playback/playbackcommandsscenario.h"
 
 using namespace mu::playback;
 using namespace muse;
@@ -83,6 +84,7 @@ IContextSetup* PlaybackModule::newContext(const muse::modularity::ContextPtr& ct
 void PlaybackContext::registerExports()
 {
     m_commandsController = std::make_shared<PlaybackCommandsController>(iocContext());
+    m_commandsScenario = std::make_shared<PlaybackCommandsScenario>(iocContext());
     m_playbackController = std::make_shared<PlaybackController>(iocContext());
     m_soundProfileRepo = std::make_shared<SoundProfilesRepository>(iocContext());
 
@@ -103,6 +105,7 @@ void PlaybackContext::resolveImports()
 void PlaybackContext::onInit(const IApplication::RunMode& mode)
 {
     m_commandsController->init();
+    m_commandsScenario->init();
     m_playbackController->init();
 
     if (mode != IApplication::RunMode::GuiApp) {

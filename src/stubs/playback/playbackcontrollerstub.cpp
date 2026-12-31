@@ -63,7 +63,7 @@ muse::async::Channel<muse::audio::secs_t> PlaybackControllerStub::playbackPositi
     return {};
 }
 
-muse::RetCode PlaybackControllerStub::togglePlay()
+muse::RetCode PlaybackControllerStub::togglePlay(bool)
 {
     return muse::SuccessCode;
 }

@@ -42,6 +42,13 @@ struct TogglePlayCommand {
     cprop_decl description = TranslatableString("playback", "Play");
     cprop_decl decoration = Decoration(muse::ui::IconCode::Code::PLAY);
     cprop_decl availabilities = Availability::All;
+
+    bool ignoreOnlineSoundsError = false;
+
+    cprop_decl input = FieldsScheme {
+        Field{ "ignore_onlinesounds_error", &TogglePlayCommand::ignoreOnlineSoundsError,
+               "Ignore online sounds processing error", Presence::Optional },
+    };
 };
 
 struct PlayCommand {
@@ -52,9 +59,12 @@ struct PlayCommand {
     cprop_decl availabilities = Availability::All;
 
     bool selection = false;
+    bool ignoreOnlineSoundsError = false;
 
     cprop_decl input = FieldsScheme {
         Field{ "selection", &PlayCommand::selection, "Play from selection", Presence::Optional },
+        Field{ "ignore_onlinesounds_error", &PlayCommand::ignoreOnlineSoundsError,
+               "Ignore online sounds processing error", Presence::Optional },
     };
 };
 
