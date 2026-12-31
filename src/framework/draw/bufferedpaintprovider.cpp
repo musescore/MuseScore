@@ -161,7 +161,16 @@ const DrawData::State& BufferedPaintProvider::currentState() const
 DrawData::Data& BufferedPaintProvider::editableData()
 {
     m_stateIsUsed = true;
-    return editableItem().datas.back();
+
+    DrawData::Item& item = editableItem();
+    if (item.datas.back().state != m_currentStateNo) {
+        if (!item.datas.back().empty()) {
+            item.datas.emplace_back();
+        }
+        item.datas.back().state = m_currentStateNo;
+    }
+
+    return item.datas.back();
 }
 
 DrawData::State& BufferedPaintProvider::editableState()

@@ -74,3 +74,25 @@ TEST_F(Draw_BufferedPaintProviderTests, SetMask_KeepsTheTransformItIsSetUnder)
     EXPECT_EQ(state.mask->transform, maskTransform);
     EXPECT_NE(state.transform, maskTransform);
 }
+
+TEST_F(Draw_BufferedPaintProviderTests, Objects_EachDrawingHasTheCurrentState)
+{
+    auto provider = std::make_shared<BufferedPaintProvider>();
+    Painter painter(provider, "test");
+
+    painter.drawLine(LineF(0.0, 0.0, 1.0, 0.0));
+
+    painter.beginObject("child");
+    const Pen childPen(Color::RED, 7.0);
+    painter.setPen(childPen);
+    painter.drawLine(LineF(0.0, 0.0, 0.0, 1.0));
+    painter.endObject();
+
+    painter.drawLine(LineF(0.0, 0.0, 1.0, 1.0));
+
+    const DrawDataPtr drawData = provider->drawData();
+    const DrawData::Item& parent = drawData->item;
+    const DrawData::Item& child = parent.chilren.back();
+    EXPECT_EQ(drawData->states.at(child.datas.back().state).pen, childPen);
+    EXPECT_EQ(drawData->states.at(parent.datas.back().state).pen, childPen);
+}
