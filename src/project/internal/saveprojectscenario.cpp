@@ -42,6 +42,7 @@
 
 #include "inotationproject.h"
 #include "projecterrors.h"
+#include "types/projectmeta.h"
 #include "types/projecturis.h"
 
 #include "log.h"

@@ -23,6 +23,8 @@
 
 #include <algorithm>
 
+#include "async/notifylist.h"
+
 #include "engraving/dom/engravingitem.h"
 #include "engraving/dom/linkedobjects.h"
 #include "engraving/dom/part.h"
