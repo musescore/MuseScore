@@ -32,10 +32,12 @@
 
 #include "cloud/clouderrors.h"
 #include "cloud/qml/Muse/Cloud/enums.h"
+#include "engraving/types/constants.h"
 
 #include "cloud/tests/mocks/audiocomservicemock.h"
 #include "cloud/tests/mocks/authorizationservicemock.h"
 #include "cloud/tests/mocks/musescorecomservicemock.h"
+#include "global/tests/mocks/applicationmock.h"
 #include "global/tests/mocks/filesystemmock.h"
 #include "interactive/tests/mocks/interactivemock.h"
 #include "interactive/tests/mocks/platforminteractivemock.h"
@@ -45,6 +47,7 @@
 #include "notation/tests/mocks/notationmock.h"
 
 #include "mocks/exportprojectscenariomock.h"
+#include "mocks/mscmetareadermock.h"
 #include "mocks/notationprojectmock.h"
 #include "mocks/openprojectscenariomock.h"
 #include "mocks/projectconfigurationmock.h"
@@ -80,6 +83,8 @@ protected:
         m_openScenario = std::make_shared<NiceMock<OpenProjectScenarioMock> >();
         m_interactive = std::make_shared<NiceMock<InteractiveMock> >();
         m_projectSession = std::make_shared<NiceMock<ProjectSessionMock> >();
+        m_application = std::make_shared<NiceMock<ApplicationMock> >();
+        m_mscMetaReader = std::make_shared<NiceMock<notation::MscMetaReaderMock> >();
 
         m_scenario->configuration.set(m_configuration);
         m_scenario->fileSystem.set(m_fileSystem);
@@ -92,6 +97,8 @@ protected:
         m_scenario->openProjectScenario.set(m_openScenario);
         m_scenario->interactive.set(m_interactive);
         m_scenario->projectSession.set(m_projectSession);
+        m_scenario->application.set(m_application);
+        m_scenario->mscMetaReader.set(m_mscMetaReader);
 
         m_project = std::make_shared<NiceMock<NotationProjectMock> >();
         m_masterNotation = std::make_shared<NiceMock<notation::MasterNotationMock> >();
@@ -254,6 +261,19 @@ protected:
         ON_CALL(*m_configuration, lastUsedSaveLocationType()).WillByDefault(Return(SaveLocationType::Local));
     }
 
+    //! An existing local score in file format "mscVersion", opened in an unstable build
+    void givenUnstableBuildOpensScoreWithFormat(int mscVersion)
+    {
+        ON_CALL(*m_project, isNewlyCreated()).WillByDefault(Return(false));
+        ON_CALL(*m_project, isCloudProject()).WillByDefault(Return(false));
+
+        ProjectMeta meta;
+        meta.mscVersion = mscVersion;
+        ON_CALL(*m_mscMetaReader, readMeta(_)).WillByDefault(Return(RetVal<ProjectMeta>::make_ok(meta)));
+
+        ON_CALL(*m_application, unstable()).WillByDefault(Return(true));
+    }
+
     //! The cloud destination dialog is answered with "publish under this name".
     void givenUserConfirmsCloudDialog(const QString& name = "Score")
     {
@@ -318,6 +338,9 @@ protected:
     static constexpr int SAVE_AS_BTN_ID = RETRY_SAVE_BTN_ID + 1;
     static constexpr int SAVE_ANYWAY_BTN_ID = int(IInteractive::Button::CustomButton);
     static constexpr int REVERT_TO_LAST_SAVED_BTN_ID = SAVE_ANYWAY_BTN_ID + 1;
+    static constexpr int SAVE_COPY_BTN_ID = SAVE_ANYWAY_BTN_ID + 1;
+
+    static constexpr int OLDER_MSC_VERSION = 460;
 
     std::shared_ptr<SaveProjectScenario> m_scenario;
 
@@ -333,6 +356,8 @@ protected:
     std::shared_ptr<OpenProjectScenarioMock> m_openScenario;
     std::shared_ptr<InteractiveMock> m_interactive;
     std::shared_ptr<ProjectSessionMock> m_projectSession;
+    std::shared_ptr<ApplicationMock> m_application;
+    std::shared_ptr<notation::MscMetaReaderMock> m_mscMetaReader;
 
     std::shared_ptr<NotationProjectMock> m_project;
     std::shared_ptr<notation::MasterNotationMock> m_masterNotation;
@@ -453,6 +478,97 @@ TEST_F(SaveProjectScenarioTests, SaveProject_SaveCopy_AsksForSaveLocation)
 
     //! [WHEN] Saving a copy...
     saveProject(SaveMode::SaveCopy);
+}
+
+// ─── Saving an older file format in an unstable build ───────────────────────
+
+TEST_F(SaveProjectScenarioTests, SaveProject_UnstableBuildAndCancel_DoesNotWrite)
+{
+    //! [GIVEN] A cloud score in an older file format, opened in an unstable build...
+    givenUnstableBuildOpensScoreWithFormat(OLDER_MSC_VERSION);
+    ON_CALL(*m_project, isCloudProject()).WillByDefault(Return(true));
+
+    //! [GIVEN] ...and a user who cancels the warning
+    ON_CALL(*m_interactive, warning(_, _, _, _, _, _))
+    .WillByDefault([] { return dialogResult(int(IInteractive::Button::Cancel)); });
+
+    //! [THEN] The user is warned once, and nothing is written
+    EXPECT_CALL(*m_interactive, warning(_, _, _, _, _, _)).Times(1);
+    EXPECT_CALL(*m_project, save(_, _, _)).Times(0);
+
+    //! [WHEN] Saving it...
+    Ret ret = saveProject(SaveMode::Save);
+
+    EXPECT_EQ(ret.code(), int(Ret::Code::Cancel));
+}
+
+TEST_F(SaveProjectScenarioTests, SaveProject_UnstableBuildAndSaveAnyway_OverwritesTheFile)
+{
+    //! [GIVEN] A score in an older file format, opened in an unstable build...
+    givenUnstableBuildOpensScoreWithFormat(OLDER_MSC_VERSION);
+
+    //! [GIVEN] ...and a user who chooses "Save anyway"
+    ON_CALL(*m_interactive, warning(_, _, _, _, _, _))
+    .WillByDefault([] { return dialogResult(SAVE_ANYWAY_BTN_ID); });
+
+    //! [THEN] The score is written back over itself
+    EXPECT_CALL(*m_project, save(io::path_t(), SaveMode::Save, true)).Times(1);
+
+    //! [WHEN] Saving it...
+    Ret ret = saveProject(SaveMode::Save);
+
+    EXPECT_TRUE(ret);
+}
+
+TEST_F(SaveProjectScenarioTests, SaveProject_UnstableBuildAndSaveCopy_SavesAsANewFile)
+{
+    //! [GIVEN] A score in an older file format, opened in an unstable build...
+    givenUnstableBuildOpensScoreWithFormat(OLDER_MSC_VERSION);
+
+    //! [GIVEN] ...and a user who chooses "Save a copy", then picks a new file
+    ON_CALL(*m_interactive, warning(_, _, _, _, _, _))
+    .WillByDefault([] { return dialogResult(SAVE_COPY_BTN_ID); });
+    const io::path_t chosen = "copy.mscz";
+    givenUserPicksLocalFile(chosen);
+
+    //! [THEN] A copy name is suggested, and the score goes to the new file only
+    EXPECT_CALL(*m_configuration, defaultSavingFilePath(_, " - copy", _)).Times(1);
+    EXPECT_CALL(*m_project, save(chosen, SaveMode::SaveAs, true)).Times(1);
+    EXPECT_CALL(*m_project, save(io::path_t(), _, _)).Times(0);
+
+    //! [WHEN] Saving it...
+    Ret ret = saveProject(SaveMode::Save);
+
+    EXPECT_TRUE(ret);
+}
+
+TEST_F(SaveProjectScenarioTests, SaveProject_UnstableBuildAndSameFormat_DoesNotWarn)
+{
+    //! [GIVEN] A score already in the current file format, opened in an unstable build...
+    givenUnstableBuildOpensScoreWithFormat(mu::engraving::Constants::MSC_VERSION);
+
+    //! [THEN] No warning is shown
+    EXPECT_CALL(*m_interactive, warning(_, _, _, _, _, _)).Times(0);
+
+    //! [WHEN] Saving it...
+    Ret ret = saveProject(SaveMode::Save);
+
+    EXPECT_TRUE(ret);
+}
+
+TEST_F(SaveProjectScenarioTests, SaveProject_StableBuild_DoesNotWarn)
+{
+    //! [GIVEN] A score in an older file format, opened in a stable build
+    givenUnstableBuildOpensScoreWithFormat(OLDER_MSC_VERSION);
+    ON_CALL(*m_application, unstable()).WillByDefault(Return(false));
+
+    //! [THEN] No warning is shown
+    EXPECT_CALL(*m_interactive, warning(_, _, _, _, _, _)).Times(0);
+
+    //! [WHEN] Saving it...
+    Ret ret = saveProject(SaveMode::Save);
+
+    EXPECT_TRUE(ret);
 }
 
 TEST_F(SaveProjectScenarioTests, SaveProject_ChosenLocalLocation_IsUsedAsGiven)
