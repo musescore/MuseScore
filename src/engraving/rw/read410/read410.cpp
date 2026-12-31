@@ -444,7 +444,7 @@ void Read410::pasteStaff(Transaction& tx, XmlReader& e, Segment* dst, staff_idx_
                 if (mTimeStretch != Fraction(1, 1)) {
                     LOGD("Can't paste due to different time stretch ratios (src time stretch: 1/1, dst time stretch: %d/%d)",
                          mTimeStretch.numerator(), mTimeStretch.denominator());
-                    tx.fail(EditError::DEST_LOCAL_TIME_SIGNATURE);
+                    tx.fail(DestLocalTimeSignatureCode);
                     return;
                 }
             }
@@ -490,7 +490,7 @@ void Read410::pasteStaff(Transaction& tx, XmlReader& e, Segment* dst, staff_idx_
                         if (oldTuplet && oldTuplet->elements().empty()) {
                             delete oldTuplet;
                         }
-                        tx.fail(EditError::TUPLET_CROSSES_BAR);
+                        tx.fail(TupletCrossesBarCode);
                         return;
                     }
                     if (!tuplet->tuplet()) {
@@ -584,7 +584,7 @@ void Read410::pasteStaff(Transaction& tx, XmlReader& e, Segment* dst, staff_idx_
                                 Fraction tremoloEndTick = tick + chord->actualTicksAt(tick);
                                 Fraction measureEndTick = score->tick2measure(tick)->endTick();
                                 if (tremoloEndTick > measureEndTick) {
-                                    tx.fail(EditError::DEST_TREMOLO);
+                                    tx.fail(DestTremoloCode);
                                     return;
                                 }
                             }

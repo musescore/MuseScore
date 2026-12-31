@@ -969,7 +969,7 @@ muse::Ret NoteInput::setPendingTuplet(Score* score, PendingTuplet pending)
 
     const std::optional<PendingTupletShape> shape = pendingTupletShape(pending, duration);
     if (!shape) {
-        return make_ret(EditError::TUPLET_RATIO_NOT_POSSIBLE);
+        return TupletRatioNotPossibleCode;
     }
 
     pending.duration = duration;
@@ -1097,13 +1097,13 @@ static Tuplet* addTupletAtInput(Transaction& tx, Score* score, const PendingTupl
     const TDuration duration = pendingTupletDuration(pending, is);
     const std::optional<PendingTupletShape> shape = pendingTupletShape(pending, duration);
     if (!shape) {
-        tx.fail(EditError::TUPLET_RATIO_NOT_POSSIBLE);
+        tx.fail(TupletRatioNotPossibleCode);
         return nullptr;
     }
     // past the end of the score there is no time to insert
     const bool insertsTime = insert && !is.beyondScore();
     if (!insertsTime && !pendingTupletFits(score, pending, duration)) {
-        tx.fail(EditError::NO_SPACE_FOR_TUPLET);
+        tx.fail(NoSpaceForTupletCode);
         return nullptr;
     }
     const Fraction insertLen = shape->baseLen.fraction() * shape->ratio.denominator();
@@ -1111,7 +1111,7 @@ static Tuplet* addTupletAtInput(Transaction& tx, Score* score, const PendingTupl
         // with a local time signature the tuplet can be longer than the time inserted for it
         const Fraction timeStretch = score->staff(track2staff(is.track()))->timeStretch(is.tick());
         if (actualTicks(insertLen, nullptr, timeStretch) > insertLen) {
-            tx.fail(EditError::NO_SPACE_FOR_TUPLET);
+            tx.fail(NoSpaceForTupletCode);
             return nullptr;
         }
     }
@@ -1149,7 +1149,7 @@ static Tuplet* addTupletAtInput(Transaction& tx, Score* score, const PendingTupl
     if (!outer || outer->elements().empty()) {
         // the transaction rolls back, which can delete the segment the input position is on
         is = inputStateBeforeAdd;
-        tx.fail(EditError::NO_SPACE_FOR_TUPLET);
+        tx.fail(NoSpaceForTupletCode);
         return nullptr;
     }
     // the tuplets waiting inside it, each in the first note of the one before
@@ -1162,7 +1162,7 @@ static Tuplet* addTupletAtInput(Transaction& tx, Score* score, const PendingTupl
                                                 nested.bracketType)
                         : nullptr;
         if (!inner || inner->elements().empty()) {
-            tx.fail(EditError::NO_SPACE_FOR_TUPLET);
+            tx.fail(NoSpaceForTupletCode);
             return nullptr;
         }
         tuplet = inner;
@@ -1627,7 +1627,7 @@ Segment* NoteInput::insertTime(Transaction& tx, Score* score, Segment* seg, cons
 {
     // inserting time changes every staff of the main score, also from a part
     if (tickInTuplet(score->masterScore()->tick2measure(seg->tick()), seg->tick())) {
-        tx.fail(EditError::CANNOT_INSERT_TUPLET);
+        tx.fail(CannotInsertTupletCode);
         return nullptr;
     }
 

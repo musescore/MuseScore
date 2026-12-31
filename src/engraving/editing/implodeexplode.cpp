@@ -103,7 +103,7 @@ bool ImplodeExplode::explode(Transaction& tx, Score* score)
                 if (!timeStretch.isValid()) {
                     timeStretch = mTimeStretch;
                 } else if (timeStretch != mTimeStretch) {
-                    tx.fail(EditError::CANNOT_EXPLODE_IMPLODE_LOCAL_TIMESIG);
+                    tx.fail(CannotExplodeImplodeLocalTimesigCode);
                     return false;
                 }
             }
@@ -217,7 +217,7 @@ bool ImplodeExplode::explode(Transaction& tx, Score* score)
                 if (!timeStretch.isValid()) {
                     timeStretch = mTimeStretch;
                 } else if (timeStretch != mTimeStretch) {
-                    tx.fail(EditError::CANNOT_EXPLODE_IMPLODE_LOCAL_TIMESIG);
+                    tx.fail(CannotExplodeImplodeLocalTimesigCode);
                     return false;
                 }
             }
@@ -264,7 +264,7 @@ bool ImplodeExplode::implode(Transaction& tx, Score* score)
             if (!timeStretch.isValid()) {
                 timeStretch = mTimeStretch;
             } else if (timeStretch != mTimeStretch) {
-                tx.fail(EditError::CANNOT_EXPLODE_IMPLODE_LOCAL_TIMESIG);
+                tx.fail(CannotExplodeImplodeLocalTimesigCode);
                 return false;
             }
         }

@@ -185,7 +185,7 @@ bool EditMeasureRepeat::makeMeasureRepeatGroup(Transaction& tx, Score* score, Me
     //
     std::vector<Measure*> measures = groupMeasures(firstMeasure, numMeasures);
     if (measures.empty()) {
-        tx.fail(EditError::INSUFFICIENT_MEASURES);
+        tx.fail(InsufficientMeasuresCode);
         return false;
     }
 

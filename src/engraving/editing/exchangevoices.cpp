@@ -104,7 +104,7 @@ void ExchangeVoicesInMeasure::doExchange(track_idx_t srcTrack, track_idx_t dstTr
 void ExchangeVoices::exchangeVoicesInSelection(Transaction& tx, Score* score, voice_idx_t srcVoice, voice_idx_t dstVoice)
 {
     if (!score->selection().isRange()) {
-        tx.fail(EditError::NO_STAFF_SELECTED);
+        tx.fail(NoStaffSelectedCode);
         return;
     }
     Fraction t1 = score->selection().tickStart();

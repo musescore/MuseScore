@@ -35,7 +35,6 @@ class MasterScore;
 class UndoableCommand;
 class UndoableTransaction;
 class UndoStack;
-enum class EditError;
 
 /// # Transaction and TransactionManager
 ///
@@ -118,9 +117,9 @@ public:
     void push(UndoableCommand* cmd);
     void pushWithoutPerforming(UndoableCommand* cmd);
 
-    /// Fails the transaction: it will be rolled back, and ending it returns this error.
+    /// Fails the transaction: it will be rolled back, and ending it returns `error`, which must not be successful.
     /// On the dummy transaction, the error is only logged.
-    void fail(EditError error);
+    void fail(const muse::Ret& error);
     /// Fails the transaction without anything to tell the user
     void fail();
     bool failed() const;
@@ -134,7 +133,7 @@ private:
     UndoableTransaction* m_undoableTransaction = nullptr;
     bool m_isDummy = false;
     bool m_failed = false;
-    std::optional<EditError> m_error;
+    std::optional<muse::Ret> m_error;
 };
 
 class TransactionManager

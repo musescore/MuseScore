@@ -691,7 +691,7 @@ TEST_F(Engraving_TupletTests, insertRefusedInTupletInOtherVoice)
     // Insert on beat 2 of voice 1 would split the triplet's second note
     muse::Ret ret;
     ASSERT_NO_FATAL_FAILURE(insertQuarter(score, 0, Fraction(1, 4), ret));
-    EXPECT_EQ(editErrorFromRet(ret), EditError::CANNOT_INSERT_TUPLET);
+    EXPECT_EQ(ret.code(), CannotInsertTupletCode);
     Measure* m1 = score->firstMeasure();
     EXPECT_EQ(m1->ticks(), Fraction(4, 4));
     EXPECT_EQ(rhythm(m1), "4 4 4 4");
@@ -710,7 +710,7 @@ TEST_F(Engraving_TupletTests, insertRefusedInTupletOnOtherStaff)
     // Insert on beat 2 of instrument 1 would split the triplet's second note
     muse::Ret ret;
     ASSERT_NO_FATAL_FAILURE(insertQuarter(score, 0, Fraction(1, 4), ret));
-    EXPECT_EQ(editErrorFromRet(ret), EditError::CANNOT_INSERT_TUPLET);
+    EXPECT_EQ(ret.code(), CannotInsertTupletCode);
     Measure* m1 = score->firstMeasure();
     EXPECT_EQ(m1->ticks(), Fraction(4, 4));
     EXPECT_EQ(rhythm(m1), "4 4 4 4");
@@ -731,7 +731,7 @@ TEST_F(Engraving_TupletTests, insertInPartRefusedInTupletOnStaffNotInPart)
     // Insert on beat 2 in the part would split the triplet's second note in the main score
     muse::Ret ret;
     ASSERT_NO_FATAL_FAILURE(insertQuarter(part, 0, Fraction(1, 4), ret));
-    EXPECT_EQ(editErrorFromRet(ret), EditError::CANNOT_INSERT_TUPLET);
+    EXPECT_EQ(ret.code(), CannotInsertTupletCode);
     Measure* m1 = score->firstMeasure();
     EXPECT_EQ(m1->ticks(), Fraction(4, 4));
     EXPECT_EQ(rhythm(m1), "4 4 4 4");
@@ -767,7 +767,7 @@ TEST_F(Engraving_TupletTests, insertInPartRefusedInTupletUnderMainScoreMMRest)
     const std::string partRhythm = rhythm(part->firstMeasure());
     muse::Ret ret;
     ASSERT_NO_FATAL_FAILURE(insertQuarter(part, 0, Fraction(1, 6), ret));
-    EXPECT_EQ(editErrorFromRet(ret), EditError::CANNOT_INSERT_TUPLET);
+    EXPECT_EQ(ret.code(), CannotInsertTupletCode);
     EXPECT_EQ(score->firstMeasure()->ticks(), Fraction(4, 4));
     EXPECT_EQ(rhythm(part->firstMeasure()), partRhythm);
 
@@ -906,7 +906,7 @@ TEST_F(Engraving_TupletTests, insertTupletRatioNotPossible)
     const muse::Ret ret = insertTuplet(score, Fraction(5, 3), /*autoBaseLen*/ false, /*durationAsSubdivision*/ false);
 
     // [THEN] It is refused, and nothing is inserted
-    EXPECT_EQ(editErrorFromRet(ret), EditError::TUPLET_RATIO_NOT_POSSIBLE);
+    EXPECT_EQ(ret.code(), TupletRatioNotPossibleCode);
     Measure* m1 = score->firstMeasure();
     EXPECT_EQ(m1->ticks(), Fraction(4, 4));
     EXPECT_EQ(rhythm(m1), "4 4 4 4");
@@ -948,7 +948,7 @@ TEST_F(Engraving_TupletTests, insertTupletRefusedInTupletInOtherVoice)
     const muse::Ret ret = insertTuplet(score, Fraction(3, 2), /*autoBaseLen*/ true, /*durationAsSubdivision*/ true);
 
     // [THEN] It is refused, and nothing is inserted
-    EXPECT_EQ(editErrorFromRet(ret), EditError::CANNOT_INSERT_TUPLET);
+    EXPECT_EQ(ret.code(), CannotInsertTupletCode);
     Measure* m1 = score->firstMeasure();
     EXPECT_EQ(m1->ticks(), Fraction(4, 4));
     EXPECT_EQ(rhythm(m1), "4 4 4 4");
@@ -1027,7 +1027,7 @@ TEST_F(Engraving_TupletTests, insertTupletBeyondScoreDoesNotFit)
     const muse::Ret ret = insertTuplet(score, Fraction(3, 2), /*autoBaseLen*/ true, /*durationAsSubdivision*/ true);
 
     // [THEN] It is refused, and no bar is added
-    EXPECT_EQ(editErrorFromRet(ret), EditError::NO_SPACE_FOR_TUPLET);
+    EXPECT_EQ(ret.code(), NoSpaceForTupletCode);
     EXPECT_EQ(score->nmeasures(), measures);
     EXPECT_TRUE(is.beyondScore());
 
@@ -1069,7 +1069,7 @@ TEST_F(Engraving_TupletTests, insertTupletLocalTimeSigRefused)
     const muse::Ret ret = insertTuplet(score, Fraction(3, 2), /*autoBaseLen*/ true, /*durationAsSubdivision*/ true);
 
     // [THEN] It is refused before any time is inserted: the score and the input position are as they were
-    EXPECT_EQ(editErrorFromRet(ret), EditError::NO_SPACE_FOR_TUPLET);
+    EXPECT_EQ(ret.code(), NoSpaceForTupletCode);
     EXPECT_TRUE(score->sanityCheck());
     EXPECT_EQ(m1->ticks(), Fraction(4, 4));
     EXPECT_EQ(rhythm(m1, track), "4 4");
@@ -1410,7 +1410,7 @@ TEST_F(Engraving_TupletTests, addTupletsTooShort)
                                          /*autoBaseLen*/ true);
     });
     EXPECT_TRUE(tuplets.empty());
-    EXPECT_EQ(editErrorFromRet(ret), EditError::TUPLET_NOTE_VALUE_TOO_SHORT);
+    EXPECT_EQ(ret.code(), TupletNoteValueTooShortCode);
     EXPECT_EQ(rhythm(m1), rhythmBefore);
 
     delete score;
@@ -1593,11 +1593,11 @@ static std::vector<Tuplet*> addTupletsWithSelectedDurations(Score* score, const 
 }
 
 // The error addTupletsWithSelectedDurations() fails with, checking that it changes nothing
-static std::optional<EditError> addTupletsWithSelectedDurationsError(Score* score, const Fraction& ratio)
+static muse::RetCode addTupletsWithSelectedDurationsError(Score* score, const Fraction& ratio)
 {
     muse::Ret ret;
     EXPECT_TRUE(addTupletsWithSelectedDurations(score, ratio, &ret).empty());
-    return editErrorFromRet(ret);
+    return ret.code();
 }
 
 TEST_F(Engraving_TupletTests, addTupletsWithSelectedDurations)
@@ -1673,7 +1673,7 @@ TEST_F(Engraving_TupletTests, addTupletsWithSelectedDurationsNoSpace)
 
     // the last eighth's tuplet would cross the barline: nothing fits
     score->select(chordRestAt(m1, 7), SelectType::SINGLE);
-    EXPECT_EQ(addTupletsWithSelectedDurationsError(score, Fraction(3, 2)), EditError::NO_SPACE_FOR_TUPLET);
+    EXPECT_EQ(addTupletsWithSelectedDurationsError(score, Fraction(3, 2)), NoSpaceForTupletCode);
     EXPECT_EQ(rhythm(m1), "8 8 8 8 8 8 8 8");
 
     // the first one fits, the last one is left out
@@ -1687,7 +1687,7 @@ TEST_F(Engraving_TupletTests, addTupletsWithSelectedDurationsNoSpace)
     // would cross the end of the 9:8 tuplet of m3
     Measure* m3 = score->measureAtIdx(2);
     score->select(chordRestAt(m3, 8), SelectType::SINGLE);
-    EXPECT_EQ(addTupletsWithSelectedDurationsError(score, Fraction(3, 2)), EditError::NO_SPACE_FOR_TUPLET);
+    EXPECT_EQ(addTupletsWithSelectedDurationsError(score, Fraction(3, 2)), NoSpaceForTupletCode);
 
     delete score;
 }
@@ -1722,7 +1722,7 @@ TEST_F(Engraving_TupletTests, addTupletsWithSelectedDurationsInRangeNoSpace)
     ASSERT_EQ(rhythm(m1), "2. 4");
     score->select(chordRestAt(m1, 0), SelectType::RANGE);
     score->select(chordRestAt(m1, 1), SelectType::RANGE);
-    EXPECT_EQ(addTupletsWithSelectedDurationsError(score, Fraction(3, 2)), EditError::NO_SPACE_FOR_TUPLET);
+    EXPECT_EQ(addTupletsWithSelectedDurationsError(score, Fraction(3, 2)), NoSpaceForTupletCode);
     EXPECT_EQ(rhythm(m1), "2. 4");
 
     delete score;
@@ -1760,11 +1760,11 @@ TEST_F(Engraving_TupletTests, addTupletsWithSelectedDurationsMeasureRest)
 
     // a measure rest has no duration to use as the subdivision, so it gets no tuplet, alone or in a range
     score->select(chordRestAt(m1, 0), SelectType::SINGLE);
-    EXPECT_EQ(addTupletsWithSelectedDurationsError(score, Fraction(3, 2)), EditError::NO_SPACE_FOR_TUPLET);
+    EXPECT_EQ(addTupletsWithSelectedDurationsError(score, Fraction(3, 2)), NoSpaceForTupletCode);
 
     score->select(chordRestAt(m1, 0), SelectType::RANGE);
     score->select(chordRestAt(score->measureAtIdx(1), 0), SelectType::RANGE);
-    EXPECT_EQ(addTupletsWithSelectedDurationsError(score, Fraction(3, 2)), EditError::NO_SPACE_FOR_TUPLET);
+    EXPECT_EQ(addTupletsWithSelectedDurationsError(score, Fraction(3, 2)), NoSpaceForTupletCode);
     EXPECT_EQ(rhythm(m1), "R");
     EXPECT_EQ(rhythm(score->measureAtIdx(1)), "R");
 
@@ -1828,7 +1828,7 @@ TEST_F(Engraving_TupletTests, addTupletsWithSelectedDurationsDotted)
 
     // 2 dotted quarters in the time of 3: 9/8 would cross the barline
     score->select(chordRestAt(m1, 0), SelectType::SINGLE);
-    EXPECT_EQ(addTupletsWithSelectedDurationsError(score, Fraction(2, 3)), EditError::NO_SPACE_FOR_TUPLET);
+    EXPECT_EQ(addTupletsWithSelectedDurationsError(score, Fraction(2, 3)), NoSpaceForTupletCode);
 
     delete score;
 }
@@ -1858,7 +1858,7 @@ TEST_F(Engraving_TupletTests, addTupletsWithSelectedDurationsDoubleDotted)
 
     // 2 double-dotted quarters in the time of 3: 21/16 would cross the barline
     score->select(chordRestAt(m2, 0), SelectType::SINGLE);
-    EXPECT_EQ(addTupletsWithSelectedDurationsError(score, Fraction(2, 3)), EditError::NO_SPACE_FOR_TUPLET);
+    EXPECT_EQ(addTupletsWithSelectedDurationsError(score, Fraction(2, 3)), NoSpaceForTupletCode);
 
     delete score;
 }
@@ -2377,7 +2377,7 @@ TEST_F(Engraving_TupletTests, addTuplet_RatioNotPossible_ReportsTheError)
 
     //! [THEN] ...there is no tuplet, and the error tells why
     EXPECT_FALSE(tuplet);
-    EXPECT_EQ(editErrorFromRet(ret), EditError::TUPLET_RATIO_NOT_POSSIBLE);
+    EXPECT_EQ(ret.code(), TupletRatioNotPossibleCode);
     EXPECT_EQ(rhythm(m1), "4 4 4 4");
 
     delete score;
@@ -2422,7 +2422,7 @@ static void checkNoSpaceForInputTuplet(MasterScore* score, ChordRest* cr)
     });
 
     EXPECT_FALSE(tuplet);
-    EXPECT_EQ(editErrorFromRet(ret), EditError::NO_SPACE_FOR_TUPLET);
+    EXPECT_EQ(ret.code(), NoSpaceForTupletCode);
     EXPECT_EQ(rhythm(measure), rhythmBefore);
     EXPECT_EQ(rhythm(measure->nextMeasure()), nextRhythmBefore);
     EXPECT_EQ(score->selection().element(), selected);
@@ -2476,7 +2476,7 @@ TEST_F(Engraving_TupletTests, addTuplet_NoSpace_ReportsTheError)
 
     //! [THEN] ...there is no tuplet, and the error tells why
     EXPECT_FALSE(tuplet);
-    EXPECT_EQ(editErrorFromRet(ret), EditError::NO_SPACE_FOR_TUPLET);
+    EXPECT_EQ(ret.code(), NoSpaceForTupletCode);
     EXPECT_EQ(rhythm(m1), "4 4 4 4");
 
     delete score;
@@ -2737,7 +2737,7 @@ TEST_F(Engraving_TupletTests, pendingTupletDoesNotFit)
         pressDuration(score, DurationType::V_HALF);
         pressDuration(score, DurationType::V_QUARTER);
         setPendingTriplet(score, true);
-        EXPECT_EQ(editErrorFromRet(pressDuration(score, DurationType::V_QUARTER)), EditError::NO_SPACE_FOR_TUPLET);
+        EXPECT_EQ(pressDuration(score, DurationType::V_QUARTER).code(), NoSpaceForTupletCode);
         EXPECT_EQ(rhythm(score->measureAtIdx(0)), "2 4 r4");
         EXPECT_TRUE(is.pendingTupletHere());
         EXPECT_EQ(is.duration().type(), DurationType::V_QUARTER);
@@ -2770,12 +2770,12 @@ TEST_F(Engraving_TupletTests, pendingTupletCannotDivide)
         PendingTuplet pending = *is.pendingTuplet();
         pending.autoBaseLen = false;
         is.setPendingTuplet(pending);
-        EXPECT_EQ(editErrorFromRet(pressDuration(score, DurationType::V_QUARTER)), EditError::TUPLET_RATIO_NOT_POSSIBLE);
+        EXPECT_EQ(pressDuration(score, DurationType::V_QUARTER).code(), TupletRatioNotPossibleCode);
         EXPECT_EQ(rhythm(score->measureAtIdx(0)), "R");
         EXPECT_TRUE(is.pendingTupletHere());
 
         // the same for a click
-        EXPECT_EQ(editErrorFromRet(clickNote(score, Fraction(0, 1), 1)), EditError::TUPLET_RATIO_NOT_POSSIBLE);
+        EXPECT_EQ(clickNote(score, Fraction(0, 1), 1).code(), TupletRatioNotPossibleCode);
         EXPECT_EQ(rhythm(score->measureAtIdx(0)), "R");
         EXPECT_TRUE(is.pendingTupletHere());
 
@@ -2942,7 +2942,7 @@ TEST_F(Engraving_TupletTests, pendingTupletBeyondLocalTimeSig)
     is.setSegment(score->lastMeasure()->first(SegmentType::ChordRest));
     is.setBeyondScore(true);
     setPendingTriplet(score, true);
-    EXPECT_EQ(editErrorFromRet(pressDuration(score, DurationType::V_HALF)), EditError::NO_SPACE_FOR_TUPLET);
+    EXPECT_EQ(pressDuration(score, DurationType::V_HALF).code(), NoSpaceForTupletCode);
     EXPECT_TRUE(score->sanityCheck());
     EXPECT_EQ(score->nmeasures(), measures);
     EXPECT_TRUE(is.pendingTupletHere());
@@ -2973,7 +2973,7 @@ TEST_F(Engraving_TupletTests, pendingTupletNested)
         // on its last quarter, another quarter triplet doesn't fit: nothing is entered, it keeps waiting
         is.setSegment(score->tick2segment(Fraction(1, 3), false, SegmentType::ChordRest));
         setPendingTriplet(score, true);
-        EXPECT_EQ(editErrorFromRet(pressDuration(score, DurationType::V_QUARTER)), EditError::NO_SPACE_FOR_TUPLET);
+        EXPECT_EQ(pressDuration(score, DurationType::V_QUARTER).code(), NoSpaceForTupletCode);
         EXPECT_EQ(rhythm(score->measureAtIdx(0)), "3:2[4 4 4] r2");
         EXPECT_TRUE(is.pendingTupletHere());
 
@@ -3079,7 +3079,7 @@ TEST_F(Engraving_TupletTests, pendingTupletInsideLongerChordRestInTuplet)
         is.setSegment(score->tick2segment(Fraction(1, 4), false, SegmentType::ChordRest));
         ASSERT_FALSE(is.cr());
         setPendingTriplet(score, true);
-        EXPECT_EQ(editErrorFromRet(pressDuration(score, DurationType::V_QUARTER)), EditError::NO_SPACE_FOR_TUPLET);
+        EXPECT_EQ(pressDuration(score, DurationType::V_QUARTER).code(), NoSpaceForTupletCode);
         EXPECT_EQ(rhythm(score->measureAtIdx(0)), "3:2[4 4 4] r2");
         EXPECT_TRUE(is.pendingTupletHere());
         pressDuration(score, DurationType::V_EIGHTH);
@@ -3134,11 +3134,11 @@ TEST_F(Engraving_TupletTests, pendingTupletDrums)
     is.setSegment(score->tick2segment(Fraction(1, 2), false, SegmentType::ChordRest));
     setPendingTriplet(score, true);
     is.setNotes({ NoteVal(38) });
-    EXPECT_EQ(editErrorFromRet(pressDuration(score, DurationType::V_HALF)), EditError::NO_SPACE_FOR_TUPLET);
+    EXPECT_EQ(pressDuration(score, DurationType::V_HALF).code(), NoSpaceForTupletCode);
     EXPECT_EQ(rhythm(score->measureAtIdx(0)), "3:2[8 r8 r8] r4 r2");
     EXPECT_TRUE(is.pendingTupletHere());
     is.setNotes({ NoteVal(36) });
-    EXPECT_EQ(editErrorFromRet(pressDuration(score, DurationType::V_HALF)), EditError::NO_SPACE_FOR_TUPLET);
+    EXPECT_EQ(pressDuration(score, DurationType::V_HALF).code(), NoSpaceForTupletCode);
     EXPECT_TRUE(is.pendingTupletHere());
     EXPECT_EQ(is.track(), 1);
 
@@ -3359,7 +3359,7 @@ TEST_F(Engraving_TupletTests, pendingTupletTakenUpByNote)
         is.setSegment(score->tick2segment(Fraction(3, 2), false, SegmentType::ChordRest));
         setPendingTriplet(score, true);
         is.setDuration(DurationType::V_HALF);
-        EXPECT_EQ(editErrorFromRet(clickNote(score, Fraction(3, 2), 1)), EditError::NO_SPACE_FOR_TUPLET);
+        EXPECT_EQ(clickNote(score, Fraction(3, 2), 1).code(), NoSpaceForTupletCode);
         EXPECT_EQ(rhythm(score->measureAtIdx(1)), "4 r4 r2");
         EXPECT_TRUE(is.pendingTupletHere());
 
@@ -3398,7 +3398,7 @@ TEST_F(Engraving_TupletTests, pendingTupletTakenUpByNoteBeyondScore)
     // a whole note triplet doesn't fit in a 4/4 measure: no measure is added
     setPendingTriplet(score, true);
     is.setDuration(DurationType::V_WHOLE);
-    EXPECT_EQ(editErrorFromRet(clickNote(score, is.tick(), 1, true)), EditError::NO_SPACE_FOR_TUPLET);
+    EXPECT_EQ(clickNote(score, is.tick(), 1, true).code(), NoSpaceForTupletCode);
     EXPECT_EQ(score->nmeasures(), measures);
     EXPECT_TRUE(is.pendingTupletHere());
 
@@ -3546,7 +3546,7 @@ TEST_F(Engraving_TupletTests, pendingTupletMidiDoesNotFit)
     const muse::Ret ret = playMidiNote(score, 62);
 
     // [THEN] It is refused, and the triplet keeps waiting
-    EXPECT_EQ(editErrorFromRet(ret), EditError::NO_SPACE_FOR_TUPLET);
+    EXPECT_EQ(ret.code(), NoSpaceForTupletCode);
     EXPECT_TRUE(score->sanityCheck());
     EXPECT_EQ(rhythm(score->measureAtIdx(0)), "4 r4 r2");
     EXPECT_TRUE(score->inputState().pendingTupletHere());
@@ -3660,7 +3660,7 @@ TEST_F(Engraving_TupletTests, pendingTupletTieDoesNotFit)
     const muse::Ret ret = EditTie::cmdAddTie(score);
 
     // [THEN] It is refused, and the triplet keeps waiting
-    EXPECT_EQ(editErrorFromRet(ret), EditError::NO_SPACE_FOR_TUPLET);
+    EXPECT_EQ(ret.code(), NoSpaceForTupletCode);
     EXPECT_TRUE(score->sanityCheck());
     EXPECT_EQ(rhythm(score->measureAtIdx(0)), "4 r4 r2");
     EXPECT_TRUE(score->inputState().pendingTupletHere());
@@ -3778,7 +3778,7 @@ TEST_F(Engraving_TupletTests, pendingTupletTieBeyondScoreDoesNotFit)
     const muse::Ret ret = EditTie::cmdAddTie(score);
 
     // [THEN] It is refused: no measure is appended, F isn't tied, and the triplet keeps waiting
-    EXPECT_EQ(editErrorFromRet(ret), EditError::NO_SPACE_FOR_TUPLET);
+    EXPECT_EQ(ret.code(), NoSpaceForTupletCode);
     EXPECT_TRUE(score->sanityCheck());
     EXPECT_EQ(score->nmeasures(), measures);
     EXPECT_EQ(rhythm(score->lastMeasure()), "4 4 4 4");
@@ -3895,7 +3895,7 @@ TEST_F(Engraving_TupletTests, pendingTupletMeasureRepeat)
         // one that doesn't fit the measure leaves the repeat and keeps waiting
         is.setSegment(m3->first(SegmentType::ChordRest));
         setPendingTriplet(score, true);
-        EXPECT_EQ(editErrorFromRet(pressDuration(score, DurationType::V_WHOLE)), EditError::NO_SPACE_FOR_TUPLET);
+        EXPECT_EQ(pressDuration(score, DurationType::V_WHOLE).code(), NoSpaceForTupletCode);
         EXPECT_TRUE(m3->isMeasureRepeatGroup(0));
         EXPECT_TRUE(is.pendingTupletHere());
 
@@ -4093,7 +4093,7 @@ TEST_F(Engraving_TupletTests, pendingTupletDottedDoesNotFit)
         pressDuration(score, DurationType::V_HALF);
         setPendingTriplet(score, true);
         is.setDots(1);
-        EXPECT_EQ(editErrorFromRet(pressDuration(score, DurationType::V_QUARTER)), EditError::NO_SPACE_FOR_TUPLET);
+        EXPECT_EQ(pressDuration(score, DurationType::V_QUARTER).code(), NoSpaceForTupletCode);
         EXPECT_EQ(rhythm(score->measureAtIdx(0)), "2 r2");
         EXPECT_TRUE(is.pendingTupletHere());
 
@@ -4342,7 +4342,7 @@ TEST_F(Engraving_TupletTests, pendingTupletNoteNameCannotDivide)
     const muse::Ret ret = NoteInput::setPendingTuplet(score, pending);
 
     // [THEN] A quarter can't be divided into six, so no tuplet waits
-    EXPECT_EQ(editErrorFromRet(ret), EditError::TUPLET_RATIO_NOT_POSSIBLE);
+    EXPECT_EQ(ret.code(), TupletRatioNotPossibleCode);
     EXPECT_FALSE(is.pendingTuplet());
 
     delete score;
@@ -4506,7 +4506,7 @@ TEST_F(Engraving_TupletTests, pendingTupletNoteNameDoesNotFit)
     const muse::Ret ret = enterLetter(score);
 
     // [THEN] It is refused, and the triplet keeps waiting
-    EXPECT_EQ(editErrorFromRet(ret), EditError::NO_SPACE_FOR_TUPLET);
+    EXPECT_EQ(ret.code(), NoSpaceForTupletCode);
     EXPECT_EQ(rhythm(score->measureAtIdx(0)), "2 4 r4");
     EXPECT_TRUE(score->inputState().pendingTupletHere());
 
@@ -4582,7 +4582,7 @@ TEST_F(Engraving_TupletTests, pendingTupletNoteNameRestDoesNotFit)
     const muse::Ret ret = enterRest(score);
 
     // [THEN] It is refused, and the triplet keeps waiting
-    EXPECT_EQ(editErrorFromRet(ret), EditError::NO_SPACE_FOR_TUPLET);
+    EXPECT_EQ(ret.code(), NoSpaceForTupletCode);
     EXPECT_EQ(rhythm(score->measureAtIdx(0)), "2 4 r4");
     EXPECT_TRUE(score->inputState().pendingTupletHere());
 
@@ -4977,7 +4977,7 @@ TEST_F(Engraving_TupletTests, pendingTupletNoteNameNestedAskedAgainDoesNotFit)
     const muse::Ret ret = enterLetter(score);
 
     // [THEN] A half triplet doesn't fit in the quarter triplet: it is refused
-    EXPECT_EQ(editErrorFromRet(ret), EditError::NO_SPACE_FOR_TUPLET);
+    EXPECT_EQ(ret.code(), NoSpaceForTupletCode);
     EXPECT_EQ(rhythm(score->measureAtIdx(0)), "R");
     EXPECT_TRUE(score->inputState().pendingTupletHere());
 

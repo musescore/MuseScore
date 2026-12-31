@@ -26,25 +26,16 @@
 
 using namespace mu::engraving;
 
-TEST(Engraving_EditErrorTests, MakeRet_CarriesTheErrorAndItsCode)
-{
-    const muse::Ret ret = make_ret(EditError::NO_NOTE_SELECTED);
-
-    EXPECT_FALSE(ret);
-    EXPECT_EQ(ret.code(), muse::RetCode("engraving/no-note-selected"));
-    EXPECT_EQ(editErrorFromRet(ret), EditError::NO_NOTE_SELECTED);
-}
-
 TEST(Engraving_EditErrorTests, MakeOkWithWarning_IsSuccessfulAndCarriesTheWarning)
 {
-    const muse::Ret ret = make_ok_with_warning(EditError::TRANSPOSE_NO_FRET_DIAGRAM);
+    const muse::Ret ret = make_ok_with_warning(TransposeNoFretDiagramCode);
 
     EXPECT_TRUE(ret);
-    EXPECT_EQ(editErrorFromRet(ret), EditError::TRANSPOSE_NO_FRET_DIAGRAM);
+    EXPECT_EQ(warningFromRet(ret), TransposeNoFretDiagramCode);
 }
 
-TEST(Engraving_EditErrorTests, EditErrorFromRet_OtherRet_HasNoEditError)
+TEST(Engraving_EditErrorTests, WarningFromRet_OtherRet_HasNoWarning)
 {
-    EXPECT_EQ(editErrorFromRet(muse::make_ok()), std::nullopt);
-    EXPECT_EQ(editErrorFromRet(muse::Ret(muse::UnknownErrorCode)), std::nullopt);
+    EXPECT_EQ(warningFromRet(muse::make_ok()), std::nullopt);
+    EXPECT_EQ(warningFromRet(muse::Ret(NoNoteSelectedCode)), std::nullopt);
 }

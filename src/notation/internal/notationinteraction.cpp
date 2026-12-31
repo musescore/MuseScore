@@ -2083,7 +2083,7 @@ bool NotationInteraction::dropRange(const ByteArray& data, const PointF& pos, bo
     if (segment->isTupletSubdivisionOnStaff(staffIdx) || segment->isInsideTupletOnStaff(staffIdx)) {
         endDrop();
         notifyAboutDropChanged();
-        // showError(EditError::DEST_TUPLET);
+        // showError(DestTupletCode);
         // NOTE: if we show the error popup here it seems that the mouse-release event is missed
         // so the dragged region stays sticked to the mouse and move around. Don't know how to fix it. [M.S.]
         return false;
@@ -4934,7 +4934,7 @@ void NotationInteraction::addBoxes(BoxType boxType, int count, AddBoxesTarget ta
     case AddBoxesTarget::AfterSelection:
     case AddBoxesTarget::BeforeSelection: {
         if (selection()->isNone()) {
-            showError(EditError::NO_MEASURE_SELECTED);
+            showError(NoMeasureSelectedCode);
             return;
         }
 
@@ -4953,7 +4953,7 @@ void NotationInteraction::addBoxes(BoxType boxType, int count, AddBoxesTarget ta
         const std::vector<EngravingItem*>& elements = selection()->elements();
         IF_ASSERT_FAILED(!elements.empty()) {
             // This would contradict the fact that selection()->isNone() == false at this point
-            showError(EditError::NO_MEASURE_SELECTED);
+            showError(NoMeasureSelectedCode);
             return;
         }
 
@@ -5012,7 +5012,7 @@ void NotationInteraction::addBoxes(BoxType boxType, int count, AddBoxesTarget ta
         }
 
         if (beforeBoxIndex < 0) {
-            showError(EditError::NO_MEASURE_SELECTED);
+            showError(NoMeasureSelectedCode);
             return;
         }
     } break;
@@ -5160,7 +5160,7 @@ void NotationInteraction::repeatSelection()
         const Fraction& lastTick = selection.tickEnd();
         // Only "single-tick" list selections are currently supported...
         if (firstTick != lastTick) {
-            showError(EditError::CANNOT_REPEAT_SELECTION);
+            showError(CannotRepeatSelectionCode);
             return;
         }
         transaction(TranslatableString("undoableAction", "Repeat selection"), [&](engraving::Transaction& tx) {
@@ -5174,7 +5174,7 @@ void NotationInteraction::repeatSelection()
     if (selection.isList()) {
         ChordRest* cr = score()->selection().cr();
         if (!cr) {
-            showError(EditError::CANNOT_REPEAT_SELECTION);
+            showError(CannotRepeatSelectionCode);
             return;
         }
         score()->select(cr, SelectType::RANGE);
@@ -5182,7 +5182,7 @@ void NotationInteraction::repeatSelection()
 
     // Use copy-paste logic for range selections...
     if (!selection.isRange() || !m_selection->canCopy()) {
-        showError(EditError::CANNOT_REPEAT_SELECTION);
+        showError(CannotRepeatSelectionCode);
         return;
     }
 
@@ -6100,7 +6100,7 @@ void NotationInteraction::addIntervalToSelectedNotes(int interval)
     }
 
     if (notes.empty()) {
-        showError(EditError::NO_NOTE_SELECTED);
+        showError(NoNoteSelectedCode);
         return;
     }
 
@@ -6260,7 +6260,7 @@ void NotationInteraction::addTextToItem(TextStyleType type, EngravingItem* item,
     }
 
     if (!canAddTextToItem(type, item)) {
-        showError(EditError::NO_NOTE_REST_SELECTED);
+        showError(NoNoteRestSelectedCode);
         return;
     }
 
@@ -7555,14 +7555,14 @@ void NotationInteraction::addGuitarBend(GuitarBendType bendType)
 {
     Score* score = this->score();
     IF_ASSERT_FAILED(score) {
-        showError(EditError::NO_NOTE_SELECTED);
+        showError(NoNoteSelectedCode);
         return;
     }
 
     const Selection& selection = score->selection();
     const std::vector<Note*>& noteList = selection.noteList();
     if (selection.isNone() || noteList.empty()) {
-        showError(EditError::NO_NOTE_SELECTED);
+        showError(NoNoteSelectedCode);
         return;
     }
 
@@ -7601,7 +7601,7 @@ void NotationInteraction::addFretboardDiagram()
 {
     Score* score = this->score();
     IF_ASSERT_FAILED(score) {
-        showError(EditError::NO_NOTE_REST_HARMONY_SELECTED);
+        showError(NoNoteRestHarmonySelectedCode);
         return;
     };
 
@@ -7629,7 +7629,7 @@ void NotationInteraction::addFretboardDiagram()
     }
 
     if (filteredElements.empty()) {
-        showError(EditError::NO_NOTE_REST_HARMONY_SELECTED);
+        showError(NoNoteRestHarmonySelectedCode);
         return;
     }
 
@@ -8014,17 +8014,10 @@ void NotationInteraction::setGetViewRectFunc(const std::function<RectF()>& func)
     static_cast<NotationNoteInput*>(m_noteInput.get())->setGetViewRectFunc(func);
 }
 
-void NotationInteraction::showError(EditError error)
+void NotationInteraction::showError(const muse::Ret& ret)
 {
     IF_ASSERT_FAILED(m_errorsController) {
         return;
     }
-    m_errorsController->showError(error);
-}
-
-void NotationInteraction::showError(const muse::Ret& ret)
-{
-    if (const std::optional<EditError> error = editErrorFromRet(ret)) {
-        showError(*error);
-    }
+    m_errorsController->showError(ret);
 }

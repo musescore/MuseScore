@@ -210,7 +210,7 @@ void EditBarLine::undoChangeBarLineType(Transaction& tx, Score* score, BarLine* 
     case BarLineType::START_REPEAT: {
         for (size_t staffIdx = 0; staffIdx < m2->score()->nstaves(); ++staffIdx) {
             if (m2->isMeasureRepeatGroupWithPrevM(staffIdx)) {
-                tx.fail(EditError::CANNOT_SPLIT_MEASURE_REPEAT);
+                tx.fail(CannotSplitMeasureRepeatCode);
                 return;
             }
         }
@@ -229,7 +229,7 @@ void EditBarLine::undoChangeBarLineType(Transaction& tx, Score* score, BarLine* 
     case BarLineType::END_REPEAT: {
         for (size_t staffIdx = 0; staffIdx < m2->score()->nstaves(); ++staffIdx) {
             if (m2->isMeasureRepeatGroupWithNextM(staffIdx)) {
-                tx.fail(EditError::CANNOT_SPLIT_MEASURE_REPEAT);
+                tx.fail(CannotSplitMeasureRepeatCode);
                 return;
             }
         }
@@ -248,7 +248,7 @@ void EditBarLine::undoChangeBarLineType(Transaction& tx, Score* score, BarLine* 
     case BarLineType::END_START_REPEAT: {
         for (size_t staffIdx = 0; staffIdx < m2->score()->nstaves(); ++staffIdx) {
             if (m2->isMeasureRepeatGroupWithNextM(staffIdx)) {
-                tx.fail(EditError::CANNOT_SPLIT_MEASURE_REPEAT);
+                tx.fail(CannotSplitMeasureRepeatCode);
                 return;
             }
         }

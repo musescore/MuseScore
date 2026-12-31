@@ -2190,7 +2190,7 @@ void Score::cmdDeleteSelection(Transaction& tx)
             // The correct action is for the user to set an atonal/custom keySig as needed.
             if (e->isKeySig()) {
                 if (e->tick() == Fraction(0, 1) || toKeySig(e)->forInstrumentChange()) {
-                    tx.fail(EditError::CANNOT_REMOVE_KEY_SIG);
+                    tx.fail(CannotRemoveKeySigCode);
                     selectCRAtTickAndTrack(tick, track);
                     continue;
                 }
@@ -2727,7 +2727,7 @@ bool Score::checkTimeDelete(Transaction& tx, Segment* startSegment, Segment* end
             || (endMeasure->isMeasureRepeatGroup(staffIdx) && !endsAtEndOfMeasure)
             || startMeasure->isMeasureRepeatGroupWithPrevM(staffIdx)
             || endMeasure->isMeasureRepeatGroupWithNextM(staffIdx)) {
-            tx.fail(EditError::CANNOT_REMOVE_TIME_MEASURE_REPEAT);
+            tx.fail(CannotRemoveTimeMeasureRepeatCode);
             return false;
         }
     }
@@ -2766,7 +2766,7 @@ bool Score::checkTimeDelete(Transaction& tx, Segment* startSegment, Segment* end
         etick = endTick;
     }
     if (!canDeleteTime) {
-        tx.fail(EditError::CANNOT_REMOVE_TIME_TUPLET);
+        tx.fail(CannotRemoveTimeTupletCode);
         return false;
     }
     return true;
