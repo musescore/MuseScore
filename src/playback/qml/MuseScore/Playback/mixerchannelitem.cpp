@@ -408,7 +408,7 @@ void MixerChannelItem::subscribeOnAudioSignalChanges(AudioSignalChanges& audioSi
 {
     m_audioSignalChanges = audioSignalChanges;
 
-    m_audioSignalChanges.onReceive(this, [this](const AudioSignalValuesMap& signalValues) {
+    m_audioSignalChanges.onReceive(this, [this](const AudioSignalValues& signalValues) {
         //!Note There should be no signal changes when the mixer channel is muted.
         //!     But some audio signal changes still might be "on the way" from the times when the mixer channel wasn't muted
         //!     So that we have to just ignore them
@@ -416,9 +416,8 @@ void MixerChannelItem::subscribeOnAudioSignalChanges(AudioSignalChanges& audioSi
             return;
         }
 
-        for (const auto& pair : signalValues) {
-            audioch_t audioChNum = pair.first;
-            volume_dbfs_t newPressure = pair.second.pressure;
+        for (audioch_t audioChNum = 0; audioChNum < signalValues.size(); ++audioChNum) {
+            volume_dbfs_t newPressure = signalValues[audioChNum].pressure;
 
             if (newPressure < MIN_DISPLAYED_DBFS) {
                 setAudioChannelVolumePressure(audioChNum, MIN_DISPLAYED_DBFS);
