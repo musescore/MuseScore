@@ -38,5 +38,11 @@ public:
 
     MOCK_METHOD(void, seekElement, (const engraving::EngravingItem*), (override));
     MOCK_METHOD(void, playElements, (const std::vector<const engraving::EngravingItem*>&), (override));
+
+    MOCK_METHOD(bool, isScrubbing, (), (const, override));
+    MOCK_METHOD(muse::async::Notification, isScrubbingChanged, (), (const, override));
+    MOCK_METHOD(void, scrubAt, (const engraving::Fraction&), (override));
+    MOCK_METHOD(void, stopScrub, (), (override));
+    MOCK_METHOD(ScrubShortcut, scrubShortcut, (), (const, override));
 };
 }

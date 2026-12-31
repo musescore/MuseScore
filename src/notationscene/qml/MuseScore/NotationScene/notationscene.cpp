@@ -52,6 +52,8 @@
 
 #include "notationscene/internal/qt/qtconvert.h"
 
+#include "ui/view/iconcodes.h"
+
 #include "log.h"
 
 using namespace mu::notation;
@@ -119,10 +121,19 @@ NotationScene::NotationScene(QQuickItem* parent)
 
     connect(this, &NotationScene::viewportChanged, this, &NotationScene::updateAutomationWidgetAnchorPositions);
     connect(this, &NotationScene::automationModeChanged, this, &NotationScene::updateAutomationWidgetAnchorPositions);
+
+    connect(qGuiApp, &QGuiApplication::applicationStateChanged, this, [this](Qt::ApplicationState state) {
+        if (state != Qt::ApplicationActive) {
+            onFocusLost();
+        }
+    });
 }
 
 NotationScene::~NotationScene()
 {
+    //! NOTE The base scene is destroyed before the item, so the item must not call it anymore
+    disconnect(qGuiApp, &QGuiApplication::applicationStateChanged, this, nullptr);
+
     if (view()->notation() && isMainView()) {
         view()->notation()->accessibility()->setMapToScreenFunc(nullptr);
         view()->notation()->interaction()->setGetViewRectFunc(nullptr);
@@ -404,7 +415,56 @@ void NotationScene::setViewCursor(ViewCursor cursor)
     case ViewCursor::Forbidden:
         QQuickItem::setCursor(Qt::ForbiddenCursor);
         break;
+    case ViewCursor::Scrub:
+        QQuickItem::setCursor(scrubCursor());
+        break;
     }
+}
+
+void NotationScene::focusOutEvent(QFocusEvent* event)
+{
+    onFocusLost();
+    muse::uicomponents::QuickPaintedView::focusOutEvent(event);
+}
+
+QCursor NotationScene::scrubCursor() const
+{
+    static constexpr int SIZE = 32;
+    static constexpr int ICON_SIZE = 24;
+
+    QPixmap pixmap(SIZE, SIZE);
+    pixmap.fill(Qt::transparent);
+
+    QPainter painter(&pixmap);
+    painter.setRenderHint(QPainter::Antialiasing);
+
+    QFont font(QString::fromStdString(uiConfiguration()->iconsFontFamily()));
+    font.setPixelSize(ICON_SIZE);
+    painter.setFont(font);
+
+    const QString icon = QChar(static_cast<char16_t>(muse::ui::IconCode::Code::AUDIO));
+
+    //! NOTE A white outline keeps the icon visible on the dark parts of the score
+    painter.setPen(Qt::white);
+    for (int dx = -1; dx <= 1; ++dx) {
+        for (int dy = -1; dy <= 1; ++dy) {
+            if (dx != 0 || dy != 0) {
+                painter.drawText(pixmap.rect().translated(dx, dy), Qt::AlignCenter, icon);
+            }
+        }
+    }
+
+    painter.setPen(Qt::black);
+    painter.drawText(pixmap.rect(), Qt::AlignCenter, icon);
+    painter.end();
+
+    return QCursor(pixmap, SIZE / 2, SIZE / 2);
+}
+
+void NotationScene::setHoverTrackingEnabled(bool enabled)
+{
+    NotationSceneBase::setHoverTrackingEnabled(enabled);
+    setAcceptHoverEvents(isHoverTrackingEnabled() || isNoteEnterMode());
 }
 
 INotationNoteInputPtr NotationScene::notationNoteInput() const
@@ -427,7 +487,7 @@ void NotationScene::onNotationSet()
 
 void NotationScene::onNoteInputStateChanged()
 {
-    setAcceptHoverEvents(isNoteEnterMode());
+    setAcceptHoverEvents(isHoverTrackingEnabled() || isNoteEnterMode());
     NotationSceneBase::onNoteInputStateChanged();
 }
 

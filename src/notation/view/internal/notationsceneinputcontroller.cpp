@@ -22,6 +22,7 @@
 
 #include "notationsceneinputcontroller.h"
 
+#include <map>
 #include <set>
 
 #ifndef NO_QT_SUPPORT
@@ -32,6 +33,9 @@
 #include "global/types/ret.h"
 
 #include "engraving/dom/drumset.h"
+#include "engraving/dom/measure.h"
+#include "engraving/dom/score.h"
+#include "engraving/dom/segment.h"
 #include "engraving/dom/fret.h"
 #include "engraving/dom/harmony.h"
 #include "engraving/dom/mscore.h"
@@ -100,7 +104,85 @@ void NotationSceneInputController::init()
         m_view->notationChanged().onNotify(this, [this]() {
             onNotationChanged();
         });
+
+        if (viewPlayback()) {
+            viewPlayback()->isScrubbingChanged().onNotify(this, [this]() {
+                onScrubbingChanged();
+            });
+        }
     }
+}
+
+void NotationSceneInputController::onScrubbingChanged()
+{
+    if (!viewPlayback()->isScrubbing()) {
+        m_scene->setHoverTrackingEnabled(false);
+        m_scene->setViewCursor(ViewCursor::Default);
+        return;
+    }
+
+    m_scrubShortcut = viewPlayback()->scrubShortcut();
+
+    //! NOTE The scrub follows the mouse pointer, also when it does not hover the score
+    m_scene->setHoverTrackingEnabled(true);
+    m_scene->setViewCursor(ViewCursor::Scrub);
+
+    //! NOTE Only the view under the pointer plays (e.g. not the views of the other open scores)
+    const PointF pointerPos = m_scene->pointerPosition();
+    if (RectF(PointF(), m_scene->sceneSize()).contains(pointerPos)) {
+        scrubAtPosition(m_view->toLogical(pointerPos));
+    }
+}
+
+void NotationSceneInputController::scrubAtPosition(const PointF& logicalPos)
+{
+    const INotationPtr notation = currentNotation();
+    const mu::engraving::Score* score = notation ? notation->elements()->msScore() : nullptr;
+    if (!score) {
+        return;
+    }
+
+    mu::engraving::staff_idx_t staffIdx = 0;
+    mu::engraving::Measure* measure = score->pos2measure(logicalPos, &staffIdx, nullptr, nullptr, nullptr);
+    if (!measure) {
+        return;
+    }
+
+    //! NOTE The segment is searched on all the staves, so that the changes of every instrument are heard
+    const double x = logicalPos.x() - measure->canvasPos().x();
+    const mu::engraving::Segment* segment = measure->searchSegment(x, mu::engraving::SegmentType::ChordRest, 0, score->ntracks());
+    if (!segment) {
+        return;
+    }
+
+    viewPlayback()->scrubAt(segment->tick());
+}
+
+bool NotationSceneInputController::isScrubShortcutKeyReleased(const KeyEvent& event) const
+{
+    static const std::map<int, engraving::KeyboardModifier> MODIFIER_KEYS {
+        { engraving::Key_Shift, engraving::ShiftModifier },
+        { engraving::Key_Control, engraving::ControlModifier },
+        { engraving::Key_Alt, engraving::AltModifier },
+        { engraving::Key_Meta, engraving::MetaModifier },
+    };
+
+    //! NOTE Without a known shortcut, the release of any key stops the scrub
+    if (m_scrubShortcut.keys.empty()) {
+        return true;
+    }
+
+    auto it = MODIFIER_KEYS.find(event.key);
+    if (it != MODIFIER_KEYS.end()) {
+        return m_scrubShortcut.modifiers.testFlag(it->second);
+    }
+
+    return muse::contains(m_scrubShortcut.keys, event.key);
+}
+
+bool NotationSceneInputController::isScrubbing() const
+{
+    return !m_readonly && viewPlayback() && viewPlayback()->isScrubbing();
 }
 
 void NotationSceneInputController::onNotationChanged()
@@ -355,6 +437,10 @@ void NotationSceneInputController::keyEvent(KeyEvent& event)
 
 void NotationSceneInputController::mousePressEvent(const PointerEvent& event)
 {
+    if (isScrubbing()) {
+        viewPlayback()->stopScrub();
+    }
+
     m_pressedButtons = event.buttons;
     PointF logicPos = m_view->toLogical(event.position);
     const notation::MouseButton button = event.button;
@@ -1126,6 +1212,10 @@ void NotationSceneInputController::mouseDoubleClickEvent(const PointerEvent& eve
 
 void NotationSceneInputController::hoverMoveEvent(const HoverEvent& event)
 {
+    if (isScrubbing()) {
+        scrubAtPosition(m_view->toLogical(event.position));
+    }
+
     if (!isNoteInputMode()) {
         return;
     }
@@ -1233,6 +1323,11 @@ void NotationSceneInputController::keyPressEvent(KeyEvent& event)
 
 void NotationSceneInputController::keyReleaseEvent(KeyEvent& event)
 {
+    //! NOTE The scrub lasts while its shortcut is held
+    if (!event.isAutoRepeat && isScrubbing() && isScrubShortcutKeyReleased(event)) {
+        viewPlayback()->stopScrub();
+    }
+
     if (event.key != engraving::Key_Shift) {
         return;
     }

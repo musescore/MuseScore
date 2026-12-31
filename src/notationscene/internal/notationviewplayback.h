@@ -24,12 +24,14 @@
 #include "modularity/ioc.h"
 #include "notation/view/inotationviewplayback.h"
 #include "playback/iplaybackcontroller.h"
+#include "shortcuts/icommandshortcutsregister.h"
 
 namespace mu::notation {
 //! NOTE The playback of the view by the playback module
 class NotationViewPlayback : public INotationViewPlayback, public muse::Contextable
 {
     muse::ContextInject<playback::IPlaybackController> playbackController = { this };
+    muse::GlobalInject<muse::shortcuts::ICommandShortcutsRegister> commandShortcutsRegister;
 
 public:
     NotationViewPlayback(const muse::modularity::ContextPtr& iocCtx)
@@ -43,5 +45,11 @@ public:
 
     void seekElement(const engraving::EngravingItem* element) override;
     void playElements(const std::vector<const engraving::EngravingItem*>& elements) override;
+
+    bool isScrubbing() const override;
+    muse::async::Notification isScrubbingChanged() const override;
+    void scrubAt(const engraving::Fraction& tick) override;
+    void stopScrub() override;
+    ScrubShortcut scrubShortcut() const override;
 };
 }

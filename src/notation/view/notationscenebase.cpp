@@ -349,6 +349,23 @@ PointF NotationSceneBase::pointerPosition() const
     return m_lastPointerPosition;
 }
 
+void NotationSceneBase::setHoverTrackingEnabled(bool enabled)
+{
+    m_isHoverTrackingEnabled = enabled;
+}
+
+bool NotationSceneBase::isHoverTrackingEnabled() const
+{
+    return m_isHoverTrackingEnabled;
+}
+
+void NotationSceneBase::onFocusLost()
+{
+    if (viewPlayback() && viewPlayback()->isScrubbing()) {
+        viewPlayback()->stopScrub();
+    }
+}
+
 void NotationSceneBase::onNoteInputStateChanged()
 {
     TRACEFUNC;

@@ -21,6 +21,14 @@
  */
 #include "notationviewplayback.h"
 
+#include <algorithm>
+
+#include <QGuiApplication>
+#include <QKeySequence>
+
+#include "notationscene/internal/qt/qtconvert.h"
+#include "playback/playbackcommands.h"
+
 using namespace mu::notation;
 
 bool NotationViewPlayback::isPlaying() const
@@ -51,4 +59,54 @@ void NotationViewPlayback::seekElement(const engraving::EngravingItem* element)
 void NotationViewPlayback::playElements(const std::vector<const engraving::EngravingItem*>& elements)
 {
     playbackController()->playElements(elements);
+}
+
+bool NotationViewPlayback::isScrubbing() const
+{
+    return playbackController()->isScrubbing();
+}
+
+muse::async::Notification NotationViewPlayback::isScrubbingChanged() const
+{
+    return playbackController()->isScrubbingChanged();
+}
+
+void NotationViewPlayback::scrubAt(const engraving::Fraction& tick)
+{
+    playbackController()->scrubAt(tick);
+}
+
+void NotationViewPlayback::stopScrub()
+{
+    playbackController()->stopScrub();
+}
+
+INotationViewPlayback::ScrubShortcut NotationViewPlayback::scrubShortcut() const
+{
+    std::vector<QKeyCombination> combinations;
+    for (const std::string& sequence : commandShortcutsRegister()->shortcut(playback::ScrubCommand::id).sequences) {
+        const QKeySequence keySequence = QKeySequence::fromString(QString::fromStdString(sequence), QKeySequence::PortableText);
+        if (!keySequence.isEmpty()) {
+            combinations.push_back(keySequence[0]);
+        }
+    }
+
+    //! NOTE With several shortcuts, the one with the held modifiers started the scrub, so only its keys stop it
+    const KeyboardModifiers heldModifiers = fromQtModifiers(QGuiApplication::queryKeyboardModifiers());
+    const bool anyMatches = std::any_of(combinations.cbegin(), combinations.cend(), [heldModifiers](const QKeyCombination& c) {
+        return fromQtModifiers(c.keyboardModifiers()) == heldModifiers;
+    });
+
+    ScrubShortcut shortcut;
+    for (const QKeyCombination& combination : combinations) {
+        const KeyboardModifiers modifiers = fromQtModifiers(combination.keyboardModifiers());
+        if (anyMatches && modifiers != heldModifiers) {
+            continue;
+        }
+
+        shortcut.keys.insert(combination.key());
+        shortcut.modifiers |= modifiers;
+    }
+
+    return shortcut;
 }

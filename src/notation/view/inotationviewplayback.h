@@ -21,11 +21,16 @@
  */
 #pragma once
 
+#include <set>
 #include <vector>
 
 #include "async/channel.h"
+#include "async/notification.h"
 #include "global/types/secs.h"
 #include "modularity/imoduleinterface.h"
+
+#include "engraving/editing/editdata.h"
+#include "engraving/types/fraction.h"
 
 namespace mu::engraving {
 class EngravingItem;
@@ -50,5 +55,21 @@ public:
 
     virtual void seekElement(const engraving::EngravingItem* element) = 0;
     virtual void playElements(const std::vector<const engraving::EngravingItem*>& elements) = 0;
+
+    //! NOTE The scrub: while its shortcut is held, the score under the pointer is played
+    virtual bool isScrubbing() const = 0;
+    virtual muse::async::Notification isScrubbingChanged() const = 0;
+    virtual void scrubAt(const engraving::Fraction& tick) = 0;
+    virtual void stopScrub() = 0;
+
+    //! NOTE The keys of the shortcut that holds the scrub: the release of one of them stops it
+    struct ScrubShortcut {
+        std::set<int> keys;
+        engraving::KeyboardModifiers modifiers;
+    };
+
+    //! NOTE The shortcut that started the scrub (of the assigned ones, the one with the held modifiers).
+    //! No keys if it is not known: then the release of any key stops the scrub
+    virtual ScrubShortcut scrubShortcut() const = 0;
 };
 }

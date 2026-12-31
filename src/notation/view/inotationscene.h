@@ -49,6 +49,11 @@ public:
 
     virtual void setViewCursor(ViewCursor cursor) = 0;
 
+    //! NOTE The position of the pointer in the view
+    virtual muse::PointF pointerPosition() const = 0;
+    //! NOTE The view receives the hover events also outside the note input (e.g. while scrubbing)
+    virtual void setHoverTrackingEnabled(bool enabled) = 0;
+
     virtual void startOutgoingDrag(const OutgoingDrag& drag, const muse::PointF& hotSpot) = 0;
     virtual bool isOutgoingDragStarted() const = 0;
     virtual void endOutgoingDrag() = 0;

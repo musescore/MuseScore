@@ -80,6 +80,9 @@ public:
     NotationViewBase* view() const override;
 
     void setViewCursor(ViewCursor cursor) override;
+    //! NOTE The last position set by default
+    muse::PointF pointerPosition() const override;
+    void setHoverTrackingEnabled(bool enabled) override;
 
     void startOutgoingDrag(const OutgoingDrag& drag, const muse::PointF& hotSpot) override;
     bool isOutgoingDragStarted() const override;
@@ -139,6 +142,12 @@ public:
     //! NOTE The last position of the pointer over the view (e.g. the shadow note is shown there after the layout)
     void setLastPointerPosition(const muse::PointF& viewPos);
 
+    bool isHoverTrackingEnabled() const;
+
+    //! NOTE The host lost the keyboard focus, or the application is no longer active: the release of the keys
+    //! is not received, so what is held by a key (the scrub) is stopped
+    void onFocusLost();
+
     // The slots of the controls: nullptr puts the base control back (D7)
     void setNoteInputCursorControl(INotationSceneControlPtr control);
     void setNoteInputRulerControl(INotationSceneControlPtr control);
@@ -182,9 +191,6 @@ protected:
 
     //! NOTE The text is edited: the view accepts the input of the text (e.g. IME, the keyboard on the screen)
     virtual void setTextInputActive(bool active);
-
-    //! NOTE The position of the pointer in the view, the last one set by default
-    virtual muse::PointF pointerPosition() const;
 
     //! NOTE The state of the note input is changed. By default it updates the loop markers, the shadow note and redraws
     virtual void onNoteInputStateChanged();
@@ -238,6 +244,7 @@ private:
     muse::async::Asyncable m_notationReceiver;
 
     muse::PointF m_lastPointerPosition;
+    bool m_isHoverTrackingEnabled = false;
 
     //! NOTE The text input of the host is active (setTextInputActive), while the text of the notation is edited
     bool m_isTextInputActive = false;

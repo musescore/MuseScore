@@ -150,6 +150,8 @@ public:
 
     // NotationSceneBase: the platform part
     void setViewCursor(ViewCursor cursor) override;
+    muse::PointF pointerPosition() const override;
+    void setHoverTrackingEnabled(bool enabled) override;
     void startOutgoingDrag(const OutgoingDrag& drag, const muse::PointF& hotSpot) override;
     bool isOutgoingDragStarted() const override;
     void endOutgoingDrag() override;
@@ -210,7 +212,6 @@ protected:
     void scheduleAdvance() override;
     void onPlayingChanged(bool isPlaying) override;
     void onPlaybackCursorChanged() override;
-    muse::PointF pointerPosition() const override;
     void onNotationSet() override;
     void onNoteInputStateChanged() override;
 
@@ -241,7 +242,11 @@ private:
 
     INotationSceneInputController* inputController() const;
 
+    QCursor scrubCursor() const;
+
     // Input
+    //! NOTE A virtual of the item, not its signal: it is not called on the base scene while the item is destroyed
+    void focusOutEvent(QFocusEvent* event) override;
     void wheelEvent(QWheelEvent* event) override;
     void mousePressEvent(QMouseEvent* event) override;
     void mouseMoveEvent(QMouseEvent* event) override;

@@ -92,6 +92,15 @@ struct PauseAndSelectCommand {
     cprop_decl redirect = PauseCommand(true);
 };
 
+//! While its shortcut is held, the score under the mouse pointer is played
+struct ScrubCommand {
+    cprop_decl id = Command("command://playback/scrub");
+    cprop_decl title = MnemonicString("playback", "Scrub");
+    cprop_decl description = TranslatableString("playback", "Scrub: while the shortcut is held, hear the score under the mouse pointer");
+    cprop_decl decoration = Decoration(muse::ui::IconCode::Code::PLAY);
+    cprop_decl availabilities = Availability::UI;
+};
+
 struct StopCommand {
     cprop_decl id = Command("command://playback/stop");
     cprop_decl title = MnemonicString("playback", "Stop");
