@@ -92,7 +92,7 @@ protected:
 
     Measure* measure(int number, const Score* score = nullptr) const
     {
-        return (score ? score : m_score.get())->crMeasure(number - 1);
+        return (score ? score : m_score.get())->measureAtIdx(number - 1);
     }
 
     System* system(int measureNumber, const Score* score = nullptr) const
@@ -531,7 +531,7 @@ protected:
 
     Measure* measure(int number, const Score* score = nullptr) const
     {
-        Measure* m = m_score->crMeasure(number - 1);
+        Measure* m = m_score->measureAtIdx(number - 1);
         return score ? score->tick2measure(m->tick()) : m;
     }
 

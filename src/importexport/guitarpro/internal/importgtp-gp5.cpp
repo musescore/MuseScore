@@ -1086,7 +1086,10 @@ bool GuitarPro5::read(IODevice* io)
     std::map<int, int> counter;
     for (int i = 0; i < 19; ++i) {
         if (articulations[i] != 0xFFFF) {
-            Measure* measure = toMeasure(score->measure(articulations[i] - 1));
+            Measure* measure = score->measureAtIdx(articulations[i] - 1);
+            if (!measure) {
+                continue;
+            }
             if (i < 4) {
                 Segment* segment = measure->getSegment(SegmentType::BarLine, measure->tick());
                 Symbol* sym = new Symbol(measure);

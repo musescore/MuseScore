@@ -627,12 +627,12 @@ muse::Ret ConverterController::saveRegion(INotationProjectPtr project, const Con
     INotationPtr notation = project->masterNotation()->notation();
     const mu::engraving::Score* score = notation->elements()->msScore();
 
-    Measure* startMeasure = score->crMeasure(static_cast<int>(region.val.start.measureIdx));
+    Measure* startMeasure = score->measureAtIdx(region.val.start.measureIdx);
     if (!startMeasure) {
         startMeasure = score->firstMeasure();
     }
 
-    Measure* endMeasure = score->crMeasure(static_cast<int>(region.val.end.measureIdx));
+    Measure* endMeasure = score->measureAtIdx(region.val.end.measureIdx);
     if (!endMeasure) {
         endMeasure = score->lastMeasure();
     }

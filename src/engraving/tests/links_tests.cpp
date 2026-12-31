@@ -484,7 +484,7 @@ TEST_F(Engraving_LinksTests, DISABLED_testMMRestLink)
     ASSERT_TRUE(score);
 
     // Get item
-    MeasureBase* measureBase2 = score->measure(2);
+    MeasureBase* measureBase2 = score->measureBaseAtIdx(2);
     Measure* measure2 = measureBase2->isMeasure() ? toMeasure(measureBase2) : nullptr;
 
     ASSERT_TRUE(measure2);

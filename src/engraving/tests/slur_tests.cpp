@@ -167,7 +167,7 @@ TEST_F(Engraving_SlurTests, addSlurFromNoteInVoice2)
 {
     MasterScore* score = ScoreRW::readScore(SLUR_DATA_DIR + "addSlurs.mscx");
     ASSERT_TRUE(score);
-    Measure* m4 = score->crMeasure(3);
+    Measure* m4 = score->measureAtIdx(3);
     const std::vector<Chord*> voice2 = addVoice2Quarters(score, m4);
     ASSERT_TRUE(voice2[1] && voice2[2]);
 
@@ -188,7 +188,7 @@ TEST_F(Engraving_SlurTests, addSlursToRangeInTwoVoices)
 {
     MasterScore* score = ScoreRW::readScore(SLUR_DATA_DIR + "addSlurs.mscx");
     ASSERT_TRUE(score);
-    Measure* m4 = score->crMeasure(3);
+    Measure* m4 = score->measureAtIdx(3);
     const std::vector<Chord*> voice2 = addVoice2Quarters(score, m4);
     ASSERT_TRUE(voice2[0] && voice2[3]);
 

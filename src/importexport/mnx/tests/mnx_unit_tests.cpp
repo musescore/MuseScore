@@ -352,15 +352,6 @@ std::string sequencesArray(const std::vector<std::string>& sequences)
     return result + " ]";
 }
 
-const Measure* nthMeasure(const Score* score, size_t index)
-{
-    const Measure* measure = score->firstMeasure();
-    for (size_t i = 0; measure && i < index; ++i) {
-        measure = measure->nextMeasure();
-    }
-    return measure;
-}
-
 // The chords on a track in a measure, in order.
 std::vector<const Chord*> chordsOnTrack(const Measure* measure, track_idx_t track)
 {
@@ -413,13 +404,13 @@ TEST_F(Mnx_UnitTests, directionHintAllocation)
     fixupAndLayoutScore(score.get());
 
     // m1: upper takes voice 1 and lower voice 2, whatever order they are listed in.
-    const Measure* m1 = nthMeasure(score.get(), 0);
+    const Measure* m1 = score->measureAtIdx(0);
     ASSERT_TRUE(m1);
     EXPECT_EQ(firstPitchOnTrack(m1, 0), 72);
     EXPECT_EQ(firstPitchOnTrack(m1, 1), 60);
 
     // m2: upper voices fill voices 1 and 3, then the third takes voice 2 with its stems held up.
-    const Measure* m2 = nthMeasure(score.get(), 1);
+    const Measure* m2 = score->measureAtIdx(1);
     ASSERT_TRUE(m2);
     EXPECT_EQ(firstPitchOnTrack(m2, 0), 84);
     EXPECT_EQ(firstPitchOnTrack(m2, 2), 81);
@@ -432,7 +423,7 @@ TEST_F(Mnx_UnitTests, directionHintAllocation)
     EXPECT_EQ(chordsOnTrack(m2, 0).front()->stemDirection(), DirectionV::AUTO);
 
     // m3: the hinted voices are placed first and fill all four voices, so the unhinted D4 is dropped.
-    const Measure* m3 = nthMeasure(score.get(), 2);
+    const Measure* m3 = score->measureAtIdx(2);
     ASSERT_TRUE(m3);
     EXPECT_EQ(firstPitchOnTrack(m3, 0), 84);
     EXPECT_EQ(firstPitchOnTrack(m3, 2), 81);
@@ -440,14 +431,14 @@ TEST_F(Mnx_UnitTests, directionHintAllocation)
     EXPECT_EQ(firstPitchOnTrack(m3, 3), 60);
 
     // m4: unhinted voices take the lowest voices the lower voice leaves free.
-    const Measure* m4 = nthMeasure(score.get(), 3);
+    const Measure* m4 = score->measureAtIdx(3);
     ASSERT_TRUE(m4);
     EXPECT_EQ(firstPitchOnTrack(m4, 0), 62);
     EXPECT_EQ(firstPitchOnTrack(m4, 1), 60);
     EXPECT_EQ(firstPitchOnTrack(m4, 2), 64);
 
     // m5: a lone lower voice goes to voice 2, over a hidden full-measure rest in voice 1.
-    const Measure* m5 = nthMeasure(score.get(), 4);
+    const Measure* m5 = score->measureAtIdx(4);
     ASSERT_TRUE(m5);
     EXPECT_EQ(firstPitchOnTrack(m5, 1), 60);
     const Segment* first = m5->first(SegmentType::ChordRest);
@@ -606,9 +597,9 @@ TEST_F(Mnx_UnitTests, staffConfigMidMeasureMovesToNextBarline)
 
     const Staff* staff = score->staff(0);
     ASSERT_TRUE(staff);
-    EXPECT_EQ(staff->lines(nthMeasure(score.get(), 0)->tick()), 5);
-    EXPECT_EQ(staff->lines(nthMeasure(score.get(), 1)->tick()), 1);
-    EXPECT_EQ(staff->lines(nthMeasure(score.get(), 2)->tick()), 1);
+    EXPECT_EQ(staff->lines(score->measureAtIdx(0)->tick()), 5);
+    EXPECT_EQ(staff->lines(score->measureAtIdx(1)->tick()), 1);
+    EXPECT_EQ(staff->lines(score->measureAtIdx(2)->tick()), 1);
 }
 
 TEST_F(Mnx_UnitTests, staffConfigExportWritesChangesAndOmitsDefaults)
@@ -622,8 +613,8 @@ TEST_F(Mnx_UnitTests, staffConfigExportWritesChangesAndOmitsDefaults)
                                            u"<staffConfig>/defaults.mnx"));
     ASSERT_TRUE(score);
     fixupAndLayoutScore(score.get());
-    EXPECT_EQ(score->staff(0)->lines(nthMeasure(score.get(), 1)->tick()), 1);
-    EXPECT_EQ(score->staff(0)->lines(nthMeasure(score.get(), 2)->tick()), 5);
+    EXPECT_EQ(score->staff(0)->lines(score->measureAtIdx(1)->tick()), 1);
+    EXPECT_EQ(score->staff(0)->lines(score->measureAtIdx(2)->tick()), 5);
 
     const std::string json = exportMnxJson(score.get());
     ASSERT_FALSE(json.empty());

@@ -1563,7 +1563,7 @@ void GPConverter::addInstrumentChanges()
                 continue;
             }
 
-            Measure* m = _score->crMeasure(bar);
+            Measure* m = _score->measureAtIdx(bar);
             Segment* seg = m->first(SegmentType::ChordRest);
             if (pos != 0) {
                 // searching for correct segment to put instrument change

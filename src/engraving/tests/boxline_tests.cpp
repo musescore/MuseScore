@@ -359,18 +359,9 @@ protected:
         delete m_score;
     }
 
-    Measure* measure(int idx) const
-    {
-        Measure* m = m_score->firstMeasure();
-        for (int i = 0; i < idx; ++i) {
-            m = m->nextMeasure();
-        }
-        return m;
-    }
-
     Chord* chord(int measureIdx, track_idx_t track) const
     {
-        Measure* m = measure(measureIdx);
+        Measure* m = m_score->measureAtIdx(measureIdx);
         return m->findChord(m->tick(), track);
     }
 
@@ -474,7 +465,7 @@ TEST_F(Engraving_EditBoxLineTests, rangeSelectionOverLinkedStavesAddsOneBoxPerSt
 TEST_F(Engraving_EditBoxLineTests, nothingAddedWithoutChordRest)
 {
     // [GIVEN] A selection without chords or rests (a time signature)
-    m_score->select(measure(0)->findSegment(SegmentType::TimeSig, Fraction(0, 1))->element(0), SelectType::SINGLE);
+    m_score->select(m_score->measureAtIdx(0)->findSegment(SegmentType::TimeSig, Fraction(0, 1))->element(0), SelectType::SINGLE);
 
     EXPECT_TRUE(addBoxLines().empty());
     EXPECT_EQ(boxCount(), 0);

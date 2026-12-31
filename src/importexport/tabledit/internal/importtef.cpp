@@ -963,7 +963,7 @@ void TablEdit::createRepeats()
     ReadingList readingList;
     readingList.calculate(tefMeasures.size(), tefReadingList);
     for (size_t i = 0; i < tefMeasures.size(); ++i) {
-        Measure* m { score->crMeasure(static_cast<int>(i)) };
+        Measure* m { score->measureAtIdx(i) };
         m->setRepeatStart(readingList.status().at(i).repeatStart);
         m->setRepeatEnd(readingList.status().at(i).repeatEnd);
         const int repeatCount { readingList.status().at(i).repeatCount };
@@ -980,7 +980,7 @@ void TablEdit::createRepeats()
         }
     }
     if (readingList.status().back().barlineEnd) {
-        Measure* m { score->crMeasure(static_cast<int>(tefMeasures.size()) - 1) };
+        Measure* m { score->measureAtIdx(tefMeasures.size() - 1) };
         m->setEndBarLineType(BarLineType::END, 0);
     }
 }

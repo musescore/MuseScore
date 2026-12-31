@@ -647,8 +647,9 @@ public:
     Measure* firstMeasureMM() const;
     Measure* lastMeasure() const;
     Measure* lastMeasureMM() const;
-    MeasureBase* measure(int idx) const;
-    Measure* crMeasure(int idx) const;
+    MeasureBase* measureBaseAtIdx(size_t idx) const;
+    /// Index among Measures only, skipping frames and other MeasureBases
+    Measure* measureAtIdx(size_t idx) const;
 
     Fraction endTick() const;
 

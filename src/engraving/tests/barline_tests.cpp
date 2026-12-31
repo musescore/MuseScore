@@ -163,10 +163,7 @@ TEST_F(Engraving_BarlineTests, barline03)
     score->endCmd();
 
     // 'go' to 5th measure
-    Measure* msr = score->firstMeasure();
-    for (int i=0; i < 4; i++) {
-        msr = msr->nextMeasure();
-    }
+    Measure* msr = score->measureAtIdx(4);
     // check span data of measure-initial start-repeat bar line
     Segment* seg = msr->findSegment(SegmentType::StartRepeatBarLine, msr->tick());
     ASSERT_TRUE(seg);
@@ -193,10 +190,7 @@ TEST_F(Engraving_BarlineTests, barline04)
 
     score->startCmd(TranslatableString::untranslatable("Engraving barline tests"));
     // 'go' to 5th measure
-    Measure* msr = score->firstMeasure();
-    for (int i=0; i < 4; i++) {
-        msr = msr->nextMeasure();
-    }
+    Measure* msr = score->measureAtIdx(4);
     // check span data of measure-initial start-repeat bar line
     Segment* seg = msr->findSegment(SegmentType::StartRepeatBarLine, msr->tick());
     ASSERT_TRUE(seg);
@@ -234,10 +228,7 @@ TEST_F(Engraving_BarlineTests, barline05)
     score->doLayout();
 
     // 'go' to 4th measure
-    Measure* msr = score->firstMeasure();
-    for (int i=0; i < 3; i++) {
-        msr = msr->nextMeasure();
-    }
+    Measure* msr = score->measureAtIdx(3);
     // create and add a LineBreak element
     LayoutBreak* lb = Factory::createLayoutBreak(msr);
     lb->setLayoutBreakType(LayoutBreakType::LINE);
@@ -354,7 +345,7 @@ TEST_F(Engraving_BarlineTests, barline179726)
     ASSERT_TRUE(bar);
     EXPECT_EQ(bar->barLineType(), BarLineType::NORMAL);
 
-    m = m->nextMeasure();
+    m = score->measureAtIdx(1);
 
     // drop NORMAL onto the END_REPEAT part of an END_START_REPEAT straddling a newline will turn into NORMAL at the end of this meas
     dropNormalBarline(m->findSegment(SegmentType::EndBarLine, m->endTick())->element(0));
@@ -362,7 +353,7 @@ TEST_F(Engraving_BarlineTests, barline179726)
     ASSERT_TRUE(bar);
     EXPECT_EQ(bar->barLineType(), BarLineType::NORMAL);
 
-    m = m->nextMeasure();
+    m = score->measureAtIdx(2);
 
     // but leave START_REPEAT at the beginning of the newline
     bar = static_cast<BarLine*>(m->findSegment(SegmentType::StartRepeatBarLine, m->tick())->element(0));
@@ -375,8 +366,7 @@ TEST_F(Engraving_BarlineTests, barline179726)
     ASSERT_TRUE(bar);
     EXPECT_EQ(bar->barLineType(), BarLineType::NORMAL);
 
-    m = m->nextMeasure();
-    m = m->nextMeasure();
+    m = score->measureAtIdx(4);
 
     // drop NORMAL onto the START_REPEAT part of an END_START_REPEAT straddling a newline will remove the START_REPEAT at the beginning of this measure
     dropNormalBarline(m->findSegment(SegmentType::StartRepeatBarLine, m->tick())->element(0));
@@ -387,7 +377,8 @@ TEST_F(Engraving_BarlineTests, barline179726)
     ASSERT_TRUE(bar);
     EXPECT_EQ(bar->barLineType(), BarLineType::END_REPEAT);
 
-    for (int i = 0; i < 4; i++, m = m->nextMeasure()) {
+    for (size_t i = 4; i < 8; ++i) {
+        m = score->measureAtIdx(i);
         // drop NORMAL onto END_REPEAT, BROKEN, DOTTED, DOUBLE at the end of this meas will turn into NORMAL
         dropNormalBarline(m->findSegment(SegmentType::EndBarLine, m->endTick())->element(0));
         bar = static_cast<BarLine*>(m->findSegment(SegmentType::EndBarLine, m->endTick())->element(0));
@@ -395,7 +386,7 @@ TEST_F(Engraving_BarlineTests, barline179726)
         EXPECT_EQ(bar->barLineType(), BarLineType::NORMAL);
     }
 
-    m = m->nextMeasure();
+    m = score->measureAtIdx(9);
 
     // drop NORMAL onto a START_REPEAT in middle of a line will remove the START_REPEAT at the beginning of this measure
     dropNormalBarline(m->findSegment(SegmentType::StartRepeatBarLine, m->tick())->element(0));

@@ -72,7 +72,7 @@ public:
 
         score->startCmd(TranslatableString::untranslatable("Save hidden parts tests"));
         auto addNote = [score](int measureNumber, staff_idx_t staffIdx) {
-            Segment* segment = score->crMeasure(measureNumber - 1)->first(SegmentType::ChordRest);
+            Segment* segment = score->measureAtIdx(measureNumber - 1)->first(SegmentType::ChordRest);
             score->setNoteRest(segment, staffIdx * VOICES, NoteVal(60), Fraction(1, 4));
         };
         addNote(1, 0);
@@ -134,7 +134,7 @@ public:
 
     bool hasNote(const Score* score, int measureNumber, staff_idx_t staffIdx)
     {
-        const Segment* segment = score->crMeasure(measureNumber - 1)->first(SegmentType::ChordRest);
+        const Segment* segment = score->measureAtIdx(measureNumber - 1)->first(SegmentType::ChordRest);
         const EngravingItem* item = segment->element(staffIdx * VOICES);
         return item && item->isChord();
     }
@@ -157,7 +157,7 @@ TEST_F(Engraving_SaveHiddenPartsTests, SavingDoesNotChangeOrRelayoutTheScore)
     ASSERT_EQ(mmRests(score.get()), (std::vector<std::pair<int, int> > { { 2, 8 } }));
 
     const std::vector<System*> systemsBefore = score->systems();
-    const Measure* mmRestBefore = score->crMeasure(1)->mmRest();
+    const Measure* mmRestBefore = score->measureAtIdx(1)->mmRest();
     const size_t undoStackSizeBefore = score->undoStack()->size();
     const size_t undoStackIndexBefore = score->undoStack()->currentIndex();
 
@@ -167,7 +167,7 @@ TEST_F(Engraving_SaveHiddenPartsTests, SavingDoesNotChangeOrRelayoutTheScore)
     // [THEN] Nothing was re-laid out: re-layout frees systems and MM rests that others (e.g. the playback
     // cursor) may still point to, and must not happen while parts are serialised on other threads
     EXPECT_EQ(score->systems(), systemsBefore);
-    EXPECT_EQ(score->crMeasure(1)->mmRest(), mmRestBefore);
+    EXPECT_EQ(score->measureAtIdx(1)->mmRest(), mmRestBefore);
 
     // [THEN] The score itself is unchanged
     EXPECT_FALSE(score->parts().back()->show());
@@ -209,7 +209,7 @@ TEST_F(Engraving_SaveHiddenPartsTests, EditOnMMRestOfHiddenLayoutSurvivesSaveAnd
     ASSERT_EQ(mmRests(score.get()), (std::vector<std::pair<int, int> > { { 2, 8 } }));
 
     // [GIVEN] Its number has been moved by the user
-    MMRest* mmRest = toMMRest(score->crMeasure(1)->mmRest()->first(SegmentType::ChordRest)->element(0));
+    MMRest* mmRest = toMMRest(score->measureAtIdx(1)->mmRest()->first(SegmentType::ChordRest)->element(0));
     ASSERT_TRUE(mmRest);
     score->startCmd(TranslatableString::untranslatable("Save hidden parts tests"));
     mmRest->undoChangeProperty(Pid::MMREST_NUMBER_OFFSET, Spatium(2.5));
@@ -220,7 +220,7 @@ TEST_F(Engraving_SaveHiddenPartsTests, EditOnMMRestOfHiddenLayoutSurvivesSaveAnd
 
     // [THEN] The edit is kept
     ASSERT_EQ(mmRests(reloaded.get()), (std::vector<std::pair<int, int> > { { 2, 8 } }));
-    const MMRest* reloadedMMRest = toMMRest(reloaded->crMeasure(1)->mmRest()->first(SegmentType::ChordRest)->element(0));
+    const MMRest* reloadedMMRest = toMMRest(reloaded->measureAtIdx(1)->mmRest()->first(SegmentType::ChordRest)->element(0));
     ASSERT_TRUE(reloadedMMRest);
     EXPECT_EQ(reloadedMMRest->getProperty(Pid::MMREST_NUMBER_OFFSET).value<Spatium>(), Spatium(2.5));
 }

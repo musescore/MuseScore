@@ -708,7 +708,7 @@ static void timeDeleteSlurEndpoint(const String& fileName, int measureIdx, const
     const std::vector<Slur*> slursBefore = slurs();
     ASSERT_EQ(slursBefore.size(), 1);
 
-    Measure* measure = score->crMeasure(measureIdx);
+    Measure* measure = score->measureAtIdx(measureIdx);
     ASSERT_TRUE(measure);
     score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving spanners tests"), [&](Transaction& tx) {
         score->select(measure);
@@ -876,7 +876,7 @@ static void timeDeleteSlurToGraceNote(NoteType graceType)
     ASSERT_TRUE(graceBefore ? slursBefore.front()->endCR()->isGrace() : slursBefore.front()->startCR()->isGrace());
 
     // Remove measure 1 (slur start) or measure 3 (slur end); measure 2 is a full-measure rest
-    Measure* measure = score->crMeasure(graceBefore ? 0 : 2);
+    Measure* measure = score->measureAtIdx(graceBefore ? 0 : 2);
     ASSERT_TRUE(measure);
     score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving spanners tests"), [&](Transaction& tx) {
         score->select(measure);
@@ -949,7 +949,7 @@ static void timeDeleteCrossStaffSlur(int measureIdx, NoteType graceType)
     ASSERT_EQ(slursBefore.front()->track(), staff2track(0));
     ASSERT_EQ(slursBefore.front()->track2(), staff2track(1));
 
-    Measure* measure = score->crMeasure(measureIdx);
+    Measure* measure = score->measureAtIdx(measureIdx);
     ASSERT_TRUE(measure);
     score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving spanners tests"), [&](Transaction& tx) {
         score->select(measure);

@@ -1503,38 +1503,43 @@ MeasureBase* Score::firstMM() const
     return m;
 }
 
-//---------------------------------------------------------
-//   measure
-//---------------------------------------------------------
-
-MeasureBase* Score::measure(int idx) const
+MeasureBase* Score::measureBaseAtIdx(size_t idx) const
 {
-    MeasureBase* mb = m_measures.first();
-    for (int i = 0; i < idx; ++i) {
-        mb = mb->next();
-        if (mb == 0) {
-            return 0;
+    const size_t size = static_cast<size_t>(m_measures.size());
+    if (idx >= size) {
+        return nullptr;
+    }
+
+    if (idx < size / 2) {
+        MeasureBase* mb = m_measures.first();
+        for (size_t i = 0; i < idx; ++i) {
+            mb = mb->next();
         }
+        return mb;
+    }
+
+    MeasureBase* mb = m_measures.last();
+    for (size_t i = size - 1; i > idx; --i) {
+        mb = mb->prev();
     }
     return mb;
 }
 
-//---------------------------------------------------------
-//   crMeasure
-//    Returns a measure containing chords and/or rests
-//    by its index, skipping other MeasureBase descendants
-//---------------------------------------------------------
-
-Measure* Score::crMeasure(int idx) const
+Measure* Score::measureAtIdx(size_t idx) const
 {
-    int i = -1;
+    if (idx >= static_cast<size_t>(m_measures.size())) {
+        return nullptr;
+    }
+
+    size_t i = 0;
     for (MeasureBase* mb = m_measures.first(); mb; mb = mb->next()) {
-        if (mb->isMeasure()) {
-            ++i;
-            if (i == idx) {
-                return toMeasure(mb);
-            }
+        if (!mb->isMeasure()) {
+            continue;
         }
+        if (i == idx) {
+            return toMeasure(mb);
+        }
+        ++i;
     }
     return nullptr;
 }

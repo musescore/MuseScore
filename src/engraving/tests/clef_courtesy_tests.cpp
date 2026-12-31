@@ -39,15 +39,6 @@ class Engraving_ClefCourtesyTests : public ::testing::Test
 {
 };
 
-static Measure* getMeasure(Score* score, int idx)
-{
-    Measure* m = score->firstMeasure();
-    for (int i = 0; i < idx - 1; i++) {
-        m = m->nextMeasure();
-    }
-    return m;
-}
-
 static void dropClef(EngravingItem* m, ClefType t)
 {
     Clef* clef = Factory::createClef(m->score()->dummy());   // create a new element, as Measure::drop() will eventually delete it
@@ -74,11 +65,11 @@ TEST_F(Engraving_ClefCourtesyTests, clef_courtesy01)
     ASSERT_TRUE(score);
 
     // drop G1 clef to 4th measure
-    Measure* m1 = getMeasure(score, 4);
+    Measure* m1 = score->measureAtIdx(3);
     dropClef(m1, ClefType::G8_VA);
 
     // drop G clef to 7th measure
-    Measure* m2 = getMeasure(score, 7);
+    Measure* m2 = score->measureAtIdx(6);
     dropClef(m2, ClefType::G);
 
     // check the required courtesy clef is there and it is shown
@@ -142,10 +133,7 @@ TEST_F(Engraving_ClefCourtesyTests, clef_courtesy02)
     ASSERT_TRUE(score);
 
     // 'go' to 4th measure
-    Measure* m1 = score->firstMeasure();
-    for (int i=0; i < 3; i++) {
-        m1 = m1->nextMeasure();
-    }
+    Measure* m1 = score->measureAtIdx(3);
     // make a clef-drop object and drop it to the measure
     Clef* clef = Factory::createClef(score->dummy());   // create a new element, as Measure::drop() will eventually delete it
     clef->setClefType(ClefType::G8_VA);
@@ -155,10 +143,7 @@ TEST_F(Engraving_ClefCourtesyTests, clef_courtesy02)
     m1->drop(score->transactionManager()->currentOrDummyTransaction(), dropData);
 
     // 'go' to 7th measure
-    Measure* m2 = m1;
-    for (int i=0; i < 3; i++) {
-        m2 = m2->nextMeasure();
-    }
+    Measure* m2 = score->measureAtIdx(6);
     // make a clef-drop object and drop it to the measure
     clef = Factory::createClef(score->dummy());   // create a new element, as Measure::drop() will eventually delete it
     clef->setClefType(ClefType::G);
@@ -285,7 +270,7 @@ TEST_F(Engraving_ClefCourtesyTests, clef_courtesy04)
     Segment* seg = nullptr;
 
     // drop G1 clef to 4th measure, track 0 and track 4
-    Measure* m1 = getMeasure(score, 4);
+    Measure* m1 = score->measureAtIdx(3);
     seg = m1->findSegment(SegmentType::HeaderClef, m1->tick());
     ASSERT_TRUE(seg) << "No SegClef in measure 4.";
     clef = toClef(seg->element(0));
@@ -296,7 +281,7 @@ TEST_F(Engraving_ClefCourtesyTests, clef_courtesy04)
     dropClef(clef, ClefType::G8_VA);
 
     // drop G clef to 7th measure, track 4
-    Measure* m2 = getMeasure(score, 7);
+    Measure* m2 = score->measureAtIdx(6);
     seg = m2->findSegment(SegmentType::HeaderClef, m2->tick());
     ASSERT_TRUE(seg) << "No SegClef in measure 7.";
     clef = toClef(seg->element(4));
@@ -339,7 +324,7 @@ TEST_F(Engraving_ClefCourtesyTests, clef_courtesy04)
     EXPECT_GT(clef->ldata()->bbox().width(), 0) << "Courtesy clef in measure 3, track 4, is hidden when showCourtesy is true.";
 
     // drop clefs after a horizontal frame
-    Measure* m3 = getMeasure(score, 8);
+    Measure* m3 = score->measureAtIdx(7);
     seg = m3->findSegment(SegmentType::HeaderClef, m3->tick());
     ASSERT_TRUE(seg) << "No SegClef in measure 8.";
     // drop G clef to 8th measure, track 0
@@ -379,7 +364,7 @@ TEST_F(Engraving_ClefCourtesyTests, clef_courtesy04)
     ASSERT_TRUE(clef) << "No courtesy clef element in measure 6, track 4.";
     EXPECT_DOUBLE_EQ(clef->ldata()->bbox().width(), 0.) << "Courtesy clef in measure 6, track 4, is NOT hidden.";
 
-    Measure* m4 = getMeasure(score, 9);
+    Measure* m4 = score->measureAtIdx(8);
     // drop G1 clef to 9th measure, track 0
     dropClef(m4, ClefType::G8_VA);
     m = m4->prevMeasure();

@@ -117,8 +117,7 @@ TEST_F(Engraving_MeasureTests, insertBfClefChange)
     EXPECT_TRUE(ScoreRW::saveScore(score, "measure-insert_bf_clef-before.mscx"));
 
     // 4th measure
-    Measure* m = score->firstMeasure()->nextMeasure();
-    m = m->nextMeasure()->nextMeasure();
+    Measure* m = score->measureAtIdx(3);
     score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction& tx) {
         score->insertMeasure(tx, m);
     });
@@ -130,7 +129,7 @@ TEST_F(Engraving_MeasureTests, insertBfClefChange)
     EXPECT_TRUE(ScoreComp::saveCompareScore(score, "measure-insert_bf_clef_undo.mscx", "measure-insert_bf_clef-before.mscx",
                                             /*compareWithSavedFile*/ true));
 
-    m = score->firstMeasure()->nextMeasure()->nextMeasure()->nextMeasure()->nextMeasure()->nextMeasure();
+    m = score->measureAtIdx(5);
     score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction& tx) {
         score->insertMeasure(tx, m);
     });
@@ -152,8 +151,7 @@ TEST_F(Engraving_MeasureTests, insertBfKeyChange)
     EXPECT_TRUE(ScoreRW::saveScore(score, "measure-insert_bf_key-before.mscx"));
 
     // 4th measure
-    Measure* m = score->firstMeasure()->nextMeasure();
-    m = m->nextMeasure()->nextMeasure();
+    Measure* m = score->measureAtIdx(3);
     score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction& tx) {
         score->insertMeasure(tx, m);
     });
@@ -167,7 +165,7 @@ TEST_F(Engraving_MeasureTests, insertBfKeyChange)
     EXPECT_TRUE(ScoreComp::saveCompareScore(score, "measure-insert_bf_key_undo.mscx", "measure-insert_bf_key-before.mscx",
                                             /*compareWithSavedFile*/ true));
 
-    m = score->firstMeasure()->nextMeasure()->nextMeasure()->nextMeasure()->nextMeasure()->nextMeasure();
+    m = score->measureAtIdx(5);
     score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction& tx) {
         score->insertMeasure(tx, m);
     });
@@ -469,7 +467,7 @@ TEST_F(Engraving_MeasureTests, undoDelInitialVBox_269919)
     EXPECT_TRUE(ScoreRW::saveScore(score, "undoDelInitialVBox_269919-before.mscx"));
 
     // 1. delete initial VBox
-    MeasureBase* initialVBox = score->measure(0);
+    MeasureBase* initialVBox = score->measureBaseAtIdx(0);
     score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction& tx) {
         score->select(initialVBox);
         score->cmdDeleteSelection(tx);
@@ -620,7 +618,7 @@ TEST_F(Engraving_MeasureTests, MMRestEndOfMeasureTS) {
     MasterScore* score = ScoreRW::readScore(MEASURE_DATA_DIR + "mmrEndOfMeasureTimeSig.mscz");
     ASSERT_TRUE(score);
 
-    Measure* m3 = score->crMeasure(2);
+    Measure* m3 = score->measureAtIdx(2);
     ASSERT_TRUE(m3);
     EXPECT_FALSE(m3->isMMRest());
     Segment* tsSeg = m3->findSegmentR(SegmentType::TimeSig, m3->ticks());
@@ -675,7 +673,7 @@ TEST_F(Engraving_MeasureTests, MMRestContinuationCourtesies) {
     };
 
     // Check end of measure courtesies
-    Measure* m2 = score->crMeasure(1);
+    Measure* m2 = score->measureAtIdx(1);
     ASSERT_TRUE(m2);
     EXPECT_FALSE(m2->isMMRest());
     checkSegmentsAndItems(m2, false);
@@ -712,7 +710,7 @@ TEST_F(Engraving_MeasureTests, deleteBreathInMMRest)
     score->setLayoutAll();
     score->endCmd();
 
-    Measure* m2 = score->crMeasure(2);
+    Measure* m2 = score->measureAtIdx(2);
     ASSERT_TRUE(m2);
     Measure* m2MM = m2->coveringMMRestOrThis();
     Segment* breathSeg2 = m2MM->findSegmentR(SegmentType::Breath, m2MM->ticks());
@@ -726,7 +724,7 @@ TEST_F(Engraving_MeasureTests, deleteBreathInMMRest)
         score->cmdDeleteSelection(tx);
     });
 
-    Measure* m4 = score->crMeasure(4);
+    Measure* m4 = score->measureAtIdx(4);
     ASSERT_TRUE(m4);
     Measure* m4MM = m4->coveringMMRestOrThis();
     Segment* breathSeg4 = m4MM->findSegmentR(SegmentType::Breath, m4MM->ticks());
@@ -737,7 +735,7 @@ TEST_F(Engraving_MeasureTests, deleteBreathInMMRest)
 
     score->undoRedo(true, 0);
 
-    Measure* m2After = score->crMeasure(2);
+    Measure* m2After = score->measureAtIdx(2);
     ASSERT_TRUE(m2After);
     Measure* m2MMAfter = m2After->coveringMMRestOrThis();
     Segment* breathSeg2After = m2MMAfter->findSegmentR(SegmentType::Breath, m2MMAfter->ticks());
@@ -746,7 +744,7 @@ TEST_F(Engraving_MeasureTests, deleteBreathInMMRest)
     ASSERT_TRUE(breath2After);
     EXPECT_TRUE(breath2After->isBreath());
 
-    Measure* m4After = score->crMeasure(4);
+    Measure* m4After = score->measureAtIdx(4);
     ASSERT_TRUE(m4After);
     Measure* m4MMAfter = m4After->coveringMMRestOrThis();
     Segment* breathSeg4After = m4MMAfter->findSegmentR(SegmentType::Breath, m4MMAfter->ticks());
@@ -761,7 +759,7 @@ TEST_F(Engraving_MeasureTests, deleteBreathInMMRest)
 TEST_F(Engraving_MeasureTests, breathInPart)
 {
     auto findBreath = [](Score* score, int measureIdx) -> Breath* {
-        Measure* m = score->crMeasure(measureIdx);
+        Measure* m = score->measureAtIdx(measureIdx);
         if (!m) {
             return nullptr;
         }
@@ -777,7 +775,7 @@ TEST_F(Engraving_MeasureTests, breathInPart)
 
     // Add a breath to measure 2
     {
-        Measure* m = score->crMeasure(2);
+        Measure* m = score->measureAtIdx(2);
         ASSERT_TRUE(m);
         ChordRest* cr = m->findChordRest(m->tick(), 0);
         ASSERT_TRUE(cr);
@@ -803,7 +801,7 @@ TEST_F(Engraving_MeasureTests, breathInPart)
 
     // Add breath with different symbol to measure 4
     {
-        Measure* m = score->crMeasure(4);
+        Measure* m = score->measureAtIdx(4);
         ASSERT_TRUE(m);
         ChordRest* cr = m->findChordRest(m->tick(), 0);
         ASSERT_TRUE(cr);
@@ -890,8 +888,8 @@ TEST_F(Engraving_MeasureTests, mmrestResize)
     ASSERT_EQ(score->nmeasures(), 10u);
 
     Measure* m1 = score->firstMeasure();
-    Measure* m4 = score->crMeasure(3);
-    Measure* m5 = score->crMeasure(4);
+    Measure* m4 = score->measureAtIdx(3);
+    Measure* m5 = score->measureAtIdx(4);
     ASSERT_TRUE(m1 && m4 && m5);
 
     auto mmRestSymbol = [m1]() -> MMRest* {
@@ -940,8 +938,8 @@ TEST_F(Engraving_MeasureTests, mmrestBeforeHiddenFrame)
     score->appendStaff(Factory::createStaff(part));
     score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving measure tests"), [&](Transaction& tx) {
         score->appendMeasures(tx, 16);
-        score->insertBox(tx, ElementType::VBOX, score->crMeasure(8));
-        score->crMeasure(8)->undoChangeProperty(Pid::BREAK_MMR, true);
+        score->insertBox(tx, ElementType::VBOX, score->measureAtIdx(8));
+        score->measureAtIdx(8)->undoChangeProperty(Pid::BREAK_MMR, true);
         score->undoChangeStyleVal(Sid::createMultiMeasureRests, true);
     });
     Measure* m1 = score->firstMeasure();
@@ -954,7 +952,7 @@ TEST_F(Engraving_MeasureTests, mmrestBeforeHiddenFrame)
 
     // [THEN] The rest still ends at measure 8
     ASSERT_TRUE(m1->mmRest());
-    EXPECT_EQ(m1->mmRest()->mmRestLast(), score->crMeasure(7));
+    EXPECT_EQ(m1->mmRest()->mmRestLast(), score->measureAtIdx(7));
     EXPECT_EQ(m1->mmRest()->mmRestCount(), 8);
 }
 
@@ -977,7 +975,7 @@ TEST_F(Engraving_MeasureTests, mmrestTimeSigSaveReload)
     ts->setSig(Fraction(3, 4), TimeSigType::NORMAL);
 
     score->startCmd(TranslatableString::untranslatable("Engraving measure tests"));
-    EditTimeSig::addTimeSig(score->transactionManager()->currentOrDummyTransaction(), score.get(), score->crMeasure(1), 0, ts, false);
+    EditTimeSig::addTimeSig(score->transactionManager()->currentOrDummyTransaction(), score.get(), score->measureAtIdx(1), 0, ts, false);
     score->endCmd();
 
     // [WHEN] MM rests are turned on

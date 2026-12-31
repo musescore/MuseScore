@@ -94,19 +94,11 @@ TEST_F(Engraving_LyricsTests, PartialLyricsLineVerse)
 // editLyrics.mscx, in quarters: m1 "a" "b" - -, m2 (start repeat) - - - -, m3 (1st volta, end repeat) - - - "c",
 // m4 (2nd volta) - - - "e". All lyrics are verse 1, single, below
 
-static Measure* measureAt(Score* score, size_t index)
-{
-    Measure* m = score->firstMeasure();
-    for (size_t i = 0; m && i < index; ++i) {
-        m = m->nextMeasure();
-    }
-    return m;
-}
-
 static ChordRest* chordRestAt(Score* score, size_t measureIndex, size_t index)
 {
     size_t i = 0;
-    for (Segment* s = measureAt(score, measureIndex)->first(SegmentType::ChordRest); s; s = s->next(SegmentType::ChordRest)) {
+    for (Segment* s = score->measureAtIdx(measureIndex)->first(SegmentType::ChordRest); s;
+         s = s->next(SegmentType::ChordRest)) {
         if (i++ == index) {
             return toChordRest(s->element(0));
         }

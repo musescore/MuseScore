@@ -58,7 +58,7 @@ TEST_F(Engraving_CourtesyChangesTests, toggleCourtesies) {
     score->startCmd(TranslatableString::untranslatable("Courtesy changes"));
     score->style().set(Sid::showCourtesiesRepeats, true);
     score->endCmd();
-    Measure* m2 = toMeasure(score->measure(2));
+    Measure* m2 = toMeasure(score->measureBaseAtIdx(2));
     ASSERT_TRUE(m2);
     Segment* m2ClefRepeat = m2->findSegmentR(SegmentType::ClefRepeatAnnounce, m2->ticks());
     Segment* m2KsRepeat = m2->findSegmentR(SegmentType::KeySigRepeatAnnounce, m2->ticks());
@@ -74,7 +74,7 @@ TEST_F(Engraving_CourtesyChangesTests, toggleCourtesies) {
     score->startCmd(TranslatableString::untranslatable("Courtesy changes"));
     score->style().set(Sid::showCourtesiesOtherJumps, true);
     score->endCmd();
-    Measure* m4 = toMeasure(score->measure(4));
+    Measure* m4 = toMeasure(score->measureBaseAtIdx(4));
     ASSERT_TRUE(m4);
     Segment* m4KsRepeat = m4->findSegmentR(SegmentType::KeySigRepeatAnnounce, m4->ticks());
     Segment* m4TsRepeat = m4->findSegmentR(SegmentType::TimeSigRepeatAnnounce, m4->ticks());
@@ -83,7 +83,7 @@ TEST_F(Engraving_CourtesyChangesTests, toggleCourtesies) {
     ASSERT_TRUE(m4TsRepeat);
     EXPECT_TRUE(m4TsRepeat->enabled());
 
-    Measure* m5 = toMeasure(score->measure(5));
+    Measure* m5 = toMeasure(score->measureBaseAtIdx(5));
     ASSERT_TRUE(m5);
     Segment* m5ClefRepeat = m5->findSegmentR(SegmentType::ClefRepeatAnnounce, m5->ticks());
     Segment* m5KsRepeat = m5->findSegmentR(SegmentType::KeySigRepeatAnnounce, m5->ticks());
@@ -99,7 +99,7 @@ TEST_F(Engraving_CourtesyChangesTests, toggleCourtesies) {
     score->startCmd(TranslatableString::untranslatable("Courtesy changes"));
     score->style().set(Sid::showCourtesiesAfterCancellingRepeats, true);
     score->endCmd();
-    Measure* m3 = toMeasure(score->measure(3));
+    Measure* m3 = toMeasure(score->measureBaseAtIdx(3));
     ASSERT_TRUE(m3);
     Segment* m3ClefRepeat = m3->findSegmentR(SegmentType::ClefStartRepeatAnnounce, Fraction(0, 1));
     Segment* m3KsRepeat = m3->findSegmentR(SegmentType::KeySigStartRepeatAnnounce, Fraction(0, 1));
@@ -119,7 +119,7 @@ TEST_F(Engraving_CourtesyChangesTests, toggleCourtesies) {
     ASSERT_TRUE(m5TsRepeatStart);
     EXPECT_TRUE(m5TsRepeatStart->enabled());
 
-    Measure* m6 = toMeasure(score->measure(6));
+    Measure* m6 = toMeasure(score->measureBaseAtIdx(6));
     ASSERT_TRUE(m6);
     Segment* m6ClefRepeat = m6->findSegmentR(SegmentType::ClefStartRepeatAnnounce, Fraction(0, 1));
     Segment* m6KsRepeat = m6->findSegmentR(SegmentType::KeySigStartRepeatAnnounce, Fraction(0, 1));
@@ -138,9 +138,9 @@ TEST_F(Engraving_CourtesyChangesTests, placementBetweenRepeats) {
 
     ASSERT_TRUE(score);
 
-    Measure* m0 = toMeasure(score->measure(0));
+    Measure* m0 = toMeasure(score->measureBaseAtIdx(0));
     ASSERT_TRUE(m0);
-    Measure* m1 = toMeasure(score->measure(1));
+    Measure* m1 = toMeasure(score->measureBaseAtIdx(1));
     ASSERT_TRUE(m1);
 
     EXPECT_FALSE(m0->findSegmentR(SegmentType::Clef, m0->ticks()));
