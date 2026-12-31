@@ -22,6 +22,7 @@
 
 #pragma once
 
+#include "global/async/promise.h"
 #include "global/modularity/ioc.h"
 #include "rcommand/icommandsregister.h"
 #include "shortcuts/icommandshortcutsregister.h"
@@ -32,8 +33,6 @@
 
 #include "engraving/dom/chord.h"
 #include "engraving/dom/drumset.h"
-
-#include "types/retval.h"
 
 namespace mu::notation {
 class PercussionUtilities : public muse::Contextable
