@@ -41,6 +41,8 @@ var Parts = require("steps/Parts.js")
 var Instruments = require("steps/Instruments.js")
 var engraving = require("MuseApi.Engraving")
 
+const FILE_NAME = "TC15_TransposingInstruments.mscz"
+
 const TOGGLE_CONCERT_PITCH = "command://notation/toggle-concert-pitch"
 const RESPELL_SHARPS = "command://notation/respell-pitches/sharps"
 const RESPELL_FLATS = "command://notation/respell-pitches/flats"
@@ -276,6 +278,19 @@ function stateLines()
     return lines
 }
 
+//! NOTE Everything compared after reopening: the content of the score, then the key and
+//! every note of each staff (the Piano has two)
+function savedLinesOf(score)
+{
+    var lines = ["concert pitch " + concertPitchOf(score), "instruments " + instrumentNames()]
+                .concat(ScoreContent.contentLines(score))
+    for (var s = 0; s < score.nstaves; ++s) {
+        var staff = { startTrack: s * 4 }
+        lines.push("staff " + s + " keys " + keysOf(staff), "staff " + s + " notes " + notesOf(staff))
+    }
+    return lines
+}
+
 function instrumentNames()
 {
     var names = []
@@ -290,6 +305,7 @@ var startLines = []
 var beforeAddLines = []
 var beforeAddNames = ""
 var finalLines = []
+var savedLines = []
 var piccoloNotes = ""
 
 //! NOTE "pitch/tpc1/tpc2 ..." of the part's notes from the `from`-th one (0-based)
@@ -317,7 +333,7 @@ function pasteAt(p)
 var testCase = {
     name: "TC15: Transposing instruments",
     description: "Concert pitch, note entry in both pitch modes, key changes, respelling, copy and paste, transposing a selection, "
-                 + "adding and removing an instrument, concert pitch in parts",
+                 + "adding and removing an instrument, concert pitch in parts, save, close and reopen",
     steps: [
         {name: "Close score (if opened) and go to home to start", func: function() {
             Project.closeIfOpened()
@@ -553,6 +569,29 @@ var testCase = {
         {name: "Redo all", func: function() {
             UndoRedo.redoAll()
             ScoreContent.expectSameLines(finalLines, stateLines(), "after redo all")
+        }},
+        {name: "Save", func: function() {
+            savedLines = savedLinesOf(engraving.curScore)
+            api.testflow.saveProject(FILE_NAME)
+            api.testflow.seeChanges()
+        }},
+        {name: "Close", func: function() {
+            api.dispatcher.dispatch(Commands.PROJECT_CLOSE_COMMAND)
+            api.testflow.seeChanges()
+            //! NOTE If the score wasn't saved, a "save changes?" question would keep it open
+            expect(!Project.isOpened(), "the score is still open after closing")
+        }},
+        {name: "Reopen from Recent scores", func: function() {
+            Home.goToHome()
+            api.testflow.seeChanges()
+            Home.openLastProject()
+            expect(waitForProject(10000), "the score did not reopen")
+            api.testflow.seeChanges()
+            Parts.goToMainScore()
+        }},
+        {name: "Check the reopened score: written keys, pitches and spellings", func: function() {
+            ScoreContent.expectSameLines(savedLines, savedLinesOf(engraving.curScore), "after reopen")
+            expectConcertPitch(false)
         }}
     ]
 }

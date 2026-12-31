@@ -34,6 +34,8 @@ var UndoRedo = require("steps/UndoRedo.js")
 var Commands = require("steps/Commands.js")
 var engraving = require("MuseApi.Engraving")
 
+const FILE_NAME = "TC14_GuitarTabCustomPart.mscz"
+
 const OPEN_PARTS_COMMAND = "command://notation/open-parts"
 const ADD_CHORD_SYMBOL_COMMAND = "command://notation/add-chord-symbol"
 const ADD_FRETBOARD_DIAGRAM_COMMAND = "command://notation/add-fretboard-diagram"
@@ -313,11 +315,72 @@ function chordLines(score, staff)
     return ScoreContent.contentLines(score, staff).filter(function(l) { return l.indexOf("chord") !== -1 })
 }
 
+//! NOTE Every fretboard diagram of a score in full: chord, dots, markers and barres
+function fretDiagramLines(score)
+{
+    var lines = []
+    for (var m = score.firstMeasure; m; m = m.nextMeasure) {
+        for (var seg = m.firstSegment; seg; seg = seg.nextInMeasure) {
+            var anns = seg.annotations
+            for (var i = 0; i < anns.length; ++i) {
+                var fd = anns[i]
+                if (fd.type === engraving.Element.FRET_DIAGRAM) {
+                    lines.push("fretboard diagram @" + seg.tick + " staff " + fd.staffIdx + " " + fd.harmonyPlainText
+                               + " strings " + fd.strings + " frets " + fd.frets + " offset " + fd.fretOffset
+                               + " dots " + JSON.stringify(fd.dots()) + " markers " + JSON.stringify(fd.markers())
+                               + " barres " + JSON.stringify(fd.barres()))
+                }
+            }
+        }
+    }
+    return lines
+}
+
+//! NOTE The key at every measure and the string/fret of every note, one line of each per staff
+function staffLines(score)
+{
+    var lines = []
+    var cursor = score.newCursor()
+    for (var s = 0; s < score.nstaves; ++s) {
+        cursor.track = s * 4
+        var keys = []
+        for (var m = score.firstMeasure; m; m = m.nextMeasure) {
+            cursor.rewindToTick(m.firstSegment.tick)
+            keys.push(cursor.keySignature)
+        }
+        var frets = []
+        cursor.rewind(0)
+        while (cursor.segment) {
+            var el = cursor.element
+            if (el && el.type === engraving.Element.CHORD) {
+                for (var n = 0; n < el.notes.length; ++n) {
+                    frets.push(el.notes[n].string + "/" + el.notes[n].fret)
+                }
+            }
+            cursor.next()
+        }
+        lines.push("staff " + s + " keys " + keys.join(" "), "staff " + s + " string/fret " + frets.join(" "))
+    }
+    return lines
+}
+
+//! NOTE Everything compared after reopening, for the score or the part
+function savedLinesOf(score)
+{
+    return [stateOf(score), "measure lengths " + measureLengths(score, score.nmeasures)]
+           .concat(ScoreContent.contentLines(score), staffLines(score), fretDiagramLines(score))
+}
+
 //! NOTE What the test expects at the end, before undo all
 var finalScoreState = ""
 var finalPartState = ""
 var finalScoreLines = []
 var finalPartLines = []
+
+//! NOTE What was saved, to compare after reopening
+var savedScore = []
+var savedPart = []
+var savedPartTitle = ""
 
 //! NOTE The template's content, to compare with after undo all
 var templateLines = []
@@ -326,7 +389,7 @@ var testCase = {
     name: "TC14: Guitar + Tablature with a custom part",
     description: "Start from the Guitar + Tablature template, add Voice and Piano, make a custom part with Voice and the guitar tab only, "
                  + "reorder instruments in the part and in the score, add notes, chord symbols, fretboard diagrams and a legend, "
-                 + "change key and time signatures, delete and add a fretboard diagram, then undo all and redo all",
+                 + "change key and time signatures, delete and add a fretboard diagram, then undo all and redo all, save, close and reopen",
     steps: [
         {name: "Close score (if opened) and go to home to start", func: function() {
             Project.closeIfOpened()
@@ -544,6 +607,32 @@ var testCase = {
             expectEqual(finalPartState, stateOf(thePart()), "part after redo all")
             ScoreContent.expectSameLines(finalScoreLines, ScoreContent.contentLines(engraving.curScore), "score content after redo all")
             ScoreContent.expectSameLines(finalPartLines, ScoreContent.contentLines(thePart()), "part content after redo all")
+        }},
+        {name: "Save", func: function() {
+            savedScore = savedLinesOf(engraving.curScore)
+            savedPart = savedLinesOf(thePart())
+            savedPartTitle = Parts.list()[0].title
+            api.testflow.saveProject(FILE_NAME)
+            api.testflow.seeChanges()
+        }},
+        {name: "Close", func: function() {
+            api.dispatcher.dispatch(Commands.PROJECT_CLOSE_COMMAND)
+            api.testflow.seeChanges()
+            //! NOTE If the score wasn't saved, a "save changes?" question would keep it open
+            expect(!Project.isOpened(), "the score is still open after closing")
+        }},
+        {name: "Reopen from Recent scores", func: function() {
+            Home.goToHome()
+            api.testflow.seeChanges()
+            Home.openLastProject()
+            expect(waitForProject(10000), "the score did not reopen")
+            api.testflow.seeChanges()
+            Parts.goToMainScore()
+        }},
+        {name: "Check the reopened score and part", func: function() {
+            ScoreContent.expectSameLines(savedScore, savedLinesOf(engraving.curScore), "after reopen, score")
+            ScoreContent.expectSameLines(savedPart, savedLinesOf(thePart()), "after reopen, part")
+            expectEqual(savedPartTitle, Parts.list()[0].title, "part name after reopen")
         }}
     ]
 };
