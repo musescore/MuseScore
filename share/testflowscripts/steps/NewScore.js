@@ -50,6 +50,38 @@ function selectInstrument(instrument)
     Navigation.triggerControl("NewScoreDialog", "InstrumentsView", instrument)
 }
 
+function activeControlIn(panel)
+{
+    var controls = api.navigation.controls("NewScoreDialog", panel)
+    for (var i = 0; i < controls.length; ++i) {
+        if (controls[i].active) {
+            return controls[i]
+        }
+    }
+    return null
+}
+
+//! NOTE The instruments panel also has the search field (above the instruments)
+//! and dropdowns (in the row of an instrument, to the right of it)
+function goToNearestInstrument(see_msec)
+{
+    if (api.navigation.activeControl() === "SearchInstruments") {
+        api.navigation.down()
+        api.testflow.seeChanges(see_msec)
+    }
+
+    var control = activeControlIn("InstrumentsView")
+    while (control && control.index.column > 0) {
+        api.navigation.left()
+        api.testflow.seeChanges(see_msec)
+        control = activeControlIn("InstrumentsView")
+    }
+
+    if (!control || control.name === "SearchInstruments") {
+        api.testflow.error("new score error: not an instrument: " + api.navigation.activeControl())
+    }
+}
+
 module.exports = {
     openNewScoreDialog: function()
     {
@@ -68,7 +100,12 @@ module.exports = {
 
     done: function()
     {
-        Navigation.triggerControl("NewScoreDialog", "BottomPanel", "Done")
+        Navigation.goToControl("NewScoreDialog", "BottomPanel", "Done")
+        var button = activeControlIn("BottomPanel")
+        if (!button || !button.enabled) {
+            api.testflow.error("new score error: the Done button is disabled, no instruments or template are chosen")
+        }
+        Navigation.trigger()
     },
 
     selectFamily: selectFamily,
@@ -105,6 +142,7 @@ module.exports = {
 
             if (api.navigation.activeControl() === "genreBox") {
                 api.navigation.down()
+                api.testflow.seeChanges(see_msec)
             }
 
             api.navigation.trigger()
@@ -123,11 +161,13 @@ module.exports = {
                 api.testflow.seeChanges(see_msec)
             }
 
-            if (api.navigation.activeControl() === "SearchInstruments") {
-                api.navigation.down()
-            }
+            goToNearestInstrument(see_msec)
 
             api.navigation.trigger()
+
+            //! NOTE The commands are executed asynchronously, without waiting
+            //! the trigger would go to the family selected for the next instrument
+            api.testflow.seeChanges(see_msec)
 
             api.context.setStepVal("instrument_" + i, api.navigation.activeControl())
 
