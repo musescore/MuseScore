@@ -989,7 +989,7 @@ void ScoreAutomationController::addHairpinPoints(const HairpinInfo& info, const 
 
     // --- Determine valueFrom
     const AutomationPoint* prevPoint = activePoint(ctx.curves, key, info.from);
-    const real_t prevOutValue = prevPoint ? prevPoint->value.outValue : real_t(0.0);
+    const real_t prevOutValue = prevPoint ? prevPoint->value.outValue : NATURAL_DYNAMIC_VALUE;
 
     // If the hairpin has no specific start value, use the currently-applicable value at the start tick of the hairpin
     const real_t valueFrom = info.nominalValueFrom.value_or(prevOutValue);

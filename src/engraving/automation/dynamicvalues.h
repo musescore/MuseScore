@@ -27,6 +27,8 @@
 #include <utility>
 
 namespace mu::engraving {
+inline constexpr real_t NATURAL_DYNAMIC_VALUE = real_t::make(0.5);
+
 // Normalized [0.0, 1.0] dynamic levels, aligned with MPE dynamic level percentages (5% steps starting at 17.5%)
 inline const std::unordered_map<DynamicType, real_t> ORDINARY_DYNAMIC_VALUES {
     { DynamicType::N,      0.000 },
