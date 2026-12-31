@@ -110,7 +110,7 @@ TEST_F(Engraving_SlurTests, paletteSlurClearsArticulationsAtBothEndpoints)
         SCOPED_TRACE(test.palette);
         SCOPED_TRACE(test.startPitch);
         SCOPED_TRACE(test.endPitch);
-        std::unique_ptr<MasterScore> score(ScoreRW::readScore(u"beam_data/jianpuBeam.mscx"));
+        std::unique_ptr<MasterScore> score(ScoreRW::readScore("beam_data/jianpuBeam.mscx"));
         ASSERT_TRUE(score);
         Measure* measure = score->firstMeasure();
         Chord* start = toChord(chordRestAt(measure, 0));
