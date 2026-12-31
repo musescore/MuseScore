@@ -2318,76 +2318,69 @@ void Score::cmdRemoveStaff(staff_idx_t staffIdx)
     undoRemoveStaff(s);
 }
 
-void Score::sortSystemObjects(std::vector<staff_idx_t>& dst)
+std::vector<EngravingItem*> Score::linkedSystemObjects(staff_idx_t staffIdx) const
 {
-    std::vector<staff_idx_t> moveTo;
-    for (const Staff* staff : m_systemObjectStaves) {
-        staff_idx_t oldStaffIdx = staff->idx();
-        staff_idx_t newStaffIfx = oldStaffIdx < dst.size() ? dst[oldStaffIdx] : muse::nidx;
+    std::vector<EngravingItem*> result;
+    const track_idx_t track = staff2track(staffIdx);
 
-        if (muse::contains(moveTo, newStaffIfx)) {
-            newStaffIfx = muse::nidx;
+    for (Measure* m = firstMeasure(); m; m = m->nextMeasure()) {
+        for (EngravingItem* e : m->el()) {
+            if ((e->isJump() || e->isMarker()) && e->isLinked() && e->track() == track) {
+                result.push_back(e);
+            }
         }
 
-        moveTo.push_back(newStaffIfx);
+        for (Segment* s = m->first(); s; s = s->next()) {
+            for (EngravingItem* e : s->annotations()) {
+                if ((e->isRehearsalMark() || e->isSystemText() || e->isTripletFeel() || e->isTempoText() || isSystemTextLine(e))
+                    && e->isLinked() && e->track() == track) {
+                    result.push_back(e);
+                }
+            }
+        }
     }
 
-    for (staff_idx_t i = 0; i < m_systemObjectStaves.size(); i++) {
-        if (moveTo[i] == m_systemObjectStaves[i]->idx()) {
-            // this sysobj staff doesn't move
+    return result;
+}
+
+std::vector<Score::SystemObjectClones> Score::saveSystemObjectPositions(const std::vector<staff_idx_t>& dst) const
+{
+    std::vector<SystemObjectClones> result;
+
+    for (const Staff* staff : m_systemObjectStaves) {
+        const staff_idx_t staffIdx = staff->idx();
+        IF_ASSERT_FAILED(staffIdx < dst.size()) {
             continue;
-        } else {
-            // move all system objects from systemObjectStaves[i] to _staves[moveTo[i]]
-            for (MeasureBase* mb = measures()->first(); mb; mb = mb->next()) {
-                if (!mb->isMeasure()) {
-                    continue;
-                }
+        }
 
-                Measure* m = toMeasure(mb);
-                for (EngravingItem* e : m->el()) {
-                    if ((e->isJump() || e->isMarker()) && e->isLinked() && e->track() == staff2track(m_systemObjectStaves[i]->idx())) {
-                        if (moveTo[i] == muse::nidx) {
-                            // delete this clone
-                            m->remove(e);
-                            e->unlink();
-                            delete e;
-                        } else {
-                            e->setTrack(staff2track(m_staves[moveTo[i]]->idx()));
-                        }
-                    }
-                }
+        const bool isPositionTaken = std::any_of(result.begin(), result.end(), [staffIdx](const SystemObjectClones& clones) {
+            return clones.staffIdx == staffIdx;
+        });
 
-                for (Segment* s = m->first(); s; s = s->next()) {
-                    if (s->isChordRest() || !s->annotations().empty()) {
-                        const auto annotations = s->annotations(); // make a copy since we alter the list
-                        for (EngravingItem* e : annotations) {
-                            if (e->isRehearsalMark()
-                                || e->isSystemText()
-                                || e->isTripletFeel()
-                                || e->isTempoText()
-                                || isSystemTextLine(e)) {
-                                if (e->track() == staff2track(m_systemObjectStaves[i]->idx()) && e->isLinked()) {
-                                    if (moveTo[i] == muse::nidx) {
-                                        s->removeAnnotation(e);
-                                        e->unlink();
-                                        delete e;
-                                    } else {
-                                        e->setTrack(staff2track(m_staves[moveTo[i]]->idx()));
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+        if (isPositionTaken) {
+            continue;
+        }
 
-            // update systemObjectStaves with the correct staff
-            if (moveTo[i] == muse::nidx) {
-                m_systemObjectStaves.erase(m_systemObjectStaves.begin() + i);
-                moveTo.erase(moveTo.begin() + i);
-            } else {
-                m_systemObjectStaves[i] = m_staves[moveTo[i]];
-            }
+        if (dst[staffIdx] == staffIdx) {
+            result.push_back({ staffIdx, {} });
+            continue;
+        }
+
+        result.push_back({ staffIdx, linkedSystemObjects(staffIdx) });
+    }
+
+    return result;
+}
+
+void Score::restoreSystemObjectPositions(const std::vector<SystemObjectClones>& clones)
+{
+    m_systemObjectStaves.clear();
+
+    for (const SystemObjectClones& staffClones : clones) {
+        m_systemObjectStaves.push_back(m_staves[staffClones.staffIdx]);
+
+        for (EngravingItem* item : staffClones.items) {
+            item->setTrack(staff2track(staffClones.staffIdx));
         }
     }
 }
@@ -2398,7 +2391,7 @@ void Score::sortSystemObjects(std::vector<staff_idx_t>& dst)
 
 void Score::sortStaves(std::vector<staff_idx_t>& dst)
 {
-    sortSystemObjects(dst);
+    const std::vector<SystemObjectClones> systemObjectClones = saveSystemObjectPositions(dst);
     muse::DeleteAll(systems());
     systems().clear();    //??
     m_parts.clear();
@@ -2443,6 +2436,9 @@ void Score::sortStaves(std::vector<staff_idx_t>& dst)
             }
         }
     }
+
+    restoreSystemObjectPositions(systemObjectClones);
+
     setLayoutAll();
     markInstrumentsAsPrimary(m_parts);
 }

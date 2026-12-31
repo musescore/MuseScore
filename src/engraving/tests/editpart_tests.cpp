@@ -1304,6 +1304,41 @@ TEST_F(Engraving_EditPartTests, SetPartsLayout_SystemObjectsMove_MovesMarkingsAn
     delete score;
 }
 
+TEST_F(Engraving_EditPartTests, SetPartsLayout_TopStaffMovesToMarkingsPosition_KeepsOneCopy)
+{
+    // [GIVEN] Flute and piano, with a system text copied to the piano's lower staff
+    MasterScore* score = createMasterScore({ u"flute", u"piano" });
+    ASSERT_EQ(score->nstaves(), 3u);
+
+    Part* flute = score->parts().at(0);
+    Part* piano = score->parts().at(1);
+    Staff* pianoLower = score->staff(2);
+
+    addSystemText(score);
+    edit(score, [score, pianoLower](Transaction& tx) {
+        EditPart::addSystemObjects(tx, score, { pianoLower });
+    });
+    ASSERT_EQ(systemTextStaves(score), std::vector<staff_idx_t>({ 0, 2 }));
+
+    // [WHEN] The flute moves below the piano, taking the markings' position
+    edit(score, [score, flute, piano](Transaction& tx) {
+        EditPart::setPartsLayout(tx, score, layout({ piano, flute }));
+    });
+
+    // [THEN] The markings stay at their position, on the flute, with one copy
+    EXPECT_TRUE(score->staff(2)->isSystemObjectStaff());
+    EXPECT_EQ(systemTextStaves(score), std::vector<staff_idx_t>({ 0, 2 }));
+
+    // [WHEN] Undo
+    undo(score);
+
+    // [THEN] The piano's lower staff has the markings again
+    EXPECT_TRUE(pianoLower->isSystemObjectStaff());
+    EXPECT_EQ(systemTextStaves(score), std::vector<staff_idx_t>({ 0, 2 }));
+
+    delete score;
+}
+
 TEST_F(Engraving_EditPartTests, PartsLayoutChangesScore_DetectsSharedPartChanges)
 {
     // [GIVEN] Two flutes, the first in a shared part
