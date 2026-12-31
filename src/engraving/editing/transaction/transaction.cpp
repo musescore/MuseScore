@@ -24,7 +24,6 @@
 
 #include "../../dom/masterscore.h"
 #include "../../engravingerrors.h"
-#include "../editerror.h"
 
 #include "undoablecommand.h"
 #include "undostack.h"
@@ -131,10 +130,15 @@ void Transaction::pushWithoutPerforming(UndoableCommand* cmd)
     m_undoableTransaction->appendCommand(cmd);
 }
 
-void Transaction::fail(EditError error)
+void Transaction::fail(const muse::Ret& error)
 {
+    IF_ASSERT_FAILED(!error) {
+        fail();
+        return;
+    }
+
     if (m_isDummy) {
-        LOGW() << "Error outside a transaction: " << editErrorToString(error);
+        LOGW() << "Error outside a transaction: " << error.toString();
         return;
     }
 
@@ -217,7 +221,7 @@ muse::Ret TransactionManager::endTransaction(bool rollback, bool layoutAllParts,
 
     muse::Ret ret = muse::make_ok();
     if (m_currentTransaction && m_currentTransaction->m_error) {
-        ret = make_ret(*m_currentTransaction->m_error);
+        ret = *m_currentTransaction->m_error;
     } else if (rollback || m_masterScore->readOnly() || (m_currentTransaction && m_currentTransaction->m_failed)) {
         ret = make_ret(Err::TransactionRolledBack);
     }

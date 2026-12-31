@@ -1596,7 +1596,7 @@ EngravingItem* Measure::drop(Transaction& tx, EditData& data)
             Measure* m2 = isMMRest() ? mmRestFirst() : this;
             for (size_t stIdx = 0; stIdx < score()->nstaves(); ++stIdx) {
                 if (m2->isMeasureRepeatGroupWithPrevM(stIdx)) {
-                    tx.fail(EditError::CANNOT_SPLIT_MEASURE_REPEAT);
+                    tx.fail(CannotSplitMeasureRepeatCode);
                     return nullptr;
                 }
             }
@@ -1610,7 +1610,7 @@ EngravingItem* Measure::drop(Transaction& tx, EditData& data)
             Measure* m2 = isMMRest() ? mmRestLast() : this;
             for (size_t stIdx = 0; stIdx < score()->nstaves(); ++stIdx) {
                 if (m2->isMeasureRepeatGroupWithNextM(stIdx)) {
-                    tx.fail(EditError::CANNOT_SPLIT_MEASURE_REPEAT);
+                    tx.fail(CannotSplitMeasureRepeatCode);
                     return nullptr;
                 }
             }
@@ -1625,7 +1625,7 @@ EngravingItem* Measure::drop(Transaction& tx, EditData& data)
             Measure* m2 = isMMRest() ? mmRestLast() : this;
             for (size_t stIdx = 0; stIdx < score()->nstaves(); ++stIdx) {
                 if (m2->isMeasureRepeatGroupWithNextM(stIdx)) {
-                    tx.fail(EditError::CANNOT_SPLIT_MEASURE_REPEAT);
+                    tx.fail(CannotSplitMeasureRepeatCode);
                     return nullptr;
                 }
             }

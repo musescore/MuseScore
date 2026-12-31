@@ -189,13 +189,13 @@ std::vector<Tuplet*> EditTuplet::addTuplets(Transaction& tx, Score* score, const
     const std::vector<ChordRest*> selectedChordRests = selectedTupletChordRests(score);
     const std::vector<ChordRest*> tupletChordRests = asSubdivision ? tupletStarts(score, ratio) : selectedChordRests;
     if (asSubdivision && !selectedChordRests.empty() && tupletChordRests.empty()) {
-        tx.fail(EditError::NO_SPACE_FOR_TUPLET);
+        tx.fail(NoSpaceForTupletCode);
         return {};
     }
     if (!asSubdivision && std::any_of(selectedChordRests.begin(), selectedChordRests.end(), [](const ChordRest* chordRest) {
         return isTooShortToDivide(chordRest->durationType());
     })) {
-        tx.fail(EditError::TUPLET_NOTE_VALUE_TOO_SHORT);
+        tx.fail(TupletNoteValueTooShortCode);
         return {};
     }
 
@@ -264,11 +264,11 @@ Tuplet* EditTuplet::addTupletAtInputPosition(Transaction& tx, Score* score, cons
     }
 
     if (asSubdivision && !canAddTuplet(is.segment(), is.track(), ratio, is.duration())) {
-        tx.fail(EditError::NO_SPACE_FOR_TUPLET);
+        tx.fail(NoSpaceForTupletCode);
         return nullptr;
     }
     if (!asSubdivision && isTooShortToDivide(is.duration())) {
-        tx.fail(EditError::TUPLET_NOTE_VALUE_TOO_SHORT);
+        tx.fail(TupletNoteValueTooShortCode);
         return nullptr;
     }
 
@@ -286,7 +286,7 @@ Tuplet* EditTuplet::addTupletAtInputPosition(Transaction& tx, Score* score, cons
         const Fraction endTick = chordRest->tick() + actualTicks(is.ticks(), chordRest->tuplet(),
                                                                  chordRest->staff()->timeStretch(chordRest->tick()));
         if (endTick > tupletLimit(chordRest->tuplet(), chordRest->measure())) {
-            tx.fail(EditError::NO_SPACE_FOR_TUPLET);
+            tx.fail(NoSpaceForTupletCode);
             return nullptr;
         }
 
@@ -304,7 +304,7 @@ Tuplet* EditTuplet::addTuplet(Transaction& tx, Score* score, ChordRest* destinat
                               TupletNumberType numberType, TupletBracketType bracketType)
 {
     if (isTooShortToDivide(destinationChordRest->durationType())) {
-        tx.fail(EditError::TUPLET_NOTE_VALUE_TOO_SHORT);
+        tx.fail(TupletNoteValueTooShortCode);
         return nullptr;
     }
 
@@ -324,7 +324,7 @@ Tuplet* EditTuplet::addTuplet(Transaction& tx, Score* score, ChordRest* destinat
     Fraction fr = f * Fraction(1, _ratio.denominator());
     if (!TDuration::isValid(fr)) {
         LOGD() << "cannot create tuplet with ratio " << _ratio.toString() << " for duration " << f.toString();
-        tx.fail(EditError::TUPLET_RATIO_NOT_POSSIBLE);
+        tx.fail(TupletRatioNotPossibleCode);
         return nullptr;
     }
 
@@ -384,7 +384,7 @@ Tuplet* EditTuplet::addTuplet(Transaction& tx, Score* score, ChordRest* destinat
     if (!canAddTuplet(destinationChordRest, ratio, baseLen)) {
         LOGD() << "cannot create tuplet with ratio " << ratio.toString()
                << " for duration " << (baseLen.fraction() * ratio.denominator()).toString();
-        tx.fail(isValidTuplet(ratio, baseLen) ? EditError::NO_SPACE_FOR_TUPLET : EditError::TUPLET_RATIO_NOT_POSSIBLE);
+        tx.fail(isValidTuplet(ratio, baseLen) ? NoSpaceForTupletCode : TupletRatioNotPossibleCode);
         return nullptr;
     }
 

@@ -1517,7 +1517,7 @@ static muse::Ret checkStartForPartialCopy(EngravingItem* e)
         Tuplet* tuplet = cr->tuplet();
         while (tuplet) {
             if (tuplet->elements().front() != e) {
-                return make_ret(EditError::SOURCE_PARTIAL_TUPLET);
+                return SourcePartialTupletCode;
             }
             e = tuplet;
             tuplet = tuplet->tuplet();
@@ -1528,7 +1528,7 @@ static muse::Ret checkStartForPartialCopy(EngravingItem* e)
         const Chord* chord = toChord(cr);
         const TremoloTwoChord* ttc = chord ? chord->tremoloTwoChord() : nullptr;
         if (ttc && ttc->chord2() == chord) {
-            return make_ret(EditError::SOURCE_PARTIAL_TREMOLO);
+            return SourcePartialTremoloCode;
         }
     }
 
@@ -1553,7 +1553,7 @@ static muse::Ret checkEndForPartialCopy(EngravingItem* e, const Fraction& endTic
         Tuplet* tuplet = cr->tuplet();
         while (tuplet) {
             if (tuplet->elements().back() != e) {
-                return make_ret(EditError::SOURCE_PARTIAL_TUPLET);
+                return SourcePartialTupletCode;
             }
             e = tuplet;
             tuplet = tuplet->tuplet();
@@ -1561,7 +1561,7 @@ static muse::Ret checkEndForPartialCopy(EngravingItem* e, const Fraction& endTic
         // also check that the selection extends to the end of the top-level tuplet
         tuplet = toTuplet(e);
         if (tuplet->endTick() > endTick) {
-            return make_ret(EditError::SOURCE_PARTIAL_TUPLET);
+            return SourcePartialTupletCode;
         }
     }
 
@@ -1569,7 +1569,7 @@ static muse::Ret checkEndForPartialCopy(EngravingItem* e, const Fraction& endTic
         const Chord* chord = toChord(cr);
         const TremoloTwoChord* ttc = chord ? chord->tremoloTwoChord() : nullptr;
         if (ttc && ttc->chord1() == chord) {
-            return make_ret(EditError::SOURCE_PARTIAL_TREMOLO);
+            return SourcePartialTremoloCode;
         }
     }
 

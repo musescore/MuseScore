@@ -92,11 +92,11 @@ void SplitJoinMeasure::splitMeasure(Transaction& tx, MasterScore* masterScore, c
     Segment* segment = masterScore->tick2segment(tick, false, SegmentType::ChordRest);
 
     if (segment->rtick().isZero()) {
-        tx.fail(EditError::CANNOT_SPLIT_MEASURE_FIRST_BEAT);
+        tx.fail(CannotSplitMeasureFirstBeatCode);
         return;
     }
     if (segment->splitsTuplet()) {
-        tx.fail(EditError::CANNOT_SPLIT_MEASURE_TUPLET);
+        tx.fail(CannotSplitMeasureTupletCode);
         return;
     }
 
@@ -104,7 +104,7 @@ void SplitJoinMeasure::splitMeasure(Transaction& tx, MasterScore* masterScore, c
 
     for (size_t staffIdx = 0; staffIdx < masterScore->nstaves(); ++staffIdx) {
         if (measure->isMeasureRepeatGroup(static_cast<int>(staffIdx))) {
-            tx.fail(EditError::CANNOT_SPLIT_MEASURE_REPEAT);
+            tx.fail(CannotSplitMeasureRepeatCode);
             return;
         }
     }
@@ -135,7 +135,7 @@ void SplitJoinMeasure::splitMeasure(Transaction& tx, MasterScore* masterScore, c
         }
     }
     if (ticks1.denominator() > 128 || ticks2.denominator() > 128) {
-        tx.fail(EditError::CANNOT_SPLIT_MEASURE_TOO_SHORT);
+        tx.fail(CannotSplitMeasureTooShortCode);
         return;
     }
 
@@ -254,11 +254,11 @@ void SplitJoinMeasure::joinMeasures(Transaction& tx, MasterScore* masterScore, c
     for (size_t staffIdx = 0; staffIdx < masterScore->nstaves(); ++staffIdx) {
         if (m1->isMeasureRepeatGroupWithPrevM(static_cast<int>(staffIdx))
             || m2->isMeasureRepeatGroupWithNextM(static_cast<int>(staffIdx))) {
-            tx.fail(EditError::CANNOT_SPLIT_MEASURE_REPEAT);
+            tx.fail(CannotSplitMeasureRepeatCode);
             return;
         }
         if (masterScore->staves().at(staffIdx)->staffTypeRange(tick2).first > tick1.ticks()) {
-            tx.fail(EditError::CANNOT_JOIN_MEASURE_STAFFTYPE_CHANGE);
+            tx.fail(CannotJoinMeasureStafftypeChangeCode);
             return;
         }
     }

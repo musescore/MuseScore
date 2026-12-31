@@ -24,17 +24,17 @@
 
 #include <optional>
 
-#include "global/async/asyncable.h"
-
-#include "types/string.h"
+#include "async/asyncable.h"
 #include "modularity/ioc.h"
+#include "types/ret.h"
+#include "types/string.h"
+
 #include "interactive/iinteractive.h"
 #ifndef ENGRAVING_NO_ACCESSIBILITY
-#include "framework/accessibility/iaccessibilitycontroller.h"
+#include "accessibility/iaccessibilitycontroller.h"
 #endif
-#include "../inotationconfiguration.h"
 
-#include "engraving/editing/editerror.h"
+#include "../inotationconfiguration.h"
 
 namespace mu::notation {
 class EditErrorsController : public muse::Contextable, public muse::async::Asyncable
@@ -48,11 +48,12 @@ class EditErrorsController : public muse::Contextable, public muse::async::Async
 public:
     EditErrorsController(const muse::modularity::ContextPtr& iocCtx);
 
-    void showError(mu::engraving::EditError error);
+    /// Shows the engraving error or warning that `ret` carries, if any
+    void showError(const muse::Ret& ret);
 
 private:
     void announce(const muse::String& announcement);
 
-    std::optional<mu::engraving::EditError> m_currentDialogError;
+    std::optional<muse::RetCode> m_currentDialogError;
 };
 }

@@ -49,11 +49,11 @@ static muse::Ret transposeResult(bool allNotesTransposed, bool fretDiagramsClear
 {
     if (!allNotesTransposed) {
         // The transaction is not rolled back, so the fret diagrams stay cleared
-        return fretDiagramsCleared ? make_ret(EditError::TRANSPOSE_NO_FRET_DIAGRAM)
+        return fretDiagramsCleared ? muse::Ret(TransposeNoFretDiagramCode)
                : muse::make_ret(muse::Ret::Code::UnknownError);
     }
 
-    return fretDiagramsCleared ? make_ok_with_warning(EditError::TRANSPOSE_NO_FRET_DIAGRAM) : muse::make_ok();
+    return fretDiagramsCleared ? make_ok_with_warning(TransposeNoFretDiagramCode) : muse::make_ok();
 }
 
 muse::Ret Transpose::transpose(Transaction& tx, Score* score, TransposeMode mode, TransposeDirection direction, Key trKey,

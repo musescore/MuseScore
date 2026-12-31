@@ -41,7 +41,6 @@
 #include "../dom/tie.h"
 #include "../dom/utils.h"
 
-#include "editerror.h"
 #include "navigation.h"
 #include "noteinput.h"
 #include "paste.h"
@@ -84,9 +83,7 @@ void EditDuration::incDecDuration(Transaction& tx, Score* score, int nSteps, boo
 
     if (selection.isRange()) {
         if (const muse::Ret ret = selection.canCopy(); !ret) {
-            if (const std::optional<EditError> error = editErrorFromRet(ret)) {
-                tx.fail(*error);
-            }
+            tx.fail(ret);
             return;
         }
         ChordRest* firstCR = selection.firstChordRest();

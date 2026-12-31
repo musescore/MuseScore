@@ -59,7 +59,7 @@ void Flip::flip(Transaction& tx, Score* score)
 {
     const std::vector<EngravingItem*>& el = score->selection().elements();
     if (el.empty()) {
-        tx.fail(EditError::NO_FLIPPABLE_SELECTED);
+        tx.fail(NoFlippableSelectedCode);
         return;
     }
 
@@ -298,7 +298,7 @@ void Flip::flipHorizontally(Transaction& tx, Score* score)
 {
     const std::vector<EngravingItem*>& el = score->selection().elements();
     if (el.empty()) {
-        tx.fail(EditError::NO_FLIPPABLE_SELECTED);
+        tx.fail(NoFlippableSelectedCode);
         return;
     }
 

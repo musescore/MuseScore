@@ -35,7 +35,7 @@ class Transaction;
 class Transpose
 {
 public:
-    /// Fails if a note could not be transposed. Warns with EditError::TRANSPOSE_NO_FRET_DIAGRAM if a fret diagram had to be
+    /// Fails if a note could not be transposed. Warns with TransposeNoFretDiagramCode if a fret diagram had to be
     /// cleared, because no diagram exists for its transposed chord; if a note also failed, it fails with that error instead,
     /// so that the warning is not lost.
     static muse::Ret transpose(Transaction& tx, Score* score, TransposeMode mode, TransposeDirection direction, Key trKey,

@@ -551,7 +551,7 @@ MeasureBase* MasterScore::insertMeasure(Transaction& tx, MeasureBase* beforeMeas
             }
             for (size_t staffIdx = 0; staffIdx < nstaves(); ++staffIdx) {
                 if (toMeasure(beforeMeasure)->isMeasureRepeatGroupWithPrevM(staffIdx)) {
-                    tx.fail(EditError::CANNOT_SPLIT_MEASURE_REPEAT);
+                    tx.fail(CannotSplitMeasureRepeatCode);
                     return nullptr;
                 }
             }

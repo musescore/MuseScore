@@ -23,62 +23,53 @@
 #pragma once
 
 #include <optional>
-#include <string>
 
 #include "global/types/ret.h"
 
 namespace mu::engraving {
-/// Why an edit could not be performed, to be explained to the user.
-enum class EditError {
-    NO_NOTE_SELECTED,
-    NO_CHORD_REST_SELECTED,
-    NO_LYRICS_SELECTED,
-    NO_NOTE_REST_SELECTED,
-    NO_FLIPPABLE_SELECTED,
-    NO_MEASURE_SELECTED,
-    NO_STAFF_SELECTED,
-    NO_NOTE_FIGUREDBASS_SELECTED,
-    NO_NOTE_REST_HARMONY_SELECTED,
-    CANNOT_INSERT_TUPLET,
-    CANNOT_SPLIT_TUPLET,
-    CANNOT_SPLIT_MEASURE_FIRST_BEAT,
-    CANNOT_SPLIT_MEASURE_TUPLET,
-    INSUFFICIENT_MEASURES,
-    CANNOT_SPLIT_MEASURE_REPEAT,
-    CANNOT_SPLIT_MEASURE_TOO_SHORT,
-    CANNOT_REMOVE_TIME_TUPLET,
-    CANNOT_REMOVE_TIME_MEASURE_REPEAT,
-    NO_DEST,
-    SOURCE_PARTIAL_TUPLET,
-    DEST_TUPLET,
-    TUPLET_CROSSES_BAR,
-    DEST_LOCAL_TIME_SIGNATURE,
-    SOURCE_PARTIAL_TREMOLO,
-    DEST_TREMOLO,
-    NO_MIME,
-    DEST_NO_CR,
-    CANNOT_CHANGE_LOCAL_TIMESIG_MEASURE_NOT_EMPTY,
-    CANNOT_CHANGE_LOCAL_TIMESIG_HAS_EXCERPTS,
-    CORRUPTED_MEASURE,
-    CANNOT_REMOVE_KEY_SIG,
-    CANNOT_JOIN_MEASURE_STAFFTYPE_CHANGE,
-    CANNOT_REPEAT_SELECTION,
-    TRANSPOSE_NO_FRET_DIAGRAM,
-    CANNOT_EXPLODE_IMPLODE_LOCAL_TIMESIG,
-    NO_SPACE_FOR_TUPLET,
-    TUPLET_NOTE_VALUE_TOO_SHORT,
-    TUPLET_RATIO_NOT_POSSIBLE,
-};
-
-/// A stable identifier, suitable for storing in settings
-std::string editErrorToString(EditError error);
-
-/// A failed muse::Ret that carries `error`, with a code like "engraving/no-note-selected"
-muse::Ret make_ret(EditError error);
+/// Codes of a failed muse::Ret, for why an edit could not be performed, to be explained to the user.
+inline constexpr muse::RetCode NoNoteSelectedCode("engraving/no-note-selected");
+inline constexpr muse::RetCode NoChordRestSelectedCode("engraving/no-chord-rest-selected");
+inline constexpr muse::RetCode NoLyricsSelectedCode("engraving/no-lyrics-selected");
+inline constexpr muse::RetCode NoNoteRestSelectedCode("engraving/no-note-rest-selected");
+inline constexpr muse::RetCode NoFlippableSelectedCode("engraving/no-flippable-selected");
+inline constexpr muse::RetCode NoMeasureSelectedCode("engraving/no-measure-selected");
+inline constexpr muse::RetCode NoStaffSelectedCode("engraving/no-staff-selected");
+inline constexpr muse::RetCode NoNoteFiguredbassSelectedCode("engraving/no-note-figuredbass-selected");
+inline constexpr muse::RetCode NoNoteRestHarmonySelectedCode("engraving/no-note-rest-harmony-selected");
+inline constexpr muse::RetCode CannotInsertTupletCode("engraving/cannot-insert-tuplet");
+inline constexpr muse::RetCode CannotSplitTupletCode("engraving/cannot-split-tuplet");
+inline constexpr muse::RetCode CannotSplitMeasureFirstBeatCode("engraving/cannot-split-measure-first-beat");
+inline constexpr muse::RetCode CannotSplitMeasureTupletCode("engraving/cannot-split-measure-tuplet");
+inline constexpr muse::RetCode InsufficientMeasuresCode("engraving/insufficient-measures");
+inline constexpr muse::RetCode CannotSplitMeasureRepeatCode("engraving/cannot-split-measure-repeat");
+inline constexpr muse::RetCode CannotSplitMeasureTooShortCode("engraving/cannot-split-measure-too-short");
+inline constexpr muse::RetCode CannotRemoveTimeTupletCode("engraving/cannot-remove-time-tuplet");
+inline constexpr muse::RetCode CannotRemoveTimeMeasureRepeatCode("engraving/cannot-remove-time-measure-repeat");
+inline constexpr muse::RetCode NoDestCode("engraving/no-dest");
+inline constexpr muse::RetCode SourcePartialTupletCode("engraving/source-partial-tuplet");
+inline constexpr muse::RetCode DestTupletCode("engraving/dest-tuplet");
+inline constexpr muse::RetCode TupletCrossesBarCode("engraving/tuplet-crosses-bar");
+inline constexpr muse::RetCode DestLocalTimeSignatureCode("engraving/dest-local-time-signature");
+inline constexpr muse::RetCode SourcePartialTremoloCode("engraving/source-partial-tremolo");
+inline constexpr muse::RetCode DestTremoloCode("engraving/dest-tremolo");
+inline constexpr muse::RetCode NoMimeCode("engraving/no-mime");
+inline constexpr muse::RetCode DestNoCrCode("engraving/dest-no-cr");
+inline constexpr muse::RetCode CannotChangeLocalTimesigMeasureNotEmptyCode("engraving/cannot-change-local-timesig-measure-not-empty");
+inline constexpr muse::RetCode CannotChangeLocalTimesigHasExcerptsCode("engraving/cannot-change-local-timesig-has-excerpts");
+inline constexpr muse::RetCode CorruptedMeasureCode("engraving/corrupted-measure");
+inline constexpr muse::RetCode CannotRemoveKeySigCode("engraving/cannot-remove-key-sig");
+inline constexpr muse::RetCode CannotJoinMeasureStafftypeChangeCode("engraving/cannot-join-measure-stafftype-change");
+inline constexpr muse::RetCode CannotRepeatSelectionCode("engraving/cannot-repeat-selection");
+inline constexpr muse::RetCode TransposeNoFretDiagramCode("engraving/transpose-no-fret-diagram");
+inline constexpr muse::RetCode CannotExplodeImplodeLocalTimesigCode("engraving/cannot-explode-implode-local-timesig");
+inline constexpr muse::RetCode NoSpaceForTupletCode("engraving/no-space-for-tuplet");
+inline constexpr muse::RetCode TupletNoteValueTooShortCode("engraving/tuplet-note-value-too-short");
+inline constexpr muse::RetCode TupletRatioNotPossibleCode("engraving/tuplet-ratio-not-possible");
 
 /// A successful muse::Ret that still has something to tell the user
-muse::Ret make_ok_with_warning(EditError warning);
+muse::Ret make_ok_with_warning(const muse::RetCode& warning);
 
-/// The error that `ret` carries, or else its warning, if any
-std::optional<EditError> editErrorFromRet(const muse::Ret& ret);
+/// The warning that a successful `ret` carries, if any
+std::optional<muse::RetCode> warningFromRet(const muse::Ret& ret);
 }

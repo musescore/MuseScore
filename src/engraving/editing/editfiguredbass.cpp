@@ -37,7 +37,7 @@ FiguredBass* EditFiguredBass::addFiguredBass(Transaction& tx, Score* score)
 {
     EngravingItem* el = score->selection().element();
     if (!el || !(el->isNote() || el->isRest() || el->isFiguredBass())) {
-        tx.fail(EditError::NO_NOTE_FIGUREDBASS_SELECTED);
+        tx.fail(NoNoteFiguredbassSelectedCode);
         return nullptr;
     }
 
