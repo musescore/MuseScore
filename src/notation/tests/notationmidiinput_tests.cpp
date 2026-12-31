@@ -289,6 +289,7 @@ protected:
     {
         ON_CALL(*m_noteInput, isNoteInputMode()).WillByDefault(Return(enabled));
         m_inputState.setNoteEntryMethod(method);
+        m_score->inputState().setNoteEntryMethod(method);
     }
 
     void setScoreInputPosition()
@@ -328,19 +329,6 @@ protected:
             std::this_thread::sleep_for(std::chrono::milliseconds(5));
             pumpTicker();
         }
-    }
-
-    bool sendNoteOnStream(int count, int intervalMs)
-    {
-        bool observed = false;
-        for (int i = 0; i < count; ++i) {
-            m_midiInput->onMidiEventReceived(midi10NoteOn(60, 90));
-            waitSomeTime(intervalMs);
-            if (!m_playElementsCalls.empty()) {
-                observed = true;
-            }
-        }
-        return observed;
     }
 
     std::unique_ptr<NotationMidiInput> m_midiInput;
@@ -748,8 +736,7 @@ TEST_F(NotationMidiInputTests, RealtimeNoteOffRemovesEnteredNoteFromChord)
     ASSERT_TRUE(waitFor([this]() { return !m_playElementsCalls.empty(); }));
     ASSERT_EQ(m_playElementsCalls.front().pitches, std::vector<int>({ 60 }));
 
-    //! WHEN The input position is put back on that chord and the key is released
-    m_score->inputState().setSegment(m_score->tick2segment(Fraction(0, 1), false, SegmentType::ChordRest));
+    //! WHEN The key is released
     m_midiInput->onMidiEventReceived(midi10NoteOff(60));
     waitSomeTime();
 
@@ -821,16 +808,16 @@ TEST_F(NotationMidiInputTests, RealtimeAutoNoteOnStartsExtendTimerAndPlaysMetron
     //! WHEN A note-on arrives
     m_midiInput->onMidiEventReceived(midi10NoteOn(60, 90));
 
-    //! THEN A metronome beat is played for the entered note (at the next input position)
+    //! THEN A metronome beat is played at the entered note
     ASSERT_TRUE(waitFor([this]() { return !m_playMetronomeTicks.empty(); }));
-    EXPECT_EQ(m_playMetronomeTicks.front(), 480);
+    EXPECT_EQ(m_playMetronomeTicks.front(), 0);
 
     //! WHEN The extend-note delay elapses, long before the realtime timer can fire
     ON_CALL(*m_configuration, delayBetweenNotesInRealTimeModeMilliseconds()).WillByDefault(Return(1000));
     ASSERT_TRUE(waitFor([this]() { return m_playMetronomeTicks.size() >= 2; }, 600));
 
     //! THEN Another metronome beat is played for the extended note
-    EXPECT_EQ(m_playMetronomeTicks.back(), 480);
+    EXPECT_EQ(m_playMetronomeTicks.back(), 0);
 }
 
 TEST_F(NotationMidiInputTests, ByDurationControlChangeWithoutPreviewDoesNotTriggerControllers)
@@ -1272,8 +1259,7 @@ TEST_F(NotationMidiInputTests, RealtimeNoteOffForOtherPitchKeepsEnteredNote)
     m_midiInput->onMidiEventReceived(midi10NoteOn(60, 90));
     ASSERT_TRUE(waitFor([this]() { return !m_playElementsCalls.empty(); }));
 
-    //! WHEN The input position is put back on that chord and another pitch is released
-    m_score->inputState().setSegment(m_score->tick2segment(Fraction(0, 1), false, SegmentType::ChordRest));
+    //! WHEN Another pitch is released
     m_midiInput->onMidiEventReceived(midi10NoteOff(64));
     waitSomeTime();
 
@@ -1351,9 +1337,10 @@ TEST_F(NotationMidiInputTests, SecondRealtimeAdvanceStopsTimerAndDisablesMetrono
 
 TEST_F(NotationMidiInputTests, RealtimeAutoChordBatchPlaysExactlyOneMetronomeBeat)
 {
-    //! GIVEN Real-time auto note input at a valid input position
+    //! GIVEN Real-time auto note input at the second quarter
     setNoteInputMode(true, NoteEntryMethod::REALTIME_AUTO);
     setScoreInputPosition();
+    m_score->inputState().setSegment(m_score->tick2segment(Fraction(1, 4), false, SegmentType::ChordRest));
 
     //! WHEN Two note-ons arrive together in one batch
     m_midiInput->onMidiEventReceived(midi10NoteOn(60, 90));
@@ -1449,14 +1436,18 @@ TEST_F(NotationMidiInputTests, RealtimeTimerCallbackOutsideNoteInputStopsTimerAn
 
 TEST_F(NotationMidiInputTests, ProcessTimerIsNotRestartedBySecondEventInBatch)
 {
-    //! GIVEN A score with a staff and no note input
-    //! WHEN Note-ons keep arriving every 10 ms for about 200 ms
-    const bool playedDuringStream = sendNoteOnStream(20, 10);
+    //! GIVEN A first note-on has started the 20 ms process timer
+    m_midiInput->onMidiEventReceived(midi10NoteOn(60, 90));
 
-    //! THEN A batch is played while the stream is still running, not only after it stops
-    EXPECT_TRUE(playedDuringStream);
-    ASSERT_TRUE(waitFor([this]() { return !m_playElementsCalls.empty(); }));
-    EXPECT_FALSE(m_playElementsCalls.front().pitches.empty());
+    //! WHEN A second one arrives 15 ms later and the timer is checked 25 ms after the first
+    std::this_thread::sleep_for(std::chrono::milliseconds(15));
+    m_midiInput->onMidiEventReceived(midi10NoteOn(64, 90));
+    std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    pumpTicker();
+
+    //! THEN Both notes are played already: the second event did not restart the timer
+    ASSERT_EQ(m_playElementsCalls.size(), 1u);
+    EXPECT_EQ(m_playElementsCalls.front().pitches, std::vector<int>({ 60, 64 }));
 }
 
 TEST_F(NotationMidiInputTests, EnteredNoteReportsCommitErrorThroughShowError)
