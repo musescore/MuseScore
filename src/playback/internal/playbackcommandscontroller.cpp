@@ -33,6 +33,7 @@
 #include "../playbackret.h"
 
 #include "log.h"
+#include "rcommand/icommanddispatcher.h"
 
 using namespace muse;
 using namespace muse::rcommand;
@@ -75,27 +76,28 @@ void PlaybackCommandsController::init()
 {
     using Controller = PlaybackCommandsController;
 
-    registerCommand<TogglePlayCommand>(&Controller::togglePlay);
-    registerCommand<PlayCommand>(&Controller::play);
-    registerCommand<PauseCommand>(&Controller::pause);
-    registerCommand<StopCommand>(&Controller::stop);
-    registerCommand<RewindCommand>(&Controller::rewind);
-    registerCommand<ToggleLoopCommand>(&Controller::toggleLoopPlayback);
-    registerCommand<AddLoopCommand>(&Controller::addLoop);
-    registerCommand<ToggleMetronomeCommand>(&Controller::toggleMetronome);
-    registerCommand<ToggleMidiCommand>(&Controller::toggleMidiInput);
-    registerCommand<SetMidiInputPitchCommand>(&Controller::setMidiInputPitch);
-    registerCommand<ToggleRepeatsCommand>(&Controller::togglePlayRepeats);
-    registerCommand<ToggleChordSymbolsCommand>(&Controller::togglePlayChordSymbols);
-    registerCommand<ToggleHearPlaybackWhenEditingCommand>(&Controller::toggleHearPlaybackWhenEditing);
-    registerCommand<TogglePanCommand>(&Controller::toggleAutomaticallyPan);
-    registerCommand<ToggleCountInCommand>(&Controller::toggleCountIn);
-    registerCommand<OpenPlaybackSetupCommand>(&Controller::showPlaybackSetup);
-    registerCommand<ReloadPlaybackCacheCommand>(&Controller::reloadPlaybackCache);
+    OnRequestRegistrator r(dispatcher(), this, RequestType::API);
+    r.onRequest<TogglePlayCommand>(&Controller::togglePlay);
+    r.onRequest<PlayCommand>(&Controller::play);
+    r.onRequest<PauseCommand>(&Controller::pause);
+    r.onRequest<StopCommand>(&Controller::stop);
+    r.onRequest<RewindCommand>(&Controller::rewind);
+    r.onRequest<ToggleLoopCommand>(&Controller::toggleLoopPlayback);
+    r.onRequest<AddLoopCommand>(&Controller::addLoop);
+    r.onRequest<ToggleMetronomeCommand>(&Controller::toggleMetronome);
+    r.onRequest<ToggleMidiCommand>(&Controller::toggleMidiInput);
+    r.onRequest<SetMidiInputPitchCommand>(&Controller::setMidiInputPitch);
+    r.onRequest<ToggleRepeatsCommand>(&Controller::togglePlayRepeats);
+    r.onRequest<ToggleChordSymbolsCommand>(&Controller::togglePlayChordSymbols);
+    r.onRequest<ToggleHearPlaybackWhenEditingCommand>(&Controller::toggleHearPlaybackWhenEditing);
+    r.onRequest<TogglePanCommand>(&Controller::toggleAutomaticallyPan);
+    r.onRequest<ToggleCountInCommand>(&Controller::toggleCountIn);
+    r.onRequest<OpenPlaybackSetupCommand>(&Controller::showPlaybackSetup);
+    r.onRequest<ReloadPlaybackCacheCommand>(&Controller::reloadPlaybackCache);
 
-    registerCommand<ToggleMixerSectionCommand>(&Controller::toggleMixerSection);
-    registerCommand<ToggleAuxSendCommand>(&Controller::toggleAuxSend);
-    registerCommand<ToggleAuxChannelCommand>(&Controller::toggleAuxChannel);
+    r.onRequest<ToggleMixerSectionCommand>(&Controller::toggleMixerSection);
+    r.onRequest<ToggleAuxSendCommand>(&Controller::toggleAuxSend);
+    r.onRequest<ToggleAuxChannelCommand>(&Controller::toggleAuxChannel);
 
     projectSession()->projectChanged().onNotify(this, [this]() {
         m_isPlayAllowedChanged.notify();
@@ -408,20 +410,4 @@ muse::Ret PlaybackCommandsController::toggleAuxChannel(const ToggleAuxChannelCom
     bool visible = configuration()->isAuxChannelVisible(auxChannelIndex);
     configuration()->setAuxChannelVisible(auxChannelIndex, !visible);
     return retFromCode(SuccessCode);
-}
-
-template<muse::rcommand::TypedCommand C>
-void PlaybackCommandsController::registerCommand(muse::Ret (PlaybackCommandsController::* handler)())
-{
-    dispatcher()->onRequest<C>(this, [this, handler]() {
-        return (this->*handler)();
-    });
-}
-
-template<muse::rcommand::TypedCommand C>
-void PlaybackCommandsController::registerCommand(muse::Ret (PlaybackCommandsController::* handler)(const C&))
-{
-    dispatcher()->onRequest<C>(this, [this, handler](const C& command) {
-        return (this->*handler)(command);
-    });
 }

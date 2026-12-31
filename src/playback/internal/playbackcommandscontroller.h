@@ -118,11 +118,6 @@ private:
     muse::Ret toggleAuxSend(const ToggleAuxSendCommand& command);
     muse::Ret toggleAuxChannel(const ToggleAuxChannelCommand& command);
 
-    template<muse::rcommand::TypedCommand C>
-    void registerCommand(muse::Ret (PlaybackCommandsController::*)());
-    template<muse::rcommand::TypedCommand C>
-    void registerCommand(muse::Ret (PlaybackCommandsController::*)(const C&));
-
     muse::async::Notification m_isPlayAllowedChanged;
     muse::async::Notification m_isPlaySelectionAllowedChanged;
     muse::async::Notification m_isPlayingChanged;
