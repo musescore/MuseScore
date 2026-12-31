@@ -4084,23 +4084,27 @@ std::optional<double> ChordLayout::computeJianpuArticulationEdge(const Chord* ch
     const PlacementV placement = above ? PlacementV::ABOVE : PlacementV::BELOW;
     if (beam && ctx.conf().styleV(Sid::jianpuDiminutionBeamPlacement).value<PlacementV>() == placement) {
         // Use the standard horizontal beam position in both layout passes.
-        const double mag = chord->mag();
-        const double halfHeight = chord->staff()->staffTypeForElement(chord)->jianpuBoxH() * mag * 0.5;
-        const double halfThickness = ctx.conf().styleAbsolute(Sid::jianpuDiminutionBeamThickness) * mag * 0.5;
-        double stack = jianpuBeamOffset(chord, placement, ctx);
+        const double anchorMag = beam->elements().front()->mag();
+        const double beamMag = beam->mag() * (beam->isGrace() ? ctx.conf().styleD(Sid::graceNoteMag) : 1.0);
+        const double halfHeight = chord->staff()->staffTypeForElement(chord)->jianpuBoxH() * anchorMag * 0.5;
+        const double halfThickness = ctx.conf().styleAbsolute(Sid::jianpuDiminutionBeamThickness) * beamMag * 0.5;
+        const double distance = ctx.conf().styleAbsolute(Sid::jianpuDiminutionBeamDistance);
+        double stack = distance * anchorMag;
         if (above) {
+            stack = 0.0;
             for (const ChordRest* cr : beam->elements()) {
-                if (!cr->isChord()) {
-                    const double restStack = BeamTremoloLayout::strokeCount(beam->ldata(), cr)
-                                             * ctx.conf().styleAbsolute(Sid::jianpuDiminutionBeamDistance) * mag;
-                    stack = std::max(stack, restStack);
-                    continue;
+                double dotStack = 0.0;
+                if (cr->isChord()) {
+                    const auto& dots = toChord(cr)->upNote()->jianpuOctaveDots();
+                    if (!dots.empty() && dots.front()->ldata()->above) {
+                        dotStack = dots.size() * ctx.conf().styleAbsolute(Sid::jianpuOctaveDotDistance) * anchorMag;
+                    }
                 }
-                const auto& dots = toChord(cr)->upNote()->jianpuOctaveDots();
-                const double dotStack = !dots.empty() && dots.front()->ldata()->above
-                                        ? dots.size() * ctx.conf().styleAbsolute(Sid::jianpuOctaveDotDistance) * mag : 0.0;
-                stack = std::max(stack, jianpuBeamOffset(toChord(cr), placement, ctx) + dotStack);
+                const double beamStack = BeamTremoloLayout::strokeCount(beam->ldata(), cr) * distance * anchorMag;
+                stack = std::max(stack, beamStack + dotStack);
             }
+        } else {
+            stack += std::max(0, BeamTremoloLayout::strokeCount(beam->ldata(), chord) - 1) * distance * beamMag;
         }
         const double beamEdge = chord->upNote()->pos().y() + (above ? -(halfHeight + stack + halfThickness)
                                                               : halfHeight + stack + halfThickness);
