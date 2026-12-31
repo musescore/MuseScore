@@ -26,6 +26,7 @@
 
 #include "global/realfn.h"
 
+#include "engraving/compat/engravingcompat.h"
 #include "engraving/dom/masterscore.h"
 #include "engraving/dom/spanner.h"
 #include "engraving/dom/trill.h"
@@ -40,6 +41,7 @@ using namespace muse;
 static const muse::io::path_t TRILL_DATA_DIR("trill_data/");
 
 // A 4.7.8 score: a trill on a voice 1 note in measure 1, and one on a voice 2 note in measure 2.
+// Both were dragged. The offsets saved in 4.7 include the default offset from the style.
 class Engraving_TrillTests : public ::testing::Test
 {
 protected:
@@ -67,6 +69,7 @@ protected:
 
     // From the top staff line, in spatiums
     double layoutY(const SpannerSegment* segment) const { return segment->ldata()->pos().y() / segment->spatium(); }
+    double yWithOffset(const SpannerSegment* segment) const { return segment->pos().y() / segment->spatium(); }
 
     std::unique_ptr<MasterScore> m_score;
     SpannerSegment* m_voice1Trill = nullptr;
@@ -87,4 +90,18 @@ TEST_F(Engraving_TrillTests, offsetBelowIgnoresPlacementStyle)
 
     EXPECT_TRUE(m_voice2Trill->placeBelow());
     EXPECT_TRUE(RealIsEqual(layoutY(m_voice2Trill), 4.0 + 8.0));
+}
+
+TEST_F(Engraving_TrillTests, draggedTrillAboveKeepsPositionFrom478)
+{
+    compat::EngravingCompat::doPostLayoutCompatIfNeeded(m_score.get());
+
+    EXPECT_NEAR(yWithOffset(m_voice1Trill), 0.12, 0.01);
+}
+
+TEST_F(Engraving_TrillTests, draggedTrillBelowKeepsPositionFrom478)
+{
+    compat::EngravingCompat::doPostLayoutCompatIfNeeded(m_score.get());
+
+    EXPECT_NEAR(yWithOffset(m_voice2Trill), 4.0 + 3.16, 0.01);
 }
