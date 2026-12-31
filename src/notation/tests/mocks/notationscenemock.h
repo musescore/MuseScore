@@ -37,6 +37,8 @@ public:
     MOCK_METHOD(muse::SizeF, sceneSize, (), (const, override));
 
     MOCK_METHOD(void, setViewCursor, (ViewCursor), (override));
+    MOCK_METHOD(muse::PointF, pointerPosition, (), (const, override));
+    MOCK_METHOD(void, setHoverTrackingEnabled, (bool), (override));
 
     MOCK_METHOD(void, startOutgoingDrag, (const OutgoingDrag&, const muse::PointF&), (override));
     MOCK_METHOD(bool, isOutgoingDragStarted, (), (const, override));

@@ -36,6 +36,7 @@ static const std::vector<CommandInfo>& s_commandInfos()
         makeCommandInfo<PlaySelectionCommand>(),
         makeCommandInfo<PauseCommand>(),
         makeCommandInfo<PauseAndSelectCommand>(),
+        makeCommandInfo<ScrubCommand>(),
         makeCommandInfo<StopCommand>(),
         makeCommandInfo<RewindCommand>(),
         makeCommandInfo<ToggleLoopCommand>(),

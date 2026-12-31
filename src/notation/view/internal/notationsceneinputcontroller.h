@@ -129,6 +129,12 @@ private:
     const INotationInteraction::HitElementContext& hitElementContext() const;
 
     void onNotationChanged();
+
+    void onScrubbingChanged();
+    void scrubAtPosition(const muse::PointF& logicalPos);
+    bool isScrubShortcutKeyReleased(const KeyEvent& event) const;
+    bool isScrubbing() const;
+
     void endPointerAction(const INotationInteractionPtr& interaction);
 
     void startDragElements(ElementType elementsType, const muse::PointF& elementsOffset, KeyboardModifiers modifiers);
@@ -155,6 +161,10 @@ private:
     std::shared_ptr<INotationViewInputController> m_viewInputController = nullptr;
 
     bool m_readonly = false;
+
+    //! NOTE The shortcut that started the scrub
+    INotationViewPlayback::ScrubShortcut m_scrubShortcut;
+
     bool isTripleClickPending() const;
     std::chrono::steady_clock::time_point m_lastDoubleClickTime;
     MouseButtons m_pressedButtons;

@@ -386,7 +386,8 @@
       "shortcuts": [
         {"command": "command://playback/toggle-play",  "sequences": ["Space"], "autorepeat": false},
         {"command": "command://playback/play/selection",  "sequences": ["Shift+Space"], "autorepeat": false},
-        {"command": "command://playback/pause/select",  "sequences": ["Ctrl+Space"], "autorepeat": false}
+        {"command": "command://playback/pause/select",  "sequences": ["Ctrl+Space"], "autorepeat": false},
+        {"command": "command://playback/scrub",  "sequences": [], "autorepeat": false}
       ]
     }
 ]

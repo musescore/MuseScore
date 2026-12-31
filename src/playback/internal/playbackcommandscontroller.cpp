@@ -41,6 +41,7 @@ void PlaybackCommandsController::init()
     registerCommand<TogglePlayCommand>(&IPlaybackController::togglePlay);
     registerCommand<PlayCommand>(&PlaybackCommandsController::play);
     registerCommand<PauseCommand>(&PlaybackCommandsController::pause);
+    registerCommand<ScrubCommand>(&IPlaybackController::startScrub);
     registerCommand<StopCommand>(&IPlaybackController::stop);
     registerCommand<RewindCommand>(&PlaybackCommandsController::rewind);
     registerCommand<ToggleLoopCommand>(&IPlaybackController::toggleLoopPlayback);
