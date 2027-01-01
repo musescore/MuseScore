@@ -411,7 +411,7 @@ private:
 
     static void checkRehearsalMarkVSBigTimeSig(const RehearsalMark* item, RehearsalMark::LayoutData* ldata);
 
-    static void manageTempoChangeSnapping(GradualTempoChangeSegment* item, LayoutContext& ctx);
+    static void manageTempoChangeSnapping(GradualTempoChangeSegment* item);
     static void doLayoutGradualTempoChangeSegment(GradualTempoChangeSegment* item, LayoutContext& ctx);
 
     static void alignTabGraceNotesToMainStave(GraceNotesGroup* graceNotes, const Staff* notationStaff);

@@ -2909,7 +2909,7 @@ void TLayout::alignTabGraceNotesToMainStave(GraceNotesGroup* graceNotes, const S
     }
 }
 
-void TLayout::manageTempoChangeSnapping(GradualTempoChangeSegment* item, LayoutContext& ctx)
+void TLayout::manageTempoChangeSnapping(GradualTempoChangeSegment* item)
 {
     GradualTempoChangeSegment::LayoutData* ldata = item->mutldata();
 
@@ -2917,7 +2917,6 @@ void TLayout::manageTempoChangeSnapping(GradualTempoChangeSegment* item, LayoutC
     GradualTempoChangeSegment* tempoChangeSegmentSnappedBefore = item->findElementToSnapBefore();
     if (tempoChangeSegmentSnappedBefore) {
         ldata->connectItemSnappedBefore(tempoChangeSegmentSnappedBefore);
-        doLayoutGradualTempoChangeSegment(tempoChangeSegmentSnappedBefore, ctx);
     }
 
     TempoText* tempoTextSnappedAfter = item->findElementToSnapAfter();
@@ -2975,9 +2974,15 @@ void TLayout::layoutGradualTempoChangeSegment(GradualTempoChangeSegment* item, L
 {
     LAYOUT_CALL_ITEM(item);
 
-    manageTempoChangeSnapping(item, ctx);
+    manageTempoChangeSnapping(item);
 
     doLayoutGradualTempoChangeSegment(item, ctx);
+
+    // The end of the preceding line depends on the size and position of this line's text
+    EngravingItem* itemSnappedBefore = item->ldata()->itemSnappedBefore();
+    if (itemSnappedBefore && itemSnappedBefore->isGradualTempoChangeSegment()) {
+        doLayoutGradualTempoChangeSegment(toGradualTempoChangeSegment(itemSnappedBefore), ctx);
+    }
 }
 
 void TLayout::layoutGradualTempoChange(GradualTempoChange* item, LayoutContext& ctx)

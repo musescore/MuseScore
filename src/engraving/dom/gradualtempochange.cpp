@@ -325,17 +325,14 @@ PointF GradualTempoChange::linePos(Grip grip, System** system) const
     PointF rehearsalMarkPos = segment->pos() + segment->measure()->pos();
     rehearsalMarkBbox.translate(rehearsalMarkPos);
 
-    Text* text = start ? toGradualTempoChangeSegment(frontSegment())->text() : toGradualTempoChangeSegment(backSegment())->endText();
-
-    const double sp = spatium();
-
-    double padding = sp;
-    if (text) {
-        const double fontSizeScaleFactor = text->size() / 10.0;
-        padding = 0.5 * sp * fontSizeScaleFactor;
+    // The size of the segment's text can't be used here, because it is only set when the segment is laid out
+    double fontSize = start ? beginFontSize() : endFontSize();
+    if (!textSizeSpatiumDependent()) {
+        fontSize *= defaultSpatium() / spatium();
     }
 
-    padding *= start ? 1.0 : -1.0;
+    const double fontSizeScaleFactor = fontSize / 10.0;
+    const double padding = 0.5 * spatium() * fontSizeScaleFactor * (start ? 1.0 : -1.0);
     double x = (start ? rehearsalMarkBbox.right() : rehearsalMarkBbox.left()) + padding;
 
     *system = segment->measure()->system();
