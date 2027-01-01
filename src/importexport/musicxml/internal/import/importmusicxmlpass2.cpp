@@ -2997,6 +2997,12 @@ void MusicXmlParserPass2::measure(const String& partId, const Fraction time, con
         } else if (m_e.name() == "backup") {
             Fraction dura;
             backup(dura);
+            // grace chords still pending when backing up end the current voice:
+            // attach them as grace after to its last chord, not as grace before to the next voice
+            if (prevChord && !gcl.empty() && dura.isValid() && dura.isNotZero()) {
+                gac = gcl.size();
+                addGraceChordsAfter(prevChord, gcl, gac);
+            }
             if (dura.isValid()) {
                 if (dura <= mTime) {
                     mTime -= dura;
