@@ -1134,7 +1134,8 @@ TEST_F(Notation_NotationInteractionTests, EditElement_TabOnText_LeavesNoActiveTr
     EXPECT_EQ(text->plainText(), u"Hello");
 }
 
-class Notation_NotationInteractionHarmonyKeyTests : public Notation_NotationInteractionTests, public ::testing::WithParamInterface<KeyboardKey>
+class Notation_NotationInteractionHarmonyKeyTests : public Notation_NotationInteractionTests,
+    public ::testing::WithParamInterface<KeyboardKey>
 {
 };
 
@@ -1252,7 +1253,8 @@ INSTANTIATE_TEST_SUITE_P(NotationInteraction, Notation_NotationInteractionQuoteT
                          ::testing::Values(QuoteParam { String(u"'"), '\'', String(u"a’Hello") },
                                            QuoteParam { String(u"\""), '"', String(u"a”Hello") }));
 
-class Notation_NotationInteractionQuoteAfterSpaceTests : public Notation_NotationInteractionTests, public ::testing::WithParamInterface<QuoteParam>
+class Notation_NotationInteractionQuoteAfterSpaceTests : public Notation_NotationInteractionTests,
+    public ::testing::WithParamInterface<QuoteParam>
 {
 };
 
@@ -1298,7 +1300,8 @@ TEST_F(Notation_NotationInteractionTests, EditElement_BacktabOnNoteWithoutGrips_
     EXPECT_FALSE(m_notation->interaction()->editElement(input));
 }
 
-class Notation_NotationInteractionArrowTests : public Notation_NotationInteractionTests, public ::testing::WithParamInterface<ArrowMoveParam>
+class Notation_NotationInteractionArrowTests : public Notation_NotationInteractionTests,
+    public ::testing::WithParamInterface<ArrowMoveParam>
 {
 };
 
