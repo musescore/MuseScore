@@ -4609,25 +4609,6 @@ void TLayout::layoutPedalSegment(PedalSegment* item, LayoutContext& ctx)
 
     layoutTextLineBaseSegment(item, ctx);
 
-    Text* endText = item->endText();
-    if (endText && !endText->empty() && ldata->npoints > 0) { // Rosette
-        PointF endPoint = item->pos2();
-        double endTextWidth = endText->ldata()->bbox().width();
-        double xEndText = endPoint.x() - endTextWidth;
-        if (const Text* startText = item->text()) {
-            xEndText = std::max(xEndText, startText->ldata()->bbox().width());
-        }
-        endText->mutldata()->setPosX(xEndText);
-
-        double lineTextGap = item->absoluteFromSpatium(item->getProperty(Pid::GAP_BETWEEN_TEXT_AND_LINE).value<Spatium>());
-        PointF& endOfLine = ldata->points.at(ldata->npoints - 1);
-        endOfLine.setX(xEndText - lineTextGap);
-
-        // Recalculate shape after moving end text
-        Shape sh = recalculateTextLineBaseSegmentShape(item);
-        ldata->setShape(sh);
-    }
-
     Autoplace::autoplaceSpannerSegment(item, ldata);
 }
 
@@ -6236,7 +6217,7 @@ void TLayout::layoutTextLineBaseSegment(TextLineBaseSegment* item, LayoutContext
         item->endText()->setSymbolSize(tl->endTextMusicSymbolsSize());
         item->endText()->setOffset(tl->endTextOffset() * item->mag());
         item->endText()->setAlign(tl->endTextAlign());
-        item->endText()->setPosition(tl->endTextPosition());
+        item->endText()->setPosition(item->isPedalSegment() ? AlignH::RIGHT : tl->endTextPosition());
         item->endText()->setFontStyle(tl->endFontStyle());
         item->endText()->setPlacement(PlacementV::ABOVE);
         item->endText()->setTrack(item->track());

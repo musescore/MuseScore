@@ -272,9 +272,7 @@ PointF Pedal::linePos(Grip grip, System** sys) const
         return PointF();
     }
 
-    Pedal* nextPedal = findNextInStaff();
-
-    if (nextPedal && endHookType() == HookType::HOOK_45) {
+    if (connect45HookToNext()) {
         *sys = endSeg->measure()->system();
         double x = endSeg->x() + endSeg->measure()->x();
         EngravingItem* item = endElement();
@@ -297,6 +295,7 @@ PointF Pedal::linePos(Grip grip, System** sys) const
     *sys = endSeg->measure()->system();
     double x = endSeg->x() + endSeg->measure()->x();
 
+    const Pedal* nextPedal = findNextInStaff();
     x -= (endSeg->isChordRestType() && nextPedal ? 1.25 : 0.75) * spatium();
 
     return PointF(x, 0.0);
