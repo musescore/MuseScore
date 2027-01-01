@@ -214,9 +214,11 @@ protected:
         return text;
     }
 
-    void addExcerpt()
+    void addExcerpt(bool inited = true)
     {
-        m_excerpts.push_back(std::make_shared<NiceMock<ExcerptNotationMock> >());
+        auto excerpt = std::make_shared<NiceMock<ExcerptNotationMock> >();
+        ON_CALL(*excerpt, isInited()).WillByDefault(Return(inited));
+        m_excerpts.push_back(excerpt);
     }
 
     //! The panel shows a part score with these instruments, in this order

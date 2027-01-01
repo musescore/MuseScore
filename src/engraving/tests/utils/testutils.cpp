@@ -21,6 +21,8 @@
  */
 #include "testutils.h"
 
+#include <algorithm>
+
 #include "gtest/gtest.h"
 
 #include "engraving/dom/excerpt.h"
@@ -46,7 +48,17 @@ Score* TestUtils::createPart(MasterScore* masterScore, size_t partNumber)
     ex->setName(parts.front()->partName());
     Excerpt::createExcerpt(ex);
 
-    masterScore->excerpts().push_back(ex);
+    //! NOTE: Takes the place of the part's uninitialised excerpt, as opening the part does in the app
+    std::vector<Excerpt*>& excerpts = masterScore->excerpts();
+    auto uninit = std::find_if(excerpts.begin(), excerpts.end(), [&parts](const Excerpt* e) {
+        return !e->excerptScore() && e->parts() == parts;
+    });
+    if (uninit != excerpts.end()) {
+        delete *uninit;
+        *uninit = ex;
+    } else {
+        excerpts.push_back(ex);
+    }
     masterScore->setExcerptsChanged(true);
 
     return nscore;
