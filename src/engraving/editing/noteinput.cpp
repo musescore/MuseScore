@@ -46,6 +46,7 @@
 #include "../dom/excerpt.h"
 #include "../dom/factory.h"
 #include "../dom/input.h"
+#include "../dom/key.h"
 #include "../dom/masterscore.h"
 #include "../dom/measure.h"
 #include "../dom/measurerepeat.h"
@@ -106,7 +107,10 @@ bool NoteInput::resolveNoteInputParams(const Score* score, int note, bool addFla
         int curPitch = 60;
         if (is.segment()) {
             const Staff* staff = score->staff(is.track() / VOICES);
-            Segment* seg = is.segment()->prev1(SegmentType::ChordRest | SegmentType::Clef | SegmentType::HeaderClef);
+            const SegmentType st = SegmentType::ChordRest | SegmentType::Clef | SegmentType::HeaderClef;
+            Segment* seg = (is.beyondScore() && score->lastMeasure())
+                           ? score->lastMeasure()->last(st)
+                           : is.segment()->prev1(st);
             while (seg) {
                 if (seg->isChordRestType()) {
                     EngravingItem* p = seg->element(is.track());
@@ -202,11 +206,11 @@ NoteVal NoteInput::noteValForPosition(const Score* score, Position pos, Accident
     error           = false;
     const Segment* s = pos.segment;
     int line        = pos.line;
-    Fraction tick   = s->tick();
+    Fraction tick   = pos.beyondScore ? score->endTick() : s->tick();
     staff_idx_t staffIdx = pos.staffIdx;
     const Staff* st = score->staff(staffIdx);
     ClefType clef   = st->clef(tick);
-    const Instrument* instr = st->part()->instrument(s->tick());
+    const Instrument* instr = st->part()->instrument(tick);
     NoteVal nval;
     const StringData* stringData = nullptr;
 
@@ -217,7 +221,7 @@ NoteVal NoteInput::noteValForPosition(const Score* score, Position pos, Accident
     }
 
     if (staffGroup != StaffGroup::PERCUSSION) {
-        stringData = st->part()->stringData(s->tick(), st->idx());
+        stringData = st->part()->stringData(tick, st->idx());
     }
 
     switch (staffGroup) {
@@ -270,15 +274,23 @@ NoteVal NoteInput::noteValForPosition(const Score* score, Position pos, Accident
         if (nval.fret > 0 && stringData->stringList().at(strgDataIdx).open) {
             nval.fret = 0;
         }
-        nval.pitch = stringData->getPitch(line, nval.fret, st, pos.segment->tick());
+        nval.pitch = stringData->getPitch(line, nval.fret, st, tick);
         break;
     }
 
     case StaffGroup::STANDARD:
     case StaffGroup::JIANPU:
     {
-        AccidentalVal acci
-            = (at == AccidentalType::NONE ? s->measure()->findAccidental(s, staffIdx, line, error) : Accidental::subtype2value(at));
+        AccidentalVal acci;
+        if (at != AccidentalType::NONE) {
+            acci = Accidental::subtype2value(at);
+        } else if (pos.beyondScore) {
+            AccidentalState accState;
+            accState.init(st->keySigEvent(tick));
+            acci = accState.accidentalVal(relStep(line, clef), error);
+        } else {
+            acci = s->measure()->findAccidental(s, staffIdx, line, error);
+        }
         if (error) {
             return nval;
         }
@@ -297,7 +309,7 @@ NoteVal NoteInput::noteValForPosition(const Score* score, Position pos, Accident
                 nval.tpc1 = Transpose::transposeTpc(nval.tpc2, v, true);
             }
         }
-        stringData->convertPitch(nval.pitch, st, pos.segment->tick(), &nval.string, &nval.fret);
+        stringData->convertPitch(nval.pitch, st, tick, &nval.string, &nval.fret);
     }
     break;
     }
@@ -441,6 +453,9 @@ Note* NoteInput::addPitch(Transaction& tx, Score* score, NoteVal& nval, bool add
     }
 
     if (is.beyondScore()) {
+        if (is.usingNoteEntryMethod(NoteEntryMethod::REPITCH)) {
+            return nullptr;
+        }
         score->appendMeasures(tx, 1);
         is.moveToNextInputPos();
     }
@@ -1281,14 +1296,11 @@ Ret NoteInput::putNote(Transaction& tx, Score* score, const Position& p, bool re
     Staff* st   = score->staff(p.staffIdx);
     Segment* s  = p.segment;
 
+    const bool wasBeyondScore = is.beyondScore();
     is.setTrack(p.staffIdx * VOICES + is.voice());
     is.setSegment(s);
-
-    // a tuplet waiting here adds the measure itself, below
-    const bool pendingTupletHere = is.pendingTupletHere() && p.beyondScore == is.beyondScore();
-    if (p.beyondScore && !pendingTupletHere) {
-        score->appendMeasures(tx, 1);
-        is.moveToNextInputPos();
+    if (p.beyondScore && wasBeyondScore) {
+        is.setBeyondScore(true);
     }
 
     if (mu::engraving::Excerpt* excerpt = score->excerpt()) {
@@ -1305,9 +1317,23 @@ Ret NoteInput::putNote(Transaction& tx, Score* score, const Position& p, bool re
     if (error) {
         return make_ret(Ret::Code::UnknownError);
     }
+    bool forceAccidental = false;
+    if (is.accidentalType() != AccidentalType::NONE) {
+        NoteVal nval2 = noteValForPosition(score, p, AccidentalType::NONE, error);
+        forceAccidental = (nval.pitch == nval2.pitch);
+    }
 
-    if (pendingTupletHere && !addPendingTupletForNote(tx, score, nval.pitch)) {
-        return make_ret(Ret::Code::UnknownError);
+    const bool pendingTupletHere = is.pendingTupletHere() && p.beyondScore == is.beyondScore();
+    if (pendingTupletHere) {
+        // a tuplet waiting here adds the measure itself
+        if (!addPendingTupletForNote(tx, score, nval.pitch)) {
+            return make_ret(Ret::Code::UnknownError);
+        }
+        s = is.segment();
+    } else if (p.beyondScore) {
+        score->appendMeasures(tx, 1);
+        is.moveToNextInputPos();
+        s = is.segment();
     }
 
     // delete MeasureRepeat if necessary, the user is asked beforehand
@@ -1425,11 +1451,6 @@ Ret NoteInput::putNote(Transaction& tx, Score* score, const Position& p, bool re
             addToChord = true;                  // if no special case, add note to chord
         }
     }
-    bool forceAccidental = false;
-    if (is.accidentalType() != AccidentalType::NONE) {
-        NoteVal nval2 = noteValForPosition(score, p, AccidentalType::NONE, error);
-        forceAccidental = (nval.pitch == nval2.pitch);
-    }
 
     Ret ret = muse::make_ok();
 
@@ -1481,9 +1502,12 @@ Ret NoteInput::putNote(Transaction& tx, Score* score, const Position& p, bool re
 Ret NoteInput::repitchNote(Transaction& tx, Score* score, const Position& p, bool replace)
 {
     InputState& is = score->inputState();
+    if (is.beyondScore()) {
+        return muse::make_ok();
+    }
 
     Segment* s      = p.segment;
-    Fraction tick   = s->tick();
+    Fraction tick   = p.beyondScore ? score->endTick() : s->tick();
     Staff* st       = score->staff(p.staffIdx);
     ClefType clef   = st->clef(tick);
 
@@ -1493,8 +1517,16 @@ Ret NoteInput::repitchNote(Transaction& tx, Score* score, const Position& p, boo
     if (is.drumset() && is.drumNote() != -1) {
         nval.pitch = is.drumNote();
     } else {
-        AccidentalVal acci
-            = (at == AccidentalType::NONE ? s->measure()->findAccidental(s, p.staffIdx, p.line, error) : Accidental::subtype2value(at));
+        AccidentalVal acci;
+        if (at != AccidentalType::NONE) {
+            acci = Accidental::subtype2value(at);
+        } else if (p.beyondScore) {
+            AccidentalState accState;
+            accState.init(st->keySigEvent(tick));
+            acci = accState.accidentalVal(relStep(p.line, clef), error);
+        } else {
+            acci = s->measure()->findAccidental(s, p.staffIdx, p.line, error);
+        }
         if (error) {
             return make_ret(Ret::Code::UnknownError);
         }
@@ -1506,7 +1538,7 @@ Ret NoteInput::repitchNote(Transaction& tx, Score* score, const Position& p, boo
         if (score->style().styleB(Sid::concertPitch)) {
             nval.tpc1 = step2tpc(step % 7, acci);
         } else {
-            nval.pitch += st->part()->instrument(s->tick())->transpose().chromatic;
+            nval.pitch += st->part()->instrument(tick)->transpose().chromatic;
             nval.tpc2 = step2tpc(step % 7, acci);
         }
     }
@@ -1865,7 +1897,8 @@ void NoteInput::addPitch(Transaction& tx, Score* score, int step, bool addFlag, 
     }
 
     pos           = inputPosition(is);
-    ClefType clef = score->staff(pos.staffIdx)->clef(pos.segment->tick());
+    const Fraction tick = pos.beyondScore ? score->endTick() : pos.segment->tick();
+    ClefType clef = score->staff(pos.staffIdx)->clef(tick);
     pos.line      = relStep(step, clef);
 
     if (is.usingNoteEntryMethod(NoteEntryMethod::REPITCH)) {
@@ -2060,15 +2093,16 @@ void NoteInput::setDuration(Transaction& tx, Score* score, DurationType duration
                 return;
             }
 
+            if (is.beyondScore()) {
+                score->appendMeasures(tx, 1);
+                is.moveToNextInputPos();
+            }
+
             if (is.rest()) {
                 // Enter a rest
                 score->setNoteRest(is.segment(), is.track(), NoteVal(), is.duration().fraction());
                 is.moveToNextInputPos();
             } else {
-                if (is.beyondScore()) {
-                    score->appendMeasures(tx, 1);
-                    is.moveToNextInputPos();
-                }
                 ChordRest* cr = is.cr();
                 Chord* chord = nullptr;
 
