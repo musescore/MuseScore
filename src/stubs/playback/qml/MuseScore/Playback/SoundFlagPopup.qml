@@ -37,10 +37,6 @@ AbstractElementPopup {
     contentWidth: content.width
     contentHeight: content.height
 
-    function updatePosition() {
-        root.x = (root.parent.width / 2) - (root.width / 2) + root.margins
-    }
-
     Rectangle {
         id: content
 
