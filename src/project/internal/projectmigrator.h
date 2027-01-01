@@ -19,6 +19,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
+
 #pragma once
 
 #include "iprojectmigrator.h"
@@ -26,24 +27,23 @@
 #include "modularity/ioc.h"
 #include "iprojectconfiguration.h"
 
+namespace mu::engraving {
+class Transaction;
+}
+
 namespace mu::project {
-class ProjectMigrator : public IProjectMigrator, public muse::Contextable
+class ProjectMigrator : public IProjectMigrator
 {
     muse::GlobalInject<IProjectConfiguration> configuration;
 
 public:
-    ProjectMigrator(const muse::modularity::ContextPtr& iocCtx)
-        : muse::Contextable(iocCtx)
-    {
-    }
-
     MigrationType migrationType(int mscVersion) const override;
     muse::Ret migrateEngravingProjectIfNeed(engraving::EngravingProjectPtr project) override;
 
 private:
     muse::Ret migrateProject(engraving::EngravingProjectPtr project, const MigrationOptions& opt);
 
-    bool applyLelandStyle(mu::engraving::MasterScore* score);
-    bool applyEdwinStyle(mu::engraving::MasterScore* score);
+    bool applyLelandStyle(engraving::Transaction& tx, engraving::MasterScore* score);
+    bool applyEdwinStyle(engraving::Transaction& tx, engraving::MasterScore* score);
 };
 }

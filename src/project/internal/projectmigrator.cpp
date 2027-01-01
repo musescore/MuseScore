@@ -58,7 +58,7 @@ MigrationType ProjectMigrator::migrationType(int mscVersion) const
     return MigrationType::Unknown;
 }
 
-Ret ProjectMigrator::migrateEngravingProjectIfNeed(engraving::EngravingProjectPtr project)
+Ret ProjectMigrator::migrateEngravingProjectIfNeed(EngravingProjectPtr project)
 {
     if (project->mscVersion() >= 400) {
         return true;
@@ -81,57 +81,55 @@ Ret ProjectMigrator::migrateEngravingProjectIfNeed(engraving::EngravingProjectPt
     return ret;
 }
 
-Ret ProjectMigrator::migrateProject(engraving::EngravingProjectPtr project, const MigrationOptions& opt)
+Ret ProjectMigrator::migrateProject(EngravingProjectPtr project, const MigrationOptions& opt)
 {
     TRACEFUNC;
 
-    mu::engraving::MasterScore* score = project->masterScore();
+    MasterScore* score = project->masterScore();
     IF_ASSERT_FAILED(score) {
         return make_ret(Ret::Code::InternalError);
     }
 
-    score->startCmd(TranslatableString("undoableAction", "Migrate project"));
-
     bool ok = true;
-    if (opt.isApplyLeland) {
-        ok = applyLelandStyle(score);
-    }
+    score->transactionManager()->transaction(TranslatableString("undoableAction", "Migrate project"), [&](Transaction& tx) {
+        if (opt.isApplyLeland) {
+            ok = applyLelandStyle(tx, score);
+        }
 
-    if (ok && opt.isApplyEdwin) {
-        ok = applyEdwinStyle(score);
-    }
+        if (ok && opt.isApplyEdwin) {
+            ok = applyEdwinStyle(tx, score);
+        }
 
-    if (ok && opt.isRemapPercussion) {
-        MdlMigrator(score).remapPercussion();
-    }
-
-    score->endCmd();
+        if (ok && opt.isRemapPercussion) {
+            // TODO: in contrast to the above, `MdlMigrator` is not undoable.
+            // Either make it undoable, or move this to `EngravingCompat`.
+            MdlMigrator(score).remapPercussion();
+        }
+    });
 
     return ok ? make_ret(Ret::Code::Ok) : make_ret(Ret::Code::InternalError);
 }
 
-bool ProjectMigrator::applyLelandStyle(mu::engraving::MasterScore* score)
+bool ProjectMigrator::applyLelandStyle(Transaction& tx, MasterScore* score)
 {
     muse::io::File styleFile(LELAND_STYLE_PATH);
-    mu::engraving::Transaction& tx = score->transactionManager()->currentOrDummyTransaction();
-    for (mu::engraving::Excerpt* excerpt : score->excerpts()) {
-        if (!mu::engraving::EditStyle::loadStyle(tx, excerpt->excerptScore(), styleFile, /*ign*/ false, /*overlap*/ true)) {
+    for (Excerpt* excerpt : score->excerpts()) {
+        if (!EditStyle::loadStyle(tx, excerpt->excerptScore(), styleFile, /*ign*/ false, /*overlap*/ true)) {
             return false;
         }
     }
 
-    return mu::engraving::EditStyle::loadStyle(tx, score, styleFile, /*ign*/ false, /*overlap*/ true);
+    return EditStyle::loadStyle(tx, score, styleFile, /*ign*/ false, /*overlap*/ true);
 }
 
-bool ProjectMigrator::applyEdwinStyle(mu::engraving::MasterScore* score)
+bool ProjectMigrator::applyEdwinStyle(Transaction& tx, MasterScore* score)
 {
     muse::io::File styleFile(EDWIN_STYLE_PATH);
-    mu::engraving::Transaction& tx = score->transactionManager()->currentOrDummyTransaction();
-    for (mu::engraving::Excerpt* excerpt : score->excerpts()) {
-        if (!mu::engraving::EditStyle::loadStyle(tx, excerpt->excerptScore(), styleFile, /*ign*/ false, /*overlap*/ true)) {
+    for (Excerpt* excerpt : score->excerpts()) {
+        if (!EditStyle::loadStyle(tx, excerpt->excerptScore(), styleFile, /*ign*/ false, /*overlap*/ true)) {
             return false;
         }
     }
 
-    return mu::engraving::EditStyle::loadStyle(tx, score, styleFile, /*ign*/ false, /*overlap*/ true);
+    return EditStyle::loadStyle(tx, score, styleFile, /*ign*/ false, /*overlap*/ true);
 }

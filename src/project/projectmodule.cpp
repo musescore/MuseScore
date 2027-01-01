@@ -76,6 +76,7 @@ void ProjectModule::registerExports()
     globalIoc()->registerExport<IProjectConfiguration>(mname, m_configuration);
     globalIoc()->registerExport<IProjectCreator>(mname, new ProjectCreator());
     globalIoc()->registerExport<IMscMetaReader>(mname, new MscMetaReader());
+    globalIoc()->registerExport<IProjectMigrator>(mname, new ProjectMigrator());
 
     globalIoc()->registerExport<INotationReadersRegister>(mname, new NotationReadersRegister());
     globalIoc()->registerExport<INotationWritersRegister>(mname, new NotationWritersRegister());
@@ -159,7 +160,6 @@ void ProjectContext::registerExports()
     ioc()->registerExport<IExportProjectScenario>(mname, new ExportProjectScenario(iocContext()));
     ioc()->registerExport<IRecentFilesController>(mname, m_recentFilesController);
     ioc()->registerExport<ITemplatesRepository>(mname, new TemplatesRepository());
-    ioc()->registerExport<IProjectMigrator>(mname, new ProjectMigrator(iocContext()));
     ioc()->registerExport<IDownloadFileService>(mname, new DownloadFileService(iocContext()));
     ioc()->registerExport<IProjectAutoSaver>(mname, m_projectAutoSaver);
     ioc()->registerExport<mu::engraving::IEngravingPluginAPIHelper>(mname, m_engravingPluginAPIHelper);

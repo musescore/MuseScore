@@ -61,8 +61,8 @@ class NotationProject : public INotationProject, public muse::Contextable, publi
     muse::GlobalInject<INotationReadersRegister> readers;
     muse::GlobalInject<INotationWritersRegister> writers;
     muse::GlobalInject<engraving::rendering::IScoreRenderer> renderer;
+    muse::GlobalInject<IProjectMigrator> migrator;
     muse::ContextInject<project::IProjectSession> projectSession = { this };
-    muse::ContextInject<IProjectMigrator> migrator = { this };
 
 public:
     NotationProject(const muse::modularity::ContextPtr& iocCtx)
