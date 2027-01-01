@@ -185,6 +185,16 @@ void PaintDebugger::drawText(const RectF& rect, Alignment alignment, TextFlags t
     m_real->drawText(rect, alignment, textFlags, text);
 }
 
+bool PaintDebugger::canDrawHtml() const
+{
+    return m_real->canDrawHtml();
+}
+
+void PaintDebugger::drawHtml(const PointF& point, const String& htmlText)
+{
+    m_real->drawHtml(point, htmlText);
+}
+
 void PaintDebugger::drawSymbol(const PointF& point, char32_t ucs4Code)
 {
     m_real->drawSymbol(point, ucs4Code);

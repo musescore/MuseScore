@@ -170,9 +170,14 @@ bool HeaderFooterLayout::updateHeaderFooterText(LayoutContext& ctx, Page* page, 
     std::vector<TextBlock> newBlocks;
     for (const TextBlock& oldBlock : text->ldata()->blocks) {
         Text* dummyText = Factory::createText(ctx.dom().dummyParent(), text->textStyleType());
-        dummyText->mutldata()->blocks = { replaceTextMacros(ctx, page, oldBlock) };
-        dummyText->genText();
-        dummyText->createBlocks();
+        const TextBlock expanded = replaceTextMacros(ctx, page, oldBlock);
+        std::vector<MacroRange> macroRanges;
+        for (const MacroRange& range : expanded.macroRanges()) {
+            //! NOTE The lines can lack characters of the block, so the ranges have to be measured on them
+            macroRanges.push_back({ lengthInLines(dummyText, expanded, range.start), lengthInLines(dummyText, expanded, range.end) });
+        }
+        createLines(dummyText, expanded);
+        setMacroRanges(dummyText->mutldata()->blocks, macroRanges);
         if (dummyText->xmlText().isEmpty()) {
             emptyBlocks++; // count empty blocks to remove them later if there is only 1 empty block
         }
@@ -241,9 +246,67 @@ void HeaderFooterLayout::removeFooterText(Page* page, int area)
 //       workTitle
 //---------------------------------------------------------
 
+static size_t textLength(const std::list<TextFragment>& fragments)
+{
+    size_t length = 0;
+    for (const TextFragment& f : fragments) {
+        length += f.text.size();
+    }
+    return length;
+}
+
+//! Splits the block into lines by way of XML, which drops what it cannot carry, such as control characters
+//! and unknown symbols
+void HeaderFooterLayout::createLines(Text* text, const TextBlock& block)
+{
+    text->mutldata()->blocks = { block };
+    text->genText();
+    text->createBlocks();
+}
+
+//! The length which the first `length` units of the block have in its lines, newlines included
+size_t HeaderFooterLayout::lengthInLines(Text* text, const TextBlock& block, size_t length)
+{
+    TextBlock prefix;
+    for (const TextFragment& f : block.fragments()) {
+        TextFragment part = f;
+        part.text = f.text.left(length);
+        length -= part.text.size();
+        prefix.fragments().push_back(part);
+        if (length == 0) {
+            break;
+        }
+    }
+
+    createLines(text, prefix);
+
+    size_t result = 0;
+    for (const TextBlock& line : text->ldata()->blocks) {
+        result += textLength(line.fragments()) + 1; // with the newline
+    }
+    return result - 1; // no newline after the last line
+}
+
+//! Gives every line its part of the ranges, which refer to the text of all lines, newlines included
+void HeaderFooterLayout::setMacroRanges(std::vector<TextBlock>& lines, const std::vector<MacroRange>& ranges)
+{
+    size_t lineStart = 0;
+    for (TextBlock& line : lines) {
+        std::vector<MacroRange> lineRanges;
+        for (const MacroRange& range : ranges) {
+            if (range.end > lineStart) {
+                lineRanges.push_back({ std::max(range.start, lineStart) - lineStart, range.end - lineStart });
+            }
+        }
+        line.setMacroRanges(std::move(lineRanges));
+        lineStart += textLength(line.fragments()) + 1; // with the newline
+    }
+}
+
 TextBlock HeaderFooterLayout::replaceTextMacros(LayoutContext& ctx, const Page* page, const TextBlock& tb)
 {
     std::list<TextFragment> newFragments;
+    std::vector<MacroRange> macroRanges;
     for (const TextFragment& tf: tb.fragments()) {
         const CharFormat defaultFormat = tf.format;
         const String& s = tf.text;
@@ -258,6 +321,9 @@ TextBlock HeaderFooterLayout::replaceTextMacros(LayoutContext& ctx, const Page* 
             Char c = s.at(i);
             if (c == '$' && (i < (n - 1))) {
                 Char nc = s.at(i + 1);
+                //! NOTE "$$" and unknown macros are not expansions, but plain text
+                const bool isMacro = String(u"pNPniIfFdDmMCcvr:").contains(nc);
+                const size_t expansionStart = textLength(newFragments);
                 switch (nc.toAscii()) {
                 case 'p': // not on first page of the project nor page number 1
                     if (!page->pageNumber() || page->getDisplayPageNumber() <= 1) {
@@ -295,44 +361,44 @@ TextBlock HeaderFooterLayout::replaceTextMacros(LayoutContext& ctx, const Page* 
                     }
                     [[fallthrough]];
                 case 'I':
-                    newFragments.back().text += page->score()->metaTag(u"partName");
+                    newFragments.back().appendText(page->score()->metaTag(u"partName"));
                     break;
                 case 'f':
-                    newFragments.back().text += page->score()->masterScore()->fileInfo()->fileName(false).toString();
+                    newFragments.back().appendText(page->score()->masterScore()->fileInfo()->fileName(false).toString());
                     break;
                 case 'F':
-                    newFragments.back().text += page->score()->masterScore()->fileInfo()->path().toString();
+                    newFragments.back().appendText(page->score()->masterScore()->fileInfo()->path().toString());
                     break;
                 case 'd':
-                    newFragments.back().text += muse::Date::currentDate().toString(muse::DateFormat::ISODate);
+                    newFragments.back().appendText(muse::Date::currentDate().toString(muse::DateFormat::ISODate));
                     break;
                 case 'D':
                 {
                     String creationDate = page->score()->metaTag(u"creationDate");
                     if (creationDate.isEmpty()) {
-                        newFragments.back().text += page->score()->masterScore()->fileInfo()->birthTime().date().toString(
-                            muse::DateFormat::ISODate);
+                        newFragments.back().appendText(page->score()->masterScore()->fileInfo()->birthTime().date().toString(
+                                                           muse::DateFormat::ISODate));
                     } else {
-                        newFragments.back().text += muse::Date::fromStringISOFormat(creationDate).toString(
-                            muse::DateFormat::ISODate);
+                        newFragments.back().appendText(muse::Date::fromStringISOFormat(creationDate).toString(
+                                                           muse::DateFormat::ISODate));
                     }
                 }
                 break;
                 case 'm': {
                     IFileInfoProviderPtr fileInfo = page->score()->masterScore()->fileInfo();
                     if (fileInfo->isNewlyCreated()) {
-                        newFragments.back().text += String(u"HH:mm:ss");
+                        newFragments.back().appendText(String(u"HH:mm:ss"));
                     } else {
-                        newFragments.back().text += fileInfo->lastModified().time().toString(muse::DateFormat::ISODate);
+                        newFragments.back().appendText(fileInfo->lastModified().time().toString(muse::DateFormat::ISODate));
                     }
                 }
                 break;
                 case 'M': {
                     IFileInfoProviderPtr fileInfo = page->score()->masterScore()->fileInfo();
                     if (fileInfo->isNewlyCreated()) {
-                        newFragments.back().text += String(u"YYYY-MM-DD");
+                        newFragments.back().appendText(String(u"YYYY-MM-DD"));
                     } else {
-                        newFragments.back().text += fileInfo->lastModified().date().toString(muse::DateFormat::ISODate);
+                        newFragments.back().appendText(fileInfo->lastModified().date().toString(muse::DateFormat::ISODate));
                     }
                 }
                 break;
@@ -350,27 +416,27 @@ TextBlock HeaderFooterLayout::replaceTextMacros(LayoutContext& ctx, const Page* 
                 break;
                 case 'v':
                     if (page->score()->dirty()) {
-                        newFragments.back().text += application()->version().toString();
+                        newFragments.back().appendText(application()->version().toString());
                     } else {
-                        newFragments.back().text += page->score()->mscoreVersion();
+                        newFragments.back().appendText(page->score()->mscoreVersion());
                     }
                     break;
                 case 'r':
                     if (page->score()->dirty()) {
-                        newFragments.back().text += application()->revision();
+                        newFragments.back().appendText(application()->revision());
                     } else {
                         int rev = page->score()->mscoreRevision();
                         if (rev > 0 && rev <= 5709) { // MuseScore 1.x and earlier used decimal numbers, referring to a commit on SourceForge.net, the largest being 5709
-                            newFragments.back().text += String::number(rev, 10);
+                            newFragments.back().appendText(String::number(rev, 10));
                         } else if (rev > 0xffffff) { // MuseScore 2.0 and later use a >= 7-digit hex SHA, referring to a commit on GitHub.com
-                            newFragments.back().text += String::number(rev, 16);
+                            newFragments.back().appendText(String::number(rev, 16));
                         } else { // unknown, like in a self-built development version, or in a very old version of MuseScore before the revision number was tracked
-                            newFragments.back().text += String::number(rev, 10); // or "" or "Unknown"?
+                            newFragments.back().appendText(String::number(rev, 10)); // or "" or "Unknown"?
                         }
                     }
                     break;
                 case '$':
-                    newFragments.back().text += '$';
+                    newFragments.back().appendText(u"$");
                     break;
                 case ':':
                 {
@@ -388,26 +454,33 @@ TextBlock HeaderFooterLayout::replaceTextMacros(LayoutContext& ctx, const Page* 
                             const CharFormat copyrightFormat = formatForMacro(ctx, String(u"$:" + tag + u":"));
                             appendFormattedString(newFragments, copyrightString, defaultFormat, copyrightFormat);
                         } else {
-                            newFragments.back().text += page->score()->metaTag(tag);
+                            newFragments.back().appendText(page->score()->metaTag(tag));
                         }
                         i = k - 1;
                     }
                 }
                 break;
                 default:
-                    newFragments.back().text += '$';
-                    newFragments.back().text += nc;
+                    newFragments.back().appendText(u"$");
+                    newFragments.back().appendText(nc);
                     break;
+                }
+                if (isMacro) {
+                    const size_t expansionEnd = textLength(newFragments);
+                    if (expansionEnd > expansionStart) {
+                        macroRanges.push_back({ expansionStart, expansionEnd });
+                    }
                 }
                 ++i;
             } else {
-                newFragments.back().text += c;
+                newFragments.back().appendText(c);
             }
         }
     }
 
     TextBlock newBlock;
     newBlock.fragments() = newFragments;
+    newBlock.setMacroRanges(std::move(macroRanges));
     return newBlock;
 }
 
@@ -431,7 +504,7 @@ void HeaderFooterLayout::appendFormattedString(std::list<TextFragment>& fragment
 {
     // If the default format equals the format for this macro, we don't need to create a new fragment...
     if (defaultFormat == newFormat) {
-        fragments.back().text += string;
+        fragments.back().appendText(string);
         return;
     }
     TextFragment newFragment(string);

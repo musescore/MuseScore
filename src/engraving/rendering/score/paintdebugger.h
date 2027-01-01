@@ -72,6 +72,9 @@ public:
     void drawText(const muse::RectF& rect, muse::draw::Alignment alignment, muse::draw::TextFlags textFlags,
                   const muse::String& text) override;
 
+    bool canDrawHtml() const override;
+    void drawHtml(const muse::PointF& point, const muse::String& htmlText) override;
+
     void drawSymbol(const muse::PointF& point, char32_t ucs4Code) override;
 
     void drawPixmap(const muse::PointF& p, const muse::draw::Pixmap& pm) override;

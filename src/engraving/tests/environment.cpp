@@ -57,6 +57,9 @@ static muse::testing::SuiteEnvironment engraving_se(
     std::shared_ptr<ECMock> configurator(new ECMock(), [](ECMock*) {}); // no delete
     ON_CALL(*configurator, defaultColor()).WillByDefault(::testing::Return(muse::draw::Color::BLACK));
     ON_CALL(*configurator, displayedDefaultColor(::testing::_)).WillByDefault(::testing::Return(muse::draw::Color::BLACK));
+    ON_CALL(*configurator, selectionColor(::testing::_, ::testing::_, ::testing::_))
+    .WillByDefault(::testing::Return(muse::draw::Color(0, 128, 0)));
+    ON_CALL(*configurator, invisibleColor()).WillByDefault(::testing::Return(muse::draw::Color(128, 128, 128)));
     ON_CALL(*configurator, debuggingOptions()).WillByDefault(::testing::ReturnRef(debugOpt));
     ON_CALL(*configurator, allowReadingImagesFromOutsideMscz()).WillByDefault(::testing::Return(true));
 
