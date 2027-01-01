@@ -22,10 +22,14 @@
 
 #include <gtest/gtest.h>
 
+#include "engraving/compat/scoreaccess.h"
 #include "engraving/dom/chord.h"
+#include "engraving/dom/factory.h"
+#include "engraving/dom/layoutbreak.h"
 #include "engraving/dom/masterscore.h"
 #include "engraving/dom/measure.h"
 #include "engraving/dom/note.h"
+#include "engraving/dom/part.h"
 #include "engraving/dom/segment.h"
 #include "engraving/editing/transaction/transaction.h"
 
@@ -42,6 +46,10 @@ public:
     void verifyDelete(MasterScore* score, size_t spanners);
     void verifyNoDelete(MasterScore* score, size_t spanners);
     void deleteVoice(int voice, const muse::io::path_t& filename);
+
+    MasterScore* createScoreWithFramesBeforeSectionBreak();
+    MasterScore* createScoreEndingWithFrame();
+    void selectSectionFromMeasure(Score* score, int measureIdx);
 };
 
 void Engraving_SelectionRangeTests::verifyDelete(MasterScore* score, size_t spanners)
@@ -64,6 +72,53 @@ void Engraving_SelectionRangeTests::verifyNoDelete(MasterScore* score, size_t sp
     EXPECT_EQ(score->spanner().size(), spanners);
     score->undoRedo(true, 0);
     EXPECT_EQ(score->spanner().size(), spanners);
+}
+
+// One staff of 16 empty 4/4 measures, with two frames after measure 8, the second holding a section break
+MasterScore* Engraving_SelectionRangeTests::createScoreWithFramesBeforeSectionBreak()
+{
+    MasterScore* score = compat::ScoreAccess::createMasterScoreWithBaseStyle(nullptr);
+    Part* part = new Part(score);
+    score->appendPart(part);
+    score->appendStaff(Factory::createStaff(part));
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Selection range tests"), [&](Transaction& tx) {
+        score->appendMeasures(16);
+        score->insertBox(tx, ElementType::VBOX, score->crMeasure(8));
+        MeasureBase* frame = score->insertBox(tx, ElementType::VBOX, score->crMeasure(8));
+
+        LayoutBreak* sectionBreak = Factory::createLayoutBreak(frame);
+        sectionBreak->setLayoutBreakType(LayoutBreakType::SECTION);
+        sectionBreak->setTrack(0);
+        score->undoAddElement(sectionBreak);
+    });
+
+    return score;
+}
+
+// One staff of 16 empty 4/4 measures, with a section break on measure 8 and a frame at the end
+MasterScore* Engraving_SelectionRangeTests::createScoreEndingWithFrame()
+{
+    MasterScore* score = compat::ScoreAccess::createMasterScoreWithBaseStyle(nullptr);
+    Part* part = new Part(score);
+    score->appendPart(part);
+    score->appendStaff(Factory::createStaff(part));
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Selection range tests"), [&](Transaction& tx) {
+        score->appendMeasures(16);
+        score->insertBox(tx, ElementType::VBOX);
+
+        LayoutBreak* sectionBreak = Factory::createLayoutBreak(score->crMeasure(7));
+        sectionBreak->setLayoutBreakType(LayoutBreakType::SECTION);
+        sectionBreak->setTrack(0);
+        score->undoAddElement(sectionBreak);
+    });
+
+    return score;
+}
+
+void Engraving_SelectionRangeTests::selectSectionFromMeasure(Score* score, int measureIdx)
+{
+    score->select(score->crMeasure(measureIdx)->first(SegmentType::ChordRest)->element(0), SelectType::RANGE);
+    score->cmdSelectSection();
 }
 
 static EngravingItem* chordRestAtBeat(Score* score, int beat, int half = 0)
@@ -407,4 +462,40 @@ TEST_F(Engraving_SelectionRangeTests, deleteSelectionListElements)
     collectAndCheckCount(4, 2, 33);
 
     delete score;
+}
+
+/**
+ *  Select section before frames, the last holding a section break, ends on the measure before the frames.
+ */
+TEST_F(Engraving_SelectionRangeTests, selectSectionFramesBeforeSectionBreak)
+{
+    // [GIVEN] Two frames after measure 8, the second with a section break
+    std::unique_ptr<MasterScore> score(createScoreWithFramesBeforeSectionBreak());
+    MeasureBase* firstFrame = score->crMeasure(7)->next();
+    ASSERT_TRUE(firstFrame->isVBox() && !firstFrame->sectionBreak());
+    ASSERT_TRUE(firstFrame->next()->isVBox() && firstFrame->next()->sectionBreak());
+
+    // [WHEN] Measure 1 is selected, then its section
+    selectSectionFromMeasure(score.get(), 0);
+
+    // [THEN] Measures 1-8 are selected
+    EXPECT_EQ(score->selection().tickStart(), score->crMeasure(0)->tick());
+    EXPECT_EQ(score->selection().tickEnd(), score->crMeasure(7)->endTick());
+}
+
+/**
+ *  Select section in the last section of a score ending with a frame selects up to the last measure.
+ */
+TEST_F(Engraving_SelectionRangeTests, selectSectionScoreEndingWithFrame)
+{
+    // [GIVEN] A section break on measure 8 and a frame at the end of the score
+    std::unique_ptr<MasterScore> score(createScoreEndingWithFrame());
+    ASSERT_TRUE(score->last()->isVBox());
+
+    // [WHEN] Measure 12 is selected, then its section
+    selectSectionFromMeasure(score.get(), 11);
+
+    // [THEN] Measures 9-16 are selected
+    EXPECT_EQ(score->selection().tickStart(), score->crMeasure(8)->tick());
+    EXPECT_EQ(score->selection().tickEnd(), score->crMeasure(15)->endTick());
 }

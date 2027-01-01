@@ -182,6 +182,15 @@ void MMRestLayout::createMMRest(LayoutContext& ctx, Measure* firstMeasure, Measu
     // mmrMeasure coexists with n undisplayed measures of rests
     Measure* mmrMeasure = firstMeasure->mmRest();
     if (mmrMeasure) {
+        // The rest's measure elements belong to its old last measure
+        Measure* oldLastMeasure = mmrMeasure->mmRestLast();
+        if (oldLastMeasure != lastMeasure) {
+            ElementList mmrMeasureEls = mmrMeasure->el();
+            for (EngravingItem* e : mmrMeasureEls) {
+                Measure* newMeasure = e->isMarker() && !toMarker(e)->isRightMarker() ? firstMeasure : oldLastMeasure;
+                ctx.mutDom().undoChangeParent(e, newMeasure, e->staffIdx(), false);
+            }
+        }
         reuseExistingMMRest(ctx, mmrMeasure, lastMeasure, len);
     } else {
         mmrMeasure = Factory::createMeasure(ctx.mutDom().score());
@@ -304,7 +313,7 @@ void MMRestLayout::restoreMeasureElParents(Measure* firstMeasure, Measure* lastM
     // copy markers & jumps back to underlying measures
     ElementList mmrMeasureEls = mmrMeasure->el();
     for (EngravingItem* e : mmrMeasureEls) {
-        Measure* newMeasure = e->isMarker() ? firstMeasure : lastMeasure;
+        Measure* newMeasure = e->isMarker() && !toMarker(e)->isRightMarker() ? firstMeasure : lastMeasure;
         ctx.mutDom().undoChangeParent(e, newMeasure, e->staffIdx(), false);
     }
 
@@ -526,7 +535,7 @@ bool MMRestLayout::breakMMRForElement(Measure* measure, Measure* prevMeasure, co
     for (EngravingItem* e : measure->el()) {
         if (e->isMarker()) {
             Marker* mark = toMarker(e);
-            if (!(mark->align() == AlignH::RIGHT)) {
+            if (!mark->isRightMarker()) {
                 return true;
             }
         }
@@ -573,7 +582,7 @@ bool MMRestLayout::breakMMRForElement(Measure* measure, Measure* prevMeasure, co
             return true;
         } else if (e->isMarker()) {
             Marker* mark = toMarker(e);
-            if (mark->align() == AlignH::RIGHT) {
+            if (mark->isRightMarker()) {
                 return true;
             }
         }
@@ -674,7 +683,7 @@ bool MMRestLayout::breakMultiMeasureRest(const LayoutContext& ctx, Measure* m)
         || (m->prevMeasure() && m->prevMeasure()->repeatEnd())
         || (m->isIrregular())
         || (m->prevMeasure() && m->prevMeasure()->isIrregular())
-        || (m->prevMeasure() && (m->prevMeasure()->sectionBreak()))) {
+        || (m->prevMeasure() && m->prevMeasure()->hasSectionBreakIncludingMMRest())) {
         return true;
     }
 
@@ -732,6 +741,13 @@ bool MMRestLayout::breakMultiMeasureRest(const LayoutContext& ctx, Measure* m)
     // This is because elements are moved between underlying and covering measures
     if (mmrest && (mmrest->mmRestFirst() == m || mmrest->mmRestLast() == m)) {
         breakRest |= breakMMRForElement(mmrest, mmrestPrev, ctx);
+    }
+
+    // A measure outside a rest also breaks after a rest that ends on the previous measure,
+    // which holds that measure's jumps and markers
+    Measure* prevMeasMMRest = prevMeas ? prevMeas->coveringMMRestOrThis() : nullptr;
+    if (!mmrest && prevMeasMMRest && prevMeasMMRest != prevMeas && prevMeasMMRest->mmRestLast() == prevMeas) {
+        breakRest |= breakMMRForElement(m, prevMeasMMRest, ctx);
     }
 
     return breakRest;
