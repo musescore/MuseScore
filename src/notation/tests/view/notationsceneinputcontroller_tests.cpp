@@ -39,6 +39,9 @@
 #include "notation/tests/mocks/selectinstrumentsscenariomock.h"
 
 #include "engraving/tests/utils/scorerw.h"
+#include "engraving/dom/box.h"
+#include "engraving/dom/factory.h"
+#include "engraving/dom/masterscore.h"
 
 #include "notation/view/internal/notationsceneinputcontroller.h"
 #include "notation/view/internal/notationscenecontroller.h"
@@ -1611,4 +1614,79 @@ TEST_F(NotationSceneInputControllerTests, PointerCancel_DuringTheDrag_StopsItWit
     PointerEvent release = move;
     release.type = PointerEvent::Type::Release;
     m_controller->pointerEvent(release);
+}
+
+TEST_F(NotationSceneInputControllerTests, Mouse_Drag_InsideTheFrame_MovesTheCanvas)
+{
+    //! [GIVEN] There is a test score with a vertical frame
+    engraving::MasterScore* score = engraving::ScoreRW::readScore(TEST_SCORE_PATH);
+    engraving::VBox* frame = engraving::Factory::createVBox(score);
+
+    INotationInteraction::HitElementContext context;
+    context.element = frame;
+    std::vector<EngravingItem*> selectedElements { frame };
+
+    ON_CALL(*m_interaction, hitElement(_, _)).WillByDefault(Return(frame));
+    ON_CALL(*m_interaction, hitElementContext()).WillByDefault(ReturnRef(context));
+    ON_CALL(*m_selection, element()).WillByDefault(Return(frame));
+    ON_CALL(*m_selection, elements()).WillByDefault(ReturnRef(selectedElements));
+    ON_CALL(*m_selection, isRange()).WillByDefault(Return(false));
+
+    //! [GIVEN] The press is not on the resize handle of the frame
+    ON_CALL(*m_interaction, isHitGrip(_)).WillByDefault(Return(false));
+
+    //! [GIVEN] Selecting the frame started editing with its default grip
+    ON_CALL(*m_interaction, isEditingElement()).WillByDefault(Return(true));
+    ON_CALL(*m_interaction, isGripEditStarted()).WillByDefault(Return(true));
+
+    //! [THEN] The frame is not dragged (it would be resized): the canvas moves instead
+    EXPECT_CALL(*m_interaction, startDrag(_, _, _, _)).Times(0);
+    EXPECT_CALL(*m_interaction, drag(_, _, _, _)).Times(0);
+    EXPECT_CALL(m_view, moveCanvas(_, _)).Times(1);
+
+    //! [WHEN] The user presses the left mouse button inside the frame and drags
+    PointerEvent press = make_mousePressEvent(notation::LeftButton);
+    m_controller->pointerEvent(press);
+
+    PointerEvent move = press;
+    move.type = PointerEvent::Type::Move;
+    move.position = PointF(100, 120);
+    m_controller->pointerEvent(move);
+}
+
+TEST_F(NotationSceneInputControllerTests, Mouse_Drag_TheFrameGrip_ResizesTheFrame)
+{
+    //! [GIVEN] There is a test score with a selected vertical frame
+    engraving::MasterScore* score = engraving::ScoreRW::readScore(TEST_SCORE_PATH);
+    engraving::VBox* frame = engraving::Factory::createVBox(score);
+    frame->setSelected(true);
+
+    INotationInteraction::HitElementContext context;
+    context.element = frame;
+    std::vector<EngravingItem*> selectedElements { frame };
+
+    ON_CALL(*m_interaction, hitElement(_, _)).WillByDefault(Return(frame));
+    ON_CALL(*m_interaction, hitElementContext()).WillByDefault(ReturnRef(context));
+    ON_CALL(*m_selection, element()).WillByDefault(Return(frame));
+    ON_CALL(*m_selection, elements()).WillByDefault(ReturnRef(selectedElements));
+    ON_CALL(*m_selection, isRange()).WillByDefault(Return(false));
+
+    //! [GIVEN] The press is on the resize handle of the frame
+    ON_CALL(*m_interaction, isHitGrip(_)).WillByDefault(Return(true));
+    ON_CALL(*m_interaction, isEditingElement()).WillByDefault(Return(true));
+    ON_CALL(*m_interaction, isGripEditStarted()).WillByDefault(Return(true));
+
+    //! [THEN] The grip is dragged and the canvas does not move
+    EXPECT_CALL(*m_interaction, startEditGrip(_)).Times(1);
+    EXPECT_CALL(*m_interaction, drag(_, _, _, _)).Times(1);
+    EXPECT_CALL(m_view, moveCanvas(_, _)).Times(0);
+
+    //! [WHEN] The user presses the left mouse button on the handle and drags
+    PointerEvent press = make_mousePressEvent(notation::LeftButton);
+    m_controller->pointerEvent(press);
+
+    PointerEvent move = press;
+    move.type = PointerEvent::Type::Move;
+    move.position = PointF(100, 120);
+    m_controller->pointerEvent(move);
 }
