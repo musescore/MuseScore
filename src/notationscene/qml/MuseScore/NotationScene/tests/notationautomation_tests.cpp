@@ -22,14 +22,18 @@
 
 #include <gtest/gtest.h>
 
+#include <memory>
 #include <optional>
 
 #include "io/path.h"
 
 #include "engraving/automation/dynamicvalues.h"
 #include "engraving/automation/tempovalues.h"
+#include "engraving/dom/barline.h"
 #include "engraving/dom/masterscore.h"
 #include "engraving/dom/measure.h"
+#include "engraving/dom/staff.h"
+#include "engraving/dom/stafftype.h"
 #include "engraving/dom/system.h"
 #include "engraving/tests/utils/scorerw.h"
 
@@ -185,6 +189,43 @@ TEST_F(NotationScene_NotationAutomationTests, RegionCanvasRect_Height)
     EXPECT_GT(rect.height(), 0.0);
     EXPECT_NEAR(rect.top(), staffRect.top(), LAYOUT_TOLERANCE);
     EXPECT_NEAR(rect.height(), staffRect.height(), LAYOUT_TOLERANCE);
+}
+
+TEST_F(NotationScene_NotationAutomationTests, RegionCanvasRect_JianpuStaff)
+{
+    std::unique_ptr<MasterScore> score(ScoreRW::readScore(muse::io::path_t("data/automation.mscx")));
+    ASSERT_TRUE(score);
+    Staff* staff = score->staff(0);
+    ASSERT_TRUE(staff);
+    staff->setStaffType(Fraction(0, 1), *StaffType::preset(StaffTypes::JIANPU));
+    ASSERT_EQ(staff->lines(Fraction(0, 1)), 0);
+
+    for (double mag : { 1.0, 1.5 }) {
+        SCOPED_TRACE(mag);
+        staff->staffType(Fraction(0, 1))->setUserMag(mag);
+        score->setLayoutAll();
+        score->doLayout();
+
+        const Measure* measure = score->firstMeasure();
+        ASSERT_TRUE(measure);
+        const System* system = measure->system();
+        ASSERT_TRUE(system);
+        const SysStaff* sysStaff = system->staff(0);
+        ASSERT_TRUE(sysStaff);
+
+        const muse::RectF staffRect = sysStaff->bbox().translated(system->canvasPos());
+        const muse::RectF rect = NotationAutomationUtils::regionCanvasRect(system, 0, measure, measure);
+        const double staffSpatium = system->spatium() * staff->staffMag(Fraction(0, 1));
+
+        EXPECT_TRUE(staffRect.isValid());
+        EXPECT_TRUE(rect.isValid());
+        EXPECT_NEAR(rect.top(), staffRect.top(), LAYOUT_TOLERANCE);
+        EXPECT_NEAR(rect.height(), staffRect.height(), LAYOUT_TOLERANCE);
+        EXPECT_NEAR(staffRect.top(), system->canvasPos().y() + sysStaff->y()
+                    - staffSpatium * BARLINE_SPAN_1LINESTAFF_TO * 0.5, LAYOUT_TOLERANCE);
+        EXPECT_NEAR(staffRect.height(), staffSpatium * (BARLINE_SPAN_1LINESTAFF_TO - BARLINE_SPAN_1LINESTAFF_FROM) * 0.5,
+                    LAYOUT_TOLERANCE);
+    }
 }
 
 TEST_F(NotationScene_NotationAutomationTests, TickFromX_LeftEdge)
