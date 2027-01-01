@@ -2225,8 +2225,14 @@ String EngravingItem::accessibleInfo() const
 
 bool EngravingItem::nextGrip(EditData& ed) const
 {
+    const int ngrips = gripsCount();
+    if (ngrips <= 0) {
+        ed.curGrip = Grip::NO_GRIP;
+        return false;
+    }
+
     int i = int(ed.curGrip) + 1;
-    if (i >= ed.grips) {
+    if (i >= ngrips) {
         ed.curGrip = Grip(0);
         return false;
     }
@@ -2240,9 +2246,15 @@ bool EngravingItem::nextGrip(EditData& ed) const
 
 bool EngravingItem::prevGrip(EditData& ed) const
 {
+    const int ngrips = gripsCount();
+    if (ngrips <= 0) {
+        ed.curGrip = Grip::NO_GRIP;
+        return false;
+    }
+
     int i = int(ed.curGrip) - 1;
     if (i < 0) {
-        ed.curGrip = Grip(ed.grips - 1);
+        ed.curGrip = Grip(ngrips - 1);
         return false;
     }
     ed.curGrip = Grip(i);

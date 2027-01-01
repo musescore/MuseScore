@@ -28,6 +28,7 @@
 
 #include "engraving/tests/utils/scorerw.h"
 
+#include "engraving/dom/box.h"
 #include "engraving/dom/dummyparent.h"
 #include "engraving/dom/factory.h"
 #include "engraving/dom/instrchange.h"
@@ -36,6 +37,8 @@
 #include "engraving/dom/measure.h"
 #include "engraving/dom/mscore.h"
 #include "engraving/dom/segment.h"
+#include "engraving/dom/spanner.h"
+#include "engraving/editing/editdata.h"
 
 #include "notation/inotationinteraction.h"
 #include "notation/inotationselection.h"
@@ -411,4 +414,135 @@ TEST_F(Notation_NotationInteractionTests, ChangeLeadingSpace_NothingSelected)
 
     EXPECT_FALSE(m_notation->interaction()->changeLeadingSpace(MoveDirection::Right, false));
     EXPECT_FALSE(m_notation->undoStack()->canUndo());
+}
+
+TEST_F(Notation_NotationInteractionTests, EditElement_VerticalFrameSelected_TabDoesNotConsumeNavigation)
+{
+    //! [GIVEN] A vertical frame (1 grip) is added and selected, entering grip edit mode
+    m_notation->interaction()->addBoxes(BoxType::Vertical, 1, AddBoxesTarget::AtStartOfScore);
+    MeasureBase* firstMb = score()->first();
+    ASSERT_TRUE(firstMb && firstMb->isVBox());
+    ASSERT_EQ(firstMb->gripsCount(), 1);
+
+    m_notation->interaction()->selectAndStartEditIfNeeded(firstMb);
+    ASSERT_TRUE(m_notation->interaction()->isEditingElement());
+    ASSERT_TRUE(m_notation->interaction()->isGripEditStarted());
+
+    //! [WHEN/THEN] Tab and Shift+Tab are not consumed by single-grip edit mode
+    EditKeyInput tabInput;
+    tabInput.key = Key_Tab;
+    tabInput.modifiers = mu::notation::NoModifier;
+    EXPECT_FALSE(m_notation->interaction()->isEditAllowed(tabInput));
+    EXPECT_FALSE(m_notation->interaction()->editElement(tabInput));
+
+    EditKeyInput backtabInput;
+    backtabInput.key = Key_Backtab;
+    backtabInput.modifiers = mu::notation::ShiftModifier;
+    EXPECT_FALSE(m_notation->interaction()->isEditAllowed(backtabInput));
+    EXPECT_FALSE(m_notation->interaction()->editElement(backtabInput));
+
+    EditKeyInput ctrlTabInput;
+    ctrlTabInput.key = Key_Tab;
+    ctrlTabInput.modifiers = mu::notation::ControlModifier;
+    EXPECT_FALSE(m_notation->interaction()->isEditAllowed(ctrlTabInput));
+    EXPECT_FALSE(m_notation->interaction()->editElement(ctrlTabInput));
+}
+
+TEST_F(Notation_NotationInteractionTests, EditElement_HorizontalFrameSelected_TabDoesNotConsumeNavigation)
+{
+    //! [GIVEN] A horizontal frame (1 grip) is added and selected, entering grip edit mode
+    m_notation->interaction()->addBoxes(BoxType::Horizontal, 1, AddBoxesTarget::AtStartOfScore);
+    MeasureBase* firstMb = score()->first();
+    ASSERT_TRUE(firstMb && firstMb->isHBox());
+    ASSERT_EQ(firstMb->gripsCount(), 1);
+
+    m_notation->interaction()->selectAndStartEditIfNeeded(firstMb);
+    ASSERT_TRUE(m_notation->interaction()->isEditingElement());
+    ASSERT_TRUE(m_notation->interaction()->isGripEditStarted());
+
+    //! [WHEN/THEN] Tab and Shift+Tab are not consumed by single-grip edit mode
+    EditKeyInput tabInput;
+    tabInput.key = Key_Tab;
+    tabInput.modifiers = mu::notation::NoModifier;
+    EXPECT_FALSE(m_notation->interaction()->isEditAllowed(tabInput));
+    EXPECT_FALSE(m_notation->interaction()->editElement(tabInput));
+
+    EditKeyInput backtabInput;
+    backtabInput.key = Key_Backtab;
+    backtabInput.modifiers = mu::notation::ShiftModifier;
+    EXPECT_FALSE(m_notation->interaction()->isEditAllowed(backtabInput));
+    EXPECT_FALSE(m_notation->interaction()->editElement(backtabInput));
+}
+
+TEST_F(Notation_NotationInteractionTests, EditElement_MultiGripElementSelected_TabCyclesGripsUnlessModified)
+{
+    //! [GIVEN] A multi-grip LineSegment (hairpin segment) is selected and in grip edit mode at Grip::END
+    EngravingItem* segment = nullptr;
+    for (const auto& pair : score()->spanner()) {
+        Spanner* spanner = pair.second;
+        if (spanner && !spanner->spannerSegments().empty()
+            && spanner->frontSegment()->isLineSegment() && spanner->frontSegment()->gripsCount() > 1) {
+            segment = spanner->frontSegment();
+            break;
+        }
+    }
+    ASSERT_NE(segment, nullptr);
+    ASSERT_GT(segment->gripsCount(), 1);
+
+    m_notation->interaction()->selectAndStartEditIfNeeded(segment);
+    ASSERT_TRUE(m_notation->interaction()->isEditingElement());
+    ASSERT_TRUE(m_notation->interaction()->isGripEditStarted());
+    m_notation->interaction()->startEditGrip(segment, Grip::END);
+    ASSERT_TRUE(m_notation->interaction()->isStartEndGripSelected());
+
+    //! [WHEN/THEN] Shift+Right remains allowed for line anchor editing
+    EditKeyInput shiftRightInput;
+    shiftRightInput.key = Key_Right;
+    shiftRightInput.modifiers = mu::notation::ShiftModifier;
+    EXPECT_TRUE(m_notation->interaction()->isEditAllowed(shiftRightInput));
+
+    //! [WHEN/THEN] Plain Tab cycles forward from Grip::END to Grip::MIDDLE
+    EditKeyInput tabInput;
+    tabInput.key = Key_Tab;
+    tabInput.modifiers = mu::notation::NoModifier;
+    EXPECT_TRUE(m_notation->interaction()->isEditAllowed(tabInput));
+    EXPECT_TRUE(m_notation->interaction()->editElement(tabInput));
+    EXPECT_FALSE(m_notation->interaction()->isStartEndGripSelected());
+
+    //! [WHEN/THEN] Ctrl+Tab, Ctrl+Shift+Tab, and Meta+Shift+Tab are not consumed and leave the active grip unchanged
+    EditKeyInput ctrlTabInput;
+    ctrlTabInput.key = Key_Tab;
+    ctrlTabInput.modifiers = mu::notation::ControlModifier;
+    EXPECT_FALSE(m_notation->interaction()->isEditAllowed(ctrlTabInput));
+    EXPECT_FALSE(m_notation->interaction()->editElement(ctrlTabInput));
+    EXPECT_FALSE(m_notation->interaction()->isStartEndGripSelected());
+
+    EditKeyInput ctrlShiftBacktabInput;
+    ctrlShiftBacktabInput.key = Key_Backtab;
+    ctrlShiftBacktabInput.modifiers = mu::notation::ControlModifier | mu::notation::ShiftModifier;
+    EXPECT_FALSE(m_notation->interaction()->isEditAllowed(ctrlShiftBacktabInput));
+    EXPECT_FALSE(m_notation->interaction()->editElement(ctrlShiftBacktabInput));
+    EXPECT_FALSE(m_notation->interaction()->isStartEndGripSelected());
+
+    EditKeyInput ctrlShiftTabInput;
+    ctrlShiftTabInput.key = Key_Tab;
+    ctrlShiftTabInput.modifiers = mu::notation::ControlModifier | mu::notation::ShiftModifier;
+    EXPECT_FALSE(m_notation->interaction()->isEditAllowed(ctrlShiftTabInput));
+    EXPECT_FALSE(m_notation->interaction()->editElement(ctrlShiftTabInput));
+    EXPECT_FALSE(m_notation->interaction()->isStartEndGripSelected());
+
+    EditKeyInput metaShiftBacktabInput;
+    metaShiftBacktabInput.key = Key_Backtab;
+    metaShiftBacktabInput.modifiers = mu::notation::MetaModifier | mu::notation::ShiftModifier;
+    EXPECT_FALSE(m_notation->interaction()->isEditAllowed(metaShiftBacktabInput));
+    EXPECT_FALSE(m_notation->interaction()->editElement(metaShiftBacktabInput));
+    EXPECT_FALSE(m_notation->interaction()->isStartEndGripSelected());
+
+    //! [WHEN/THEN] Plain Shift+Tab cycles backward from Grip::MIDDLE back to Grip::END
+    EditKeyInput backtabInput;
+    backtabInput.key = Key_Backtab;
+    backtabInput.modifiers = mu::notation::ShiftModifier;
+    EXPECT_TRUE(m_notation->interaction()->isEditAllowed(backtabInput));
+    EXPECT_TRUE(m_notation->interaction()->editElement(backtabInput));
+    EXPECT_TRUE(m_notation->interaction()->isStartEndGripSelected());
 }

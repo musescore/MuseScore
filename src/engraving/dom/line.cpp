@@ -217,6 +217,10 @@ void LineSegment::startDragGrip(EditData& ed)
 
 bool LineSegment::isEditAllowed(EditData& ed) const
 {
+    if (ed.key == Key_Tab || ed.key == Key_Backtab) {
+        return false;
+    }
+
     return ed.modifiers & ShiftModifier;
 }
 
