@@ -42,7 +42,6 @@
 #include "notation/inotationselection.h" // IWYU pragma: keep
 
 #include "playback/playbackcommands.h"
-#include "notation/notationcommands.h"
 
 #include "log.h"
 
@@ -265,8 +264,9 @@ void NotationMidiInput::startNoteInputIfNeed()
     };
 
     if (configuration()->startNoteInputAtSelectedNoteRestWhenPressingMidiKey()) {
-        if (m_notationInteraction->selection()->elementsSelected(NOTE_REST_TYPES) && containsNoteOn()) {
-            commandsDispatcher()->dispatch(ToggleNoteInputDefaultCommand {});
+        if (!playbackController()->isPlaying()
+            && m_notationInteraction->selection()->elementsSelected(NOTE_REST_TYPES) && containsNoteOn()) {
+            m_notationInteraction->noteInput()->startNoteInput(configuration()->defaultNoteInputMethod());
         }
     }
 }
