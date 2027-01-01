@@ -5877,10 +5877,15 @@ void ExportMusicXml::textLine(TextLineBase const* const tl, staff_idx_t staff, c
 
     String lineEnd;
     switch (hookType) {
-    case HookType::HOOK_90:
-        lineEnd = (tl->placement() == PlacementV::BELOW) ? u"up" : u"down";
+    case HookType::HOOK_90: {
+        bool hookUp = (tl->placement() == PlacementV::BELOW);
+        if (hookHeight < 0) {
+            hookUp = !hookUp;
+        }
+        lineEnd = hookUp ? u"up" : u"down";
         rest += String(u" end-length=\"%1\"").arg(std::abs(hookHeight * 10));
         break;
+    }
     case HookType::HOOK_90T:
         lineEnd = u"both";
         rest += String(u" end-length=\"%1\"").arg(std::abs(hookHeight * 20));
