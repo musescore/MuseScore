@@ -474,6 +474,49 @@ TEST_F(Engraving_ChordSymbolTests, testNashvilleNumbers) {
     }
 }
 
+TEST_F(Engraving_ChordSymbolTests, testNashvilleNumbersParse)
+{
+    // #35256: a chromatic degree followed by an extension (b37) was read as b7 + "7"
+    MasterScore* score = test_pre("nashville-numbers"); // first measure is in C major
+    ASSERT_TRUE(score);
+    Segment* seg = score->firstSegment(SegmentType::ChordRest);
+    ChordRest* cr = seg->cr(0);
+
+    struct Case {
+        String text;
+        int rootTpc;
+        String extension;
+    };
+    static const std::vector<Case> cases {
+        { u"5", Tpc::TPC_G, u"" },
+        { u"57", Tpc::TPC_G, u"7" },
+        { u"b3", Tpc::TPC_E_B, u"" },
+        { u"b37", Tpc::TPC_E_B, u"7" },
+        { u"b79", Tpc::TPC_B_B, u"9" },
+        { u"#4", Tpc::TPC_F_S, u"" },
+        { u"#47", Tpc::TPC_F_S, u"7" },
+        { u"bb7", Tpc::TPC_B_BB, u"" },
+        { u"##4", Tpc::TPC_F_SS, u"" },
+    };
+
+    for (const Case& c : cases) {
+        Harmony* harmony = new Harmony(seg);
+        harmony->setTrack(cr->track());
+        harmony->setHarmonyType(HarmonyType::NASHVILLE);
+        harmony->setHarmony(c.text);
+        ASSERT_FALSE(harmony->chords().empty());
+        const HarmonyInfo* info = harmony->chords().front();
+        EXPECT_EQ(info->rootTpc(), c.rootTpc) << c.text.toStdString();
+        EXPECT_EQ(info->textName(), c.extension) << c.text.toStdString();
+        delete harmony;
+    }
+
+    EXPECT_EQ(function2Tpc(u"0", Key::C), Tpc::TPC_INVALID);
+    EXPECT_EQ(function2Tpc(u"b", Key::C), Tpc::TPC_INVALID);
+
+    delete score;
+}
+
 TEST_F(Engraving_ChordSymbolTests, testParserSuffix)
 {
     MasterScore* score = compat::ScoreAccess::createMasterScore(nullptr);

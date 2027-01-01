@@ -734,39 +734,29 @@ int function2Tpc(const String& s, Key key)
 int function2Tpc(const String& s, Key key, size_t& idx)
 {
     // TODO - PHV: allow for alternate spellings
+    // accidental prefix, then a single scale degree digit; anything after it is the extension
     int alter = 0;
-    int step;
+    size_t accLen = 0;
+    if (s.startsWith(u"bb")) {
+        alter = -2;
+        accLen = 2;
+    } else if (s.startsWith(u"b")) {
+        alter = -1;
+        accLen = 1;
+    } else if (s.startsWith(u"##")) {
+        alter = 2;
+        accLen = 2;
+    } else if (s.startsWith(u"#")) {
+        alter = 1;
+        accLen = 1;
+    }
 
-    if (!s.isEmpty() && s.at(0).isDigit()) {
-        step = s.at(0).digitValue();
-        idx = 1;
-    } else if (s.size() > 1) {
-        constexpr int NUM_LEN = 1;
-        size_t accIdx = s.size() - NUM_LEN;
-        String acc = s.left(accIdx);
-        String num = s.right(NUM_LEN);
-        if (num.size() > NUM_LEN || num.empty() || !num.at(0).isDigit()) {
-            return Tpc::TPC_INVALID;
-        }
-
-        step = num.at(0).digitValue();
-        idx = NUM_LEN;
-        if (acc.startsWith(u"bb")) {
-            alter = -2;
-            idx += 2;
-        } else if (acc.startsWith(u"b")) {
-            alter = -1;
-            idx += 1;
-        } else if (acc.startsWith(u"#")) {
-            alter = 1;
-            idx += 1;
-        } else if (acc.startsWith(u"##")) {
-            alter = 2;
-            idx += 2;
-        }
-    } else {
+    if (accLen >= s.size() || !s.at(accLen).isDigit() || s.at(accLen) == u'0') {
         return Tpc::TPC_INVALID;
     }
+
+    int step = s.at(accLen).digitValue();
+    idx = accLen + 1;
 
     int keyTpc = int(key) + 14;   //tpc of key (ex. F# major would be Tpc::F_S)
     int tpc = tpcInterval(keyTpc, step, alter);
