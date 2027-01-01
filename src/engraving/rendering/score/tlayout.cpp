@@ -2926,6 +2926,25 @@ void TLayout::manageTempoChangeSnapping(GradualTempoChangeSegment* item, LayoutC
     }
 }
 
+// An item that doesn't avoid the rehearsal mark pushes it away vertically if they (nearly) overlap
+static bool pushesRehearsalMarkAway(const EngravingItem* tempoItem, const RehearsalMark* mark)
+{
+    if (!tempoItem->autoplace()) {
+        return false;
+    }
+
+    const EngravingItem* propertyOwner = tempoItem->isGradualTempoChangeSegment()
+                                         ? toGradualTempoChangeSegment(tempoItem)->tempoChange() : tempoItem;
+    if (propertyOwner->getProperty(Pid::TEMPO_AVOID_REHEARSAL_MARKS).toBool()) {
+        return false;
+    }
+
+    const double clearance = mark->style().styleAbsolute(Sid::skylineMinHorizontalClearance) * mark->mag();
+    const double itemLeftEdge = tempoItem->pageX() + tempoItem->ldata()->bbox().left();
+    const double markRightEdge = mark->pageX() + mark->ldata()->bbox().right();
+    return itemLeftEdge < markRightEdge + clearance;
+}
+
 void TLayout::doLayoutGradualTempoChangeSegment(GradualTempoChangeSegment* item, LayoutContext& ctx)
 {
     GradualTempoChangeSegment::LayoutData* ldata = item->mutldata();
@@ -2933,8 +2952,13 @@ void TLayout::doLayoutGradualTempoChangeSegment(GradualTempoChangeSegment* item,
 
     auto extendLineToSnappedItemAfter = [item](EngravingItem* itemAfter) {
         assert(itemAfter->isGradualTempoChangeSegment() || itemAfter->isTempoText());
-        if (item->tempoChange()->adjustForRehearsalMark(false)
-            || itemAfter->findAncestor(ElementType::SYSTEM) != item->system()) {
+        if (itemAfter->findAncestor(ElementType::SYSTEM) != item->system()) {
+            return;
+        }
+
+        const GradualTempoChange* tempoChange = item->tempoChange();
+        if (tempoChange->adjustForRehearsalMark(false)
+            && !pushesRehearsalMarkAway(itemAfter, tempoChange->rehearsalMarkOnSameSide(false))) {
             return;
         }
 
@@ -5992,7 +6016,7 @@ void TLayout::layoutTempoText(const TempoText* item, TempoText::LayoutData* ldat
     // tempo text on first chordrest of measure should align over time sig if present, unless time sig is above staff
     Segment* s = item->segment();
 
-    RehearsalMark* rehearsalMark = toRehearsalMark(s->findAnnotation(ElementType::REHEARSAL_MARK, item->track(), item->track()));
+    const RehearsalMark* rehearsalMark = item->rehearsalMarkOnSameSide();
     RectF rehearsalMarkBbox = rehearsalMark ? rehearsalMark->ldata()->bbox().translated(rehearsalMark->pos()) : RectF();
     RectF thisBbox = ldata->bbox().translated(item->pos());
 
@@ -6007,13 +6031,12 @@ void TLayout::layoutTempoText(const TempoText* item, TempoText::LayoutData* ldat
         }
     }
 
-    if (rehearsalMark) {
-        const bool sameSide = item->placeAbove() == rehearsalMark->placeAbove();
+    if (rehearsalMark && rehearsalMark->autoplace()) {
         const bool collision
             = item->placeAbove() ? muse::RealIsEqualOrMore(rehearsalMarkBbox.bottom(), thisBbox.top()) : muse::RealIsEqualOrLess(
                   rehearsalMarkBbox.top(), thisBbox.bottom());
 
-        if (sameSide && collision && item->getProperty(Pid::TEMPO_ALIGN_RIGHT_OF_REHEARSAL_MARK).toBool()) {
+        if (collision && item->getProperty(Pid::TEMPO_AVOID_REHEARSAL_MARKS).toBool()) {
             double rightEdge = rehearsalMarkBbox.right();
             const double fontSizeScaleFactor = item->size() / 10.0;
             const double padding = 0.5 * item->spatium() * fontSizeScaleFactor;

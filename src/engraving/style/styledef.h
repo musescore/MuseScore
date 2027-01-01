@@ -1257,6 +1257,7 @@ enum class Sid : short {
     tempoPosAbove,
     tempoPosBelow,
     tempoMinDistance,
+    tempoAvoidRehearsalMarks,
     tempoFrameType,
     tempoFramePadding,
     tempoFrameWidth,

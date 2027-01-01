@@ -167,6 +167,19 @@ TEST_P(Engraving_StyledPropertiesRWTests, eachPropertyWrittenOnce)
     }
 }
 
+TEST(Engraving_TempoTextRWTests, avoidRehearsalMarksSurvivesRoundTrip)
+{
+    std::unique_ptr<MasterScore> score(compat::ScoreAccess::createMasterScore(nullptr));
+    std::unique_ptr<EngravingItem> tempo(Factory::createItem(ElementType::TEMPO_TEXT, score->dummy()));
+    tempo->setProperty(Pid::TEMPO_AVOID_REHEARSAL_MARKS, false);
+    tempo->setPropertyFlags(Pid::TEMPO_AVOID_REHEARSAL_MARKS, PropertyFlags::UNSTYLED);
+
+    std::unique_ptr<EngravingItem> readTempo(ScoreRW::writeReadElement(tempo.get()));
+
+    EXPECT_FALSE(readTempo->getProperty(Pid::TEMPO_AVOID_REHEARSAL_MARKS).toBool());
+    EXPECT_EQ(readTempo->propertyFlags(Pid::TEMPO_AVOID_REHEARSAL_MARKS), PropertyFlags::UNSTYLED);
+}
+
 // All SLine subclasses, except those that can't be written and read back on their own
 // with ScoreRW::writeReadElement():
 // - Glissando, GuitarBend, NoteLine: note-anchored, so they can't be written without start/end notes

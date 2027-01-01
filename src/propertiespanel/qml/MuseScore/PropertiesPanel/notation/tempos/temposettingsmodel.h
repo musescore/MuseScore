@@ -34,6 +34,7 @@ class TempoSettingsModel : public PropertiesPanelAbstractModel
 
     Q_PROPERTY(mu::propertiespanel::PropertyItem * followText READ isFollowText CONSTANT)
     Q_PROPERTY(mu::propertiespanel::PropertyItem * tempo READ tempo CONSTANT)
+    Q_PROPERTY(mu::propertiespanel::PropertyItem * avoidRehearsalMarks READ avoidRehearsalMarks CONSTANT)
 
 public:
     explicit TempoSettingsModel(QObject* parent, const muse::modularity::ContextPtr& iocCtx, IElementRepositoryService* repository,
@@ -45,9 +46,14 @@ public:
 
     PropertyItem* isFollowText() const;
     PropertyItem* tempo() const;
+    PropertyItem* avoidRehearsalMarks() const;
 
 private:
+    void onNotationChanged(const mu::engraving::PropertyIdSet& changedPropertyIdSet,
+                           const mu::engraving::StyleIdSet& changedStyleIdSet) override;
+
     PropertyItem* m_isFollowText = nullptr;
     PropertyItem* m_tempo = nullptr;
+    PropertyItem* m_avoidRehearsalMarks = nullptr;
 };
 }

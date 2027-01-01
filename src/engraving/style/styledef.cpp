@@ -1247,6 +1247,7 @@ const std::array<StyleDef::StyleValue, size_t(Sid::STYLES)> StyleDef::styleValue
     styleDef(tempoPosAbove,                              PointF(.0, -2.0)),
     styleDef(tempoPosBelow,                              PointF(.0, 3.0)),
     styleDef(tempoMinDistance,                           .5_sp),
+    styleDef(tempoAvoidRehearsalMarks,                   true),
     styleDef(tempoFrameType,                             int(FrameType::NO_FRAME)),
     styleDef(tempoFramePadding,                          0.2_sp),
     styleDef(tempoFrameWidth,                            0.1_sp),

@@ -566,9 +566,9 @@ class EngravingItem : public apiv1::ScoreElement
     API_PROPERTY(tempo,                   TEMPO)
     /// For tempo text: Whether the tempo follows the written value.
     API_PROPERTY_T(bool, tempoFollowText, TEMPO_FOLLOW_TEXT)
-    /// For tempo text: Whether the tempo is aligned right of rehearsal marks.
+    /// For tempo text and tempo changes: Whether to avoid rehearsal marks horizontally, instead of moving them away vertically.
     ///\since MuseScore 4.6
-    API_PROPERTY_T(bool, tempoAlignRightOfRehearsalMark, TEMPO_ALIGN_RIGHT_OF_REHEARSAL_MARK)
+    API_PROPERTY_T(bool, tempoAlignRightOfRehearsalMark, TEMPO_AVOID_REHEARSAL_MARKS)
     /// For accidentals: Controls what type of brackets to show.
     /// One of PluginAPI::PluginAPI::AccidentalBracket values
     API_PROPERTY_T(int, accidentalBracket, ACCIDENTAL_BRACKET)

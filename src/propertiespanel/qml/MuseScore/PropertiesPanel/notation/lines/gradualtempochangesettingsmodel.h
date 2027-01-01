@@ -34,6 +34,7 @@ class GradualTempoChangeSettingsModel : public TextLineSettingsModel
 
     Q_PROPERTY(mu::propertiespanel::PropertyItem * snapBefore READ snapBefore CONSTANT)
     Q_PROPERTY(mu::propertiespanel::PropertyItem * snapAfter READ snapAfter CONSTANT)
+    Q_PROPERTY(mu::propertiespanel::PropertyItem * avoidRehearsalMarks READ avoidRehearsalMarks CONSTANT)
 
 public:
     explicit GradualTempoChangeSettingsModel(QObject* parent, const muse::modularity::ContextPtr& iocCtx,
@@ -41,6 +42,7 @@ public:
 
     PropertyItem* snapBefore() const;
     PropertyItem* snapAfter() const;
+    PropertyItem* avoidRehearsalMarks() const;
 
 private:
     void createProperties() override;
@@ -48,5 +50,6 @@ private:
 
     PropertyItem* m_snapBefore = nullptr;
     PropertyItem* m_snapAfter = nullptr;
+    PropertyItem* m_avoidRehearsalMarks = nullptr;
 };
 }

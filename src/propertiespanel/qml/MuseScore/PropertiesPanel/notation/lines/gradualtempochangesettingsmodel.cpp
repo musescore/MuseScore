@@ -22,6 +22,10 @@
 
 #include "gradualtempochangesettingsmodel.h"
 
+#include <algorithm>
+
+#include "engraving/dom/gradualtempochange.h"
+
 using namespace mu::propertiespanel;
 using namespace mu::engraving;
 
@@ -46,6 +50,7 @@ void GradualTempoChangeSettingsModel::createProperties()
 
     m_snapBefore = buildPropertyItem(mu::engraving::Pid::SNAP_BEFORE);
     m_snapAfter = buildPropertyItem(mu::engraving::Pid::SNAP_AFTER);
+    m_avoidRehearsalMarks = buildPropertyItem(mu::engraving::Pid::TEMPO_AVOID_REHEARSAL_MARKS);
 }
 
 void GradualTempoChangeSettingsModel::loadProperties()
@@ -54,6 +59,12 @@ void GradualTempoChangeSettingsModel::loadProperties()
 
     loadPropertyItem(m_snapBefore);
     loadPropertyItem(m_snapAfter);
+    loadPropertyItem(m_avoidRehearsalMarks);
+
+    m_avoidRehearsalMarks->setIsVisible(std::any_of(m_elementList.cbegin(), m_elementList.cend(), [](const EngravingItem* item) {
+        const GradualTempoChange* tempoChange = toGradualTempoChange(item);
+        return tempoChange->rehearsalMarkOnSameSide(true) || tempoChange->rehearsalMarkOnSameSide(false);
+    }));
 }
 
 PropertyItem* GradualTempoChangeSettingsModel::snapBefore() const
@@ -64,4 +75,9 @@ PropertyItem* GradualTempoChangeSettingsModel::snapBefore() const
 PropertyItem* GradualTempoChangeSettingsModel::snapAfter() const
 {
     return m_snapAfter;
+}
+
+PropertyItem* GradualTempoChangeSettingsModel::avoidRehearsalMarks() const
+{
+    return m_avoidRehearsalMarks;
 }
