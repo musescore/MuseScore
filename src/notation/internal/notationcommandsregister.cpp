@@ -62,6 +62,8 @@ static const std::vector<CommandInfo>& s_commandInfos()
         makeCommandInfo<SelectPrevFrameCommand>(),
         makeCommandInfo<SelectNextSystemCommand>(),
         makeCommandInfo<SelectPrevSystemCommand>(),
+        makeCommandInfo<SelectNextSectionCommand>(),
+        makeCommandInfo<SelectPrevSectionCommand>(),
         makeCommandInfo<SelectUpNoteInChordCommand>(),
         makeCommandInfo<SelectDownNoteInChordCommand>(),
         makeCommandInfo<SelectTopNoteInChordCommand>(),

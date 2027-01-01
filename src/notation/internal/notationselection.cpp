@@ -253,6 +253,12 @@ muse::Ret NotationSelection::select(SelectionTarget target)
     case SelectionTarget::EndSystem:
         return make_ret(Ret::Code::NotImplemented);
         break;
+    case SelectionTarget::NextSection:
+        moveSelection(MoveDirection::Right, MoveSelectionType::Section);
+        break;
+    case SelectionTarget::PrevSection:
+        moveSelection(MoveDirection::Left, MoveSelectionType::Section);
+        break;
     case SelectionTarget::AboveStaff:
         moveSelection(MoveDirection::Up, MoveSelectionType::Track);
         break;
@@ -566,6 +572,7 @@ void NotationSelection::moveSelection(MoveDirection d, MoveSelectionType type)
         case MoveSelectionType::Track:     return String(u"track");
         case MoveSelectionType::Frame:     return String(u"frame");
         case MoveSelectionType::System:    return String(u"system");
+        case MoveSelectionType::Section:   return String(u"section");
         case MoveSelectionType::String:   return String();
         }
         return String();

@@ -262,6 +262,22 @@ struct SelectPrevSystemCommand {
     cprop_decl redirect = SelectCommand(SelectionTarget::PrevSystem);
 };
 
+struct SelectNextSectionCommand {
+    cprop_decl id = Command("command://notation/select/next-section");
+    cprop_decl title = MnemonicString("action", "Next section");
+    cprop_decl description = TranslatableString("action", "Go to next section");
+    cprop_decl availabilities = Availability::UI;
+    cprop_decl redirect = SelectCommand(SelectionTarget::NextSection);
+};
+
+struct SelectPrevSectionCommand {
+    cprop_decl id = Command("command://notation/select/prev-section");
+    cprop_decl title = MnemonicString("action", "Previous section");
+    cprop_decl description = TranslatableString("action", "Go to previous section");
+    cprop_decl availabilities = Availability::UI;
+    cprop_decl redirect = SelectCommand(SelectionTarget::PrevSection);
+};
+
 struct SelectUpNoteInChordCommand {
     cprop_decl id = Command("command://notation/select/up-note-in-chord");
     cprop_decl title = MnemonicString("action", "Up note in chord");
