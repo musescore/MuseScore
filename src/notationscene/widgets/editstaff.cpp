@@ -809,11 +809,17 @@ void EditStaff::editStringDataClicked()
             m_instrument.setMaxPitchA(m_instrument.maxPitchA() + highestStringPitch - oldHighestStringPitch);
             m_instrument.setMaxPitchP(m_instrument.maxPitchP() + highestStringPitch - oldHighestStringPitch);
 
+            // update cached pitch ranges
+            m_minPitchA = m_instrument.minPitchA();
+            m_maxPitchA = m_instrument.maxPitchA();
+            m_minPitchP = m_instrument.minPitchP();
+            m_maxPitchP = m_instrument.maxPitchP();
+
             // update dlg controls
-            minPitchA->setText(midiCodeToStr(m_instrument.minPitchA()));
-            maxPitchA->setText(midiCodeToStr(m_instrument.maxPitchA()));
-            minPitchP->setText(midiCodeToStr(m_instrument.minPitchP()));
-            maxPitchP->setText(midiCodeToStr(m_instrument.maxPitchP()));
+            minPitchA->setText(midiCodeToStr(m_minPitchA));
+            maxPitchA->setText(midiCodeToStr(m_maxPitchA));
+            minPitchP->setText(midiCodeToStr(m_minPitchP));
+            maxPitchP->setText(midiCodeToStr(m_maxPitchP));
             // if no longer there is any string, leave everything as it is now
         }
 
