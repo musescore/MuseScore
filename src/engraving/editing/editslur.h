@@ -37,7 +37,7 @@ public:
         Slur* slur = nullptr;
         // A hammer-on/pull-off replaced the slur that was there
         bool replacedSlur = false;
-        // Added without an end, so it goes to the next chord
+        // Added without an end, so it goes to the next chord, or past the notes tied on from there
         bool toNextChord = false;
     };
 
@@ -45,9 +45,10 @@ public:
     // A hammer-on/pull-off also replaces a selected slur
     static std::vector<AddedSlur> addSlurs(Transaction& tx, Score* score, const Slur* slurTemplate);
 
-    // Adds a slur from firstItem to secondItem, or to the next chord without secondItem; a barline or a measure's start at
-    // one end makes it partial. Returns the slur already between them, unless a hammer-on/pull-off replaces it, and no slur
-    // when a partial slur would cross into another repeat section
+    // Adds a slur from firstItem to secondItem; a barline or a measure's start at one end makes it partial. Without
+    // secondItem it goes to the next chord or rest, or past the notes tied on from there, and a slur to either is already
+    // there. Returns the slur already there, unless a hammer-on/pull-off replaces it, and no slur when a partial slur
+    // would cross into another repeat section
     static AddedSlur addSlur(Transaction& tx, Score* score, EngravingItem* firstItem, EngravingItem* secondItem, const Slur* slurTemplate);
 };
 }
