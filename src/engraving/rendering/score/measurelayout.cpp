@@ -450,7 +450,7 @@ int MeasureLayout::adjustMeasureNumber(Measure* m, int measureNumber)
         ++measureNumber;
     }
 
-    const LayoutBreak* layoutBreak = m->sectionBreakElement();
+    const LayoutBreak* layoutBreak = m->sectionBreakElementIncludingMMRest();
     if (layoutBreak && layoutBreak->startWithMeasureOne()) {
         measureNumber = 0;
     }

@@ -73,6 +73,23 @@ std::vector<Clef*> InsertRemoveMeasures::getCourtesyClefs(Measure* m)
 }
 
 //---------------------------------------------------------
+//   updatePrecedingMMRestNext
+//    a multimeasure rest finds its last measure through next(),
+//    so keep it pointing past measures inserted or removed right after the rest
+//---------------------------------------------------------
+
+void InsertRemoveMeasures::updatePrecedingMMRestNext(const MeasureBase* first, const MeasureBase* oldNext, MeasureBase* newNext)
+{
+    Measure* m = first->prevMeasure();
+    while (m && !m->mmRest()) {
+        m = m->prevMeasure();
+    }
+    if (m && m->mmRest()->next() == oldNext) {
+        m->mmRest()->setNext(newNext);
+    }
+}
+
+//---------------------------------------------------------
 //   insertMeasures
 //---------------------------------------------------------
 
@@ -112,6 +129,7 @@ void InsertRemoveMeasures::insertMeasures()
         prevMeasureClefs = getCourtesyClefs(toMeasure(fm));
     }
     score->measures()->insert(fm, lm);
+    updatePrecedingMMRestNext(fm, lm->next(), fm);
 
     if (fm->isMeasure()) {
         score->updateTicksAndTimeSigMap();
@@ -302,6 +320,7 @@ void InsertRemoveMeasures::removeMeasures()
     }
 
     score->measures()->remove(fm, lm);
+    updatePrecedingMMRestNext(fm, fm, lm->next());
 
     if (fm->isMeasure()) {
         score->updateTicksAndTimeSigMap();

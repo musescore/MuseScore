@@ -112,7 +112,8 @@ void ScorePageViewLayout::initLayoutContext(const Score* score, LayoutContext& c
                 mb = mb->mbWithPrecedingSectionBreak();
             }
 
-            const LayoutBreak* layoutBreak = mb->sectionBreakElement();
+            const LayoutBreak* layoutBreak = mb->isMeasure() ? toMeasure(mb)->sectionBreakElementIncludingMMRest()
+                                             : mb->sectionBreakElement();
             // TODO: also use mb in else clause here?
             // probably not, only actual measures have meaningful numbers
             if (layoutBreak && layoutBreak->startWithMeasureOne()) {
