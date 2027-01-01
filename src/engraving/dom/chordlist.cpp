@@ -1618,8 +1618,8 @@ const std::vector<RenderActionPtr >& ParsedChord::renderList(const ChordList* cl
     }
 
     size_t modIdx = 0;
-    const double modListSize = m_modifierList.size();
-    const size_t finalModIdx = modListSize - 1;
+    const size_t modListSize = m_modifierList.size();
+    const size_t finalModIdx = modListSize > 0 ? modListSize - 1 : 0;
     const bool stackModifiersEnabled = m_modifierList.size() > 1 && stacked;
     const bool superScriptEnabled = !stackModifiersEnabled && cl->chordPreset() == ChordStylePreset::JAZZ;
 

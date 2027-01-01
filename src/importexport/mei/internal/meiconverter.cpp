@@ -1427,7 +1427,7 @@ void Convert::endingFromMEI(engraving::Volta* volta, const libmei::Ending& meiEn
 
     // @lform
     if (meiEnding.HasLform() && meiEnding.GetLform() != libmei::LINEFORM_solid) {
-        bool lineWarning;
+        bool lineWarning = false;
         engraving::LineType lineType = Convert::lineFromMEI(meiEnding.GetLform(), lineWarning);
         if (!lineWarning) {
             volta->setLineStyle(lineType);
@@ -1655,7 +1655,7 @@ void Convert::glissFromMEI(engraving::Glissando* gliss, const libmei::Gliss& mei
     warning = false;
 
     // @lform
-    bool lineWarning;
+    bool lineWarning = false;
     switch (meiGliss.GetLform()) {
     case libmei::LINEFORM_dotted:
     case libmei::LINEFORM_dashed:

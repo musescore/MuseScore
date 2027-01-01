@@ -311,7 +311,7 @@ void RestLayout::resolveRestVSChord(std::vector<Rest*>& rests, std::vector<Chord
             }
 
             double margin = clearance - minRestToChordClearance;
-            int marginInSteps = floor(margin / lineDistance);
+            int marginInSteps = floor(std::min<double>(margin / lineDistance, RestVerticalClearance::MAX_STEPS));
             if (restAbove) {
                 restVerticalClearance.setBelow(marginInSteps);
             } else {
@@ -388,7 +388,7 @@ void RestLayout::resolveRestVSRest(std::vector<Rest*>& rests, const Staff* staff
             clearance = shape2.verticalClearance(shape1);
         }
         double margin = clearance - minRestToRestClearance;
-        int marginInSteps = floor(margin / lineDistance);
+        int marginInSteps = floor(std::min<double>(margin / lineDistance, RestVerticalClearance::MAX_STEPS));
         if (firstAbove) {
             rest1Clearance.setBelow(marginInSteps);
             rest2Clearance.setAbove(marginInSteps);

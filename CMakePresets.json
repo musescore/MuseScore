@@ -238,13 +238,14 @@
         {
             "name": "ci-utest",
             "displayName": "CI unit tests",
-            "description": "Limits the number of link jobs, because linking many tests with ASan at once can exhaust the memory of the runner",
+            "description": "Limits the number of compile and link jobs, because the sanitizers need so much memory that Ninja's default number of jobs can exhaust the memory of the runner",
             "inherits": "ci-base",
             "binaryDir": "${sourceDir}/build.debug",
             "installDir": "${sourceDir}/build.install",
             "cacheVariables": {
                 "CMAKE_BUILD_TYPE": "Debug",
-                "CMAKE_JOB_POOLS": "link=2",
+                "CMAKE_JOB_POOLS": "compile=4;link=2",
+                "CMAKE_JOB_POOL_COMPILE": "compile",
                 "CMAKE_JOB_POOL_LINK": "link",
                 "MUE_DOWNLOAD_SOUNDFONT": "OFF",
                 "MUSE_ENABLE_UNIT_TESTS": "ON",

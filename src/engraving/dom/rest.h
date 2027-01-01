@@ -33,10 +33,12 @@ class Transaction;
 
 struct RestVerticalClearance {
 public:
+    static constexpr int MAX_STEPS = 1000; // arbitrary high value
+
     void reset()
     {
-        m_above = 1000; // arbitrary high value
-        m_below = 1000; // arbitrary high value
+        m_above = MAX_STEPS;
+        m_below = MAX_STEPS;
         m_locked = false;
     }
 
