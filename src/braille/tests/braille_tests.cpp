@@ -195,6 +195,9 @@ TEST_F(Braille_Tests, fingering1) {
 TEST_F(Braille_Tests, fingering2) {
     brailleSaveTest("testFingering_Example_15.2.1_MBC2015");
 }
+TEST_F(Braille_Tests, fingeringChords) {
+    brailleSaveTest("testFingeringChords");
+}
 TEST_F(Braille_Tests, graceNotes) {
     // TODO: last measure with doubling grace mark for >4 grace notes
     brailleSaveTest("testGrace_Example_16.2.1_MBC2015");
