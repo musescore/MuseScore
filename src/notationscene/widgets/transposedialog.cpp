@@ -70,8 +70,8 @@ void TransposeDialog::componentComplete()
 
     connect(this, &TransposeDialog::accepted, this, &TransposeDialog::apply);
 
-    //! NOTE: It is necessary for the correct start of navigation in the dialog
-    setFocus();
+    //! NOTE: Focus the first control so keyboard and screen reader navigation starts on "Transpose chromatically"
+    chromaticBox->setFocus();
 }
 
 //---------------------------------------------------------
