@@ -24,12 +24,16 @@
 #include <gmock/gmock.h>
 
 #include <cmath>
+#include <memory>
 
 #include "utils/scorerw.h"
 
+#include "engraving/dom/chordrest.h"
+#include "engraving/dom/lyrics.h"
 #include "engraving/dom/measure.h"
 #include "engraving/dom/part.h"
 #include "engraving/dom/repeatlist.h"
+#include "engraving/dom/segment.h"
 #include "engraving/dom/staff.h"
 
 #include "engraving/playback/playbackcontext.h"
@@ -870,4 +874,70 @@ TEST_F(Engraving_PlaybackContextTests, Lyrics_Multiverses)
     }
 
     delete score;
+}
+
+TEST_F(Engraving_PlaybackContextTests, Lyrics_IndependentVoices)
+{
+    std::unique_ptr<MasterScore> score(ScoreRW::readScore(PLAYBACK_CONTEXT_TEST_FILES_DIR + "lyrics_two_voices.mscx"));
+    ASSERT_TRUE(score);
+    const TrackRange tracks = score->parts().front()->trackRange();
+    PlaybackContext ctx(score.get());
+    ctx.update(tracks.startTrack, tracks.endTrack, 0, score->endTick().ticks());
+
+    const track_idx_t upper = tracks.startTrack;
+    const track_idx_t lower = upper + 1;
+    const int half = 2 * TICKS_STEP;
+
+    // Both voices have lyrics in measure 1.
+    EXPECT_EQ(ctx.syllable(upper, 0).text, u"Can");
+    EXPECT_EQ(ctx.syllable(lower, 0).text, u"Vo");
+    EXPECT_EQ(ctx.syllable(upper, half).text, u"ta");
+    EXPECT_EQ(ctx.syllable(lower, half).text, u"la");
+
+    // Only the upper voice has lyrics in measure 2, only the lower in measure 3.
+    for (const auto track : { upper, lower }) {
+        EXPECT_EQ(ctx.syllable(track, 2 * half).text, u"Do");
+        EXPECT_EQ(ctx.syllable(track, 3 * half).text, u"na");
+        EXPECT_EQ(ctx.syllable(track, 4 * half).text, u"Dul");
+        EXPECT_EQ(ctx.syllable(track, 5 * half).text, u"cis");
+    }
+
+    // An explicit extender in measure 4 keeps the upper syllable sounding.
+    EXPECT_EQ(ctx.syllable(upper, 6 * half).text, u"Sol");
+    EXPECT_EQ(ctx.syllable(upper, 7 * half).text, u"Sol");
+    EXPECT_FALSE(ctx.syllable(upper, 7 * half).flags.testFlag(SyllableEvent::StartsAtPlaybackPosition));
+    EXPECT_EQ(ctx.syllable(lower, 7 * half).text, u"ce");
+}
+
+TEST_F(Engraving_PlaybackContextTests, Lyrics_IndependentVoicesAfterEdit)
+{
+    std::unique_ptr<MasterScore> score(ScoreRW::readScore(PLAYBACK_CONTEXT_TEST_FILES_DIR + "lyrics_two_voices.mscx"));
+    ASSERT_TRUE(score);
+    const TrackRange tracks = score->parts().front()->trackRange();
+    const track_idx_t lower = tracks.startTrack + 1;
+    const int secondPass = score->endTick().ticks();
+    PlaybackContext ctx(score.get());
+    ctx.update(tracks.startTrack, tracks.endTrack, 0, secondPass);
+
+    Segment* segment = score->tick2segment(Fraction::fromTicks(0), true, SegmentType::ChordRest);
+    ASSERT_TRUE(segment);
+    ASSERT_TRUE(segment->element(lower));
+    Lyrics* lyrics = toChordRest(segment->element(lower))->lyrics(0);
+    ASSERT_TRUE(lyrics);
+
+    // Rebuild only the edited tick. Both passes must fall back to the upper
+    // voice when the lower syllable is cleared, then use its own text again.
+    auto edit = [&](const String& text, const String& expected) {
+        lyrics->setXmlText(text);
+        ctx.clear(tracks.startTrack, tracks.endTrack, 0, 0);
+        ctx.update(tracks.startTrack, tracks.endTrack, 0, 0);
+        for (const int tick : { 0, secondPass }) {
+            EXPECT_EQ(ctx.syllable(tracks.startTrack, tick).text, u"Can");
+            EXPECT_EQ(ctx.syllable(lower, tick).text, expected);
+            EXPECT_EQ(ctx.syllable(lower, tick + 2 * TICKS_STEP).text, u"la");
+        }
+    };
+    edit(u"Test", u"Test");
+    edit(u"", u"Can");
+    edit(u"Vo", u"Vo");
 }

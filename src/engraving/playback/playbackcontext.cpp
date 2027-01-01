@@ -204,8 +204,8 @@ std::map<timestamp_t, SyllableEventList> PlaybackContext::syllables(const track_
     std::map<timestamp_t, SyllableEventList> result;
 
     collectByTrackRange(m_syllablesByTrack, trackFrom, trackTo, m_score, m_usedTracks, result,
-                        [](SyllableEventList& list, const SyllableEvent& event) {
-        list.push_back(event);
+                        [](SyllableEventList& list, const SyllableEntry& entry) {
+        list.push_back(entry.event);
     });
 
     return result;
@@ -224,7 +224,7 @@ SyllableEvent PlaybackContext::syllable(const track_idx_t trackIdx, const int no
         return {};
     }
 
-    SyllableEvent result = it->second;
+    SyllableEvent result = it->second.event;
     result.flags.setFlag(SyllableEvent::StartsAtPlaybackPosition, it->first == nominalPositionTick);
 
     return result;
@@ -297,6 +297,16 @@ void PlaybackContext::update(const track_idx_t trackFrom, const track_idx_t trac
 
         std::vector<const MeasureRepeat*> measureRepeats;
         int tickPositionOffset = repeatSegment->utick - repeatSegment->tick;
+
+        // Partial edits use score ticks, but each repeat pass has its own playback ticks.
+        if (tickPositionOffset != 0) {
+            const int from = std::max(tickFrom, repeatStartTick) + tickPositionOffset;
+            const int to = std::min(tickTo, repeatEndTick - 1) + tickPositionOffset;
+            for (auto it = m_syllablesByTrack.lower_bound(trackFrom); it != m_syllablesByTrack.end() && it->first < trackTo; ++it) {
+                SyllableMap& map = it->second;
+                map.erase(map.lower_bound(from), map.upper_bound(to));
+            }
+        }
 
         for (const Measure* measure : repeatSegment->measureList()) {
             const int measureStartTick = measure->tick().ticks();
@@ -463,11 +473,13 @@ void PlaybackContext::updateSyllableMap(const TextBase* text, const int segmentP
         return;
     }
 
-    SyllableEvent syllable;
+    SyllableEntry entry;
+    SyllableEvent& syllable = entry.event;
     syllable.text = text->plainText();
 
     if (text->isLyrics()) {
         const Lyrics* lyrics = toLyrics(text);
+        entry.melismaTicks = lyrics->ticks().ticks();
 
         switch (lyrics->syllabic()) {
         case LyricsSyllabic::BEGIN:
@@ -485,7 +497,17 @@ void PlaybackContext::updateSyllableMap(const TextBase* text, const int segmentP
     for (voice_idx_t voiceIdx = 0; voiceIdx < VOICES; ++voiceIdx) {
         track_idx_t trackIdx = staff2track(staffIdx, voiceIdx);
         syllable.layerIdx = static_cast<layer_idx_t>(trackIdx);
-        m_syllablesByTrack[trackIdx][segmentPositionTick] = syllable;
+        SyllableMap& syllables = m_syllablesByTrack[trackIdx];
+        if (text->isLyrics() && trackIdx != text->track()) {
+            // An explicit extender reserves the last note of the melisma as well.
+            const auto prev = muse::findLessOrEqual(syllables, segmentPositionTick);
+            if (prev != syllables.end() && segmentPositionTick - prev->first <= prev->second.melismaTicks) {
+                continue;
+            }
+            syllables.try_emplace(segmentPositionTick, SyllableEntry { syllable, 0 });
+        } else {
+            syllables.insert_or_assign(segmentPositionTick, entry);
+        }
     }
 }
 
