@@ -7446,6 +7446,7 @@ Note* MusicXmlParserPass2::note(const String& partId,
 
         if (mnd.calculatedDuration().isValid()
             && mnd.specifiedDuration().isValid()
+            && !grace
             && mnd.calculatedDuration().isNotZero()
             && mnd.calculatedDuration() != mnd.specifiedDuration()) {
             // convert duration into note length
