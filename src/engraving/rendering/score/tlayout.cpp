@@ -6743,7 +6743,7 @@ void TLayout::layoutTrillSegment(TrillSegment* item, LayoutContext& ctx)
         trill->setCueNoteChord(ornament->cueNoteChord());
         ArticulationAnchor anchor = ornament->anchor();
         if (anchor == ArticulationAnchor::AUTO) {
-            trill->setPlacement(trill->track() % 2 ? PlacementV::BELOW : PlacementV::ABOVE);
+            trill->setPlacement(ornament->onJianpuStaff() || !(trill->track() % 2) ? PlacementV::ABOVE : PlacementV::BELOW);
         } else {
             trill->setPlacement(anchor == ArticulationAnchor::TOP ? PlacementV::ABOVE : PlacementV::BELOW);
         }

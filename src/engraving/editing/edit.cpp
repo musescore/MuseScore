@@ -464,13 +464,13 @@ Slur* Score::addSlur(ChordRest* firstChordRest, ChordRest* secondChordRest, cons
     slur->setEndElement(secondChordRest);
 
     firstChordRest->score()->undoAddElement(slur);
-    SlurTieSegment* ss = slur->newSlurTieSegment();
+    // A palette template may already contain a preview segment.
+    slur->fixupSegments(1);
+    SlurTieSegment* ss = slur->frontSegment();
     ss->setSpannerSegmentType(SpannerSegmentType::SINGLE);
     if (firstChordRest == secondChordRest && !(slur->isOutgoing() || slur->isIncoming())) {
         ss->setSlurOffset(Grip::END, PointF(3.0 * firstChordRest->style().spatium(), 0.0));
     }
-    slur->add(ss);
-
     return slur;
 }
 

@@ -22,6 +22,7 @@
 #ifndef MU_ENGRAVING_LAYOUTCHORDS_DEV_H
 #define MU_ENGRAVING_LAYOUTCHORDS_DEV_H
 
+#include <optional>
 #include <vector>
 
 #include "layoutcontext.h"
@@ -171,6 +172,8 @@ private:
                                       ChordPosInfo& posInfo, LayoutContext& ctx);
     static void applyChordOffsets(Segment* segment, staff_idx_t staffIdx, track_idx_t partStartTrack, track_idx_t partEndTrack,
                                   OffsetInfo& offsetInfo, const ChordPosInfo& posInfo, LayoutContext& ctx);
+
+    static std::optional<double> computeJianpuArticulationEdge(const Chord* chord, bool above, const LayoutContext& ctx);
 };
 }
 
