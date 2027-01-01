@@ -1,0 +1,168 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<museScore version="4.80">
+  <programVersion>4.8.0</programVersion>
+  <programRevision></programRevision>
+  <Score>
+    <eid>mCxLCC/e2uD_K6CF+QbeIQD</eid>
+    <Division>480</Division>
+    <showInvisible>1</showInvisible>
+    <showUnprintable>1</showUnprintable>
+    <showFrames>1</showFrames>
+    <showMargins>0</showMargins>
+    <open>1</open>
+    <metaTag name="arranger"></metaTag>
+    <metaTag name="audioComUrl"></metaTag>
+    <metaTag name="composer"></metaTag>
+    <metaTag name="copyright"></metaTag>
+    <metaTag name="creationDate">2013-09-17</metaTag>
+    <metaTag name="lyricist"></metaTag>
+    <metaTag name="movementNumber"></metaTag>
+    <metaTag name="movementTitle"></metaTag>
+    <metaTag name="mscVersion">5.00</metaTag>
+    <metaTag name="platform">X11</metaTag>
+    <metaTag name="source"></metaTag>
+    <metaTag name="sourceRevisionId"></metaTag>
+    <metaTag name="translator"></metaTag>
+    <metaTag name="workNumber"></metaTag>
+    <metaTag name="workTitle"></metaTag>
+    <Part id="1">
+      <eid>88um4HS3iaB_LGy3SJ9VZ7I</eid>
+      <Staff>
+        <eid>SFq61kejLOK_KiMSaYY+R6B</eid>
+        <StaffType group="jianpu">
+          <name>jianpu</name>
+          <lines>0</lines>
+          <jianpuTextStyle>jianpu_number</jianpuTextStyle>
+          </StaffType>
+        </Staff>
+      <Instrument id="piano">
+        <InstrumentLabel>
+          <shortName>Pno.</shortName>
+          </InstrumentLabel>
+        <trackName>Piano</trackName>
+        <minPitchP>21</minPitchP>
+        <maxPitchP>108</maxPitchP>
+        <minPitchA>21</minPitchA>
+        <maxPitchA>108</maxPitchA>
+        <instrumentId>keyboard.piano</instrumentId>
+        <clef staff="4">F</clef>
+        <Articulation>
+          <velocity>100</velocity>
+          <gateTime>70</gateTime>
+          </Articulation>
+        <Articulation name="staccato">
+          <velocity>100</velocity>
+          <gateTime>40</gateTime>
+          </Articulation>
+        <Articulation name="tenuto">
+          <velocity>100</velocity>
+          <gateTime>100</gateTime>
+          </Articulation>
+        <Articulation name="sforzato">
+          <velocity>120</velocity>
+          <gateTime>100</gateTime>
+          </Articulation>
+        <Channel>
+          <program value="0"/>
+          <synti>Fluid</synti>
+          </Channel>
+        </Instrument>
+      </Part>
+    <Staff id="1">
+      <Measure>
+        <eid>v746pBhlP3M_X+NzZGSRg5B</eid>
+        <voice>
+          <TimeSig>
+            <eid>O19Bss9OnhH_LXg9QNIPXDI</eid>
+            <sigN>4</sigN>
+            <sigD>4</sigD>
+            </TimeSig>
+          <Chord>
+            <eid>CMBnpYRI5x_E/x+f5KogcF</eid>
+            <durationType>16th</durationType>
+            <Note>
+              <eid>UW/b0wdsqcL_mlNbEDPu/VO</eid>
+              <pitch>38</pitch>
+              <tpc>16</tpc>
+              </Note>
+            <Note>
+              <eid>u8BTgUBI2KD_Npzw1Tj2G/N</eid>
+              <pitch>65</pitch>
+              <tpc>13</tpc>
+              </Note>
+            <Note>
+              <eid>Tmb9t5lHI9O_RQwIoXZy92I</eid>
+              <pitch>69</pitch>
+              <tpc>17</tpc>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>EIJ84ZDiOqC_V40J//rVNwG</eid>
+            <durationType>16th</durationType>
+            <Note>
+              <eid>4Prnvgcy3eD_GFEnpdJXmfC</eid>
+              <pitch>79</pitch>
+              <tpc>15</tpc>
+              </Note>
+            </Chord>
+          <Rest>
+            <eid>r+JHKjKFmW_mOnqTwrpiqN</eid>
+            <durationType>eighth</durationType>
+            </Rest>
+          <Chord>
+            <eid>PVToJhrpRsK_rY2Mg9ozMeL</eid>
+            <durationType>quarter</durationType>
+            <Note>
+              <eid>TaFgddoTkLB_Rxl5A6AKeUI</eid>
+              <pitch>53</pitch>
+              <tpc>13</tpc>
+              </Note>
+            <Note>
+              <eid>ry4P4gxr6kC_LX09UPcOQWM</eid>
+              <pitch>57</pitch>
+              <tpc>17</tpc>
+              </Note>
+            <Note>
+              <eid>57/mAoCnH5G_YdIP8P0BclI</eid>
+              <pitch>60</pitch>
+              <tpc>14</tpc>
+              </Note>
+            <Note>
+              <eid>e4Z4GRvkaWO_UDuKroDw4pM</eid>
+              <pitch>64</pitch>
+              <tpc>18</tpc>
+              </Note>
+            <Note>
+              <eid>jfwoDpuOPvH_XcWIpLfYBNM</eid>
+              <pitch>67</pitch>
+              <tpc>15</tpc>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>63sq5VWJ4yG_p5sEk+xDJEK</eid>
+            <durationType>quarter</durationType>
+            <Note>
+              <eid>p2x4scIODWL_ZDF2e75Da/M</eid>
+              <pitch>77</pitch>
+              <tpc>13</tpc>
+              </Note>
+            </Chord>
+          <Chord>
+            <eid>nyR+ElOqzwJ_EHyXWKNCVyJ</eid>
+            <durationType>quarter</durationType>
+            <Note>
+              <eid>Bglf1GbJcAJ_b6PINqlajkO</eid>
+              <pitch>72</pitch>
+              <tpc>14</tpc>
+              </Note>
+            <Note>
+              <eid>aYzzf416IuM_+dpy6vKd30N</eid>
+              <pitch>79</pitch>
+              <tpc>15</tpc>
+              </Note>
+            </Chord>
+          </voice>
+        </Measure>
+      </Staff>
+    </Score>
+  </museScore>
