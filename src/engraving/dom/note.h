@@ -465,6 +465,14 @@ public:
         ld_field<String> fretString = { "[Note] fretString", String() };                     // TAB fret text
         ld_field<String> jianpuDigit = { "[Note] jianpuDigit", String() };
         ld_field<String> jianpuAccidental = { "[Note] jianpuAccidental", String() };
+
+        // Tablature circle for CIRCLED minim style
+        ld_field<bool> hasTabCircle = { "[Note] hasTabCircle", false };
+        ld_field<RectF> tabCircleRect = { "[Note] tabCircleRect", RectF() };
+        ld_field<double> tabCircleLineWidth = { "[Note] tabCircleLineWidth", 0.0 };
+        // Precomputed visible arc ranges of the circle (occlusion by adjacent notes' circles).
+        // Each pair is { startAngleRadians, endAngleRadians }; recomputed during chord layout.
+        ld_field<std::vector<PairF> > tabCircleArcs = { "[Note] tabCircleArcs", {} };
     };
     DECLARE_LAYOUTDATA_METHODS(Note)
 

@@ -4242,6 +4242,8 @@ void TLayout::layoutNote(const Note* item, Note::LayoutData* ldata)
     ldata->fretString = String();
     ldata->jianpuDigit = String();
     ldata->jianpuAccidental = String();
+    ldata->hasTabCircle.set_value(false);
+    ldata->tabCircleArcs.set_value({});
 
     RectF noteBBox;
     if (useTablature) {
@@ -4316,6 +4318,39 @@ void TLayout::layoutNote(const Note* item, Note::LayoutData* ldata)
         noteBBox = item->symBbox(nh);
     }
 
+    // Tablature circle for CIRCLED minim style
+    //! NOTE: Every duration with a hollow notehead (half, whole, breve), as published tablature does.
+    //! Only with stems and beams, as the edit dialog offers it, and not for a fret hidden by a tie
+    const StaffType* tab = useTablature ? item->staff()->staffTypeForElement(item) : nullptr;
+    ldata->hasTabCircle.set_value(tab
+                                  && tab->minimStyle() == TablatureMinimStyle::CIRCLED
+                                  && !tab->stemless() && !tab->genDurations()
+                                  && item->chord()->durationType().headType() != NoteHeadType::HEAD_QUARTER
+                                  && !item->shouldHideFret());
+
+    if (ldata->hasTabCircle.value()) {
+        // scaled like the fret box, so small and grace notes get a smaller circle
+        double sp = item->style().spatium() * item->mag();
+        double lineWidth = sp * 0.156;
+        double expandH = sp * 0.3 + lineWidth;
+        double expandTop = sp * 0.3 + lineWidth;
+        double expandBottom = sp * 0.15 + lineWidth;
+
+        double circleWidth = noteBBox.width() + expandH * 2;
+        double circleX = noteBBox.x() + noteBBox.width() / 2 - circleWidth / 2;
+        RectF circleRect(circleX, noteBBox.y() - expandTop,
+                         circleWidth, noteBBox.height() + expandTop + expandBottom);
+
+        ldata->tabCircleRect.set_value(circleRect);
+        ldata->tabCircleLineWidth.set_value(lineWidth);
+
+        double strokePadding = lineWidth / 2;
+        noteBBox.setLeft(std::min(noteBBox.left(), circleRect.left() - strokePadding));
+        noteBBox.setRight(std::max(noteBBox.right(), circleRect.right() + strokePadding));
+        noteBBox.setTop(std::min(noteBBox.top(), circleRect.top() - strokePadding));
+        noteBBox.setBottom(std::max(noteBBox.bottom(), circleRect.bottom() + strokePadding));
+    }
+
     ldata->setBbox(noteBBox);
 
     fillNoteShape(item, ldata);
@@ -4328,6 +4363,10 @@ void TLayout::fillNoteShape(const Note* item, Note::LayoutData* ldata)
 
     Shape shape(Shape::Type::Composite);
     shape.add(noteBBox, item);
+
+    if (ldata->hasTabCircle.value()) {
+        shape.add(ldata->tabCircleRect.value(), item);
+    }
 
     for (const NoteDot* dot : item->dots()) {
         if (!dot->addToSkyline()) {
