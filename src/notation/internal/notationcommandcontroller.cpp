@@ -3796,7 +3796,11 @@ muse::Ret NotationCommandController::selectAutomationType(const SelectAutomation
 
 bool NotationCommandController::isNoteInputActionAllowed() const
 {
-    if (!isNoteInputMode() && !toggleNoteInputAllowed()) {
+    if (isNoteInputMode()) {
+        return !isTablatureStaff();
+    }
+
+    if (!toggleNoteInputAllowed() || !hasSelection()) {
         return false;
     }
 
