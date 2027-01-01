@@ -22,6 +22,8 @@
 
 #include "instrchange.h"
 
+#include <algorithm>
+
 #include "translation.h"
 
 #include "../editing/editclef.h"
@@ -118,15 +120,23 @@ void InstrumentChange::setupInstrument(const Instrument* instrument, bool update
 
     // Change key signature if necessary. CAUTION: not necessary in case of octave-transposing!
     if ((v.chromatic - oldV.chromatic) % 12) {
+        // Mark the key signature "for instrument change", unless some other one is already there, on this
+        // or a linked staff. Read all staves first: changing one staff also changes its linked staves.
+        std::vector<bool> forInstChange;
+        for (size_t i = 0; i < part->nstaves(); i++) {
+            const std::vector<Staff*> linkedStaves = part->staff(i)->staffList();
+            forInstChange.push_back(std::none_of(linkedStaves.begin(), linkedStaves.end(), [&tickStart](const Staff* staff) {
+                const Measure* m = staff->score()->tick2measure(tickStart);
+                const Segment* seg = m ? m->findSegment(SegmentType::KeySig, tickStart) : nullptr;
+                const KeySig* ksig = seg ? toKeySig(seg->element(staff->idx() * VOICES)) : nullptr;
+                return ksig && !ksig->generated() && !ksig->forInstrumentChange();
+            }));
+        }
+
         for (size_t i = 0; i < part->nstaves(); i++) {
             if (!part->staff(i)->keySigEvent(tickStart).isAtonal()) {
                 KeySigEvent ks;
-                // Check, if some key signature is already there, if no, mark new one "for instrument change"
-                Segment* seg = segment()->prev1(SegmentType::KeySig);
-                voice_idx_t voice = part->staff(i)->idx() * VOICES;
-                KeySig* ksig = seg ? toKeySig(seg->element(voice)) : nullptr;
-                bool forInstChange = !(ksig && ksig->tick() == tickStart && !ksig->generated());
-                ks.setForInstrumentChange(forInstChange);
+                ks.setForInstrumentChange(forInstChange[i]);
                 Key cKey = part->staff(i)->concertKey(tickStart);
                 ks.setConcertKey(cKey);
                 EditKeySig::undoChangeKeySig(tx, score(), part->staff(i), tickStart, ks);
