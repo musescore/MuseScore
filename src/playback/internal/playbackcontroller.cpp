@@ -683,16 +683,16 @@ void PlaybackController::onSelectionChanged()
     updateSoloMuteStates();
 }
 
-muse::RetCode PlaybackController::togglePlay()
+muse::RetCode PlaybackController::togglePlay(bool ignoreOnlineSoundsError)
 {
     if (isPlaying()) {
         return pause();
     }
 
-    return play();
+    return play(ignoreOnlineSoundsError);
 }
 
-muse::RetCode PlaybackController::play(bool showErrors)
+muse::RetCode PlaybackController::play(bool ignoreOnlineSoundsError)
 {
     const RetCode playAllowed = isPlayAllowed();
     if (!playAllowed) {
@@ -704,9 +704,8 @@ muse::RetCode PlaybackController::play(bool showErrors)
         return InternalErrorCode;
     }
 
-    if (showErrors && m_onlineSoundsController->shouldShowOnlineSoundsProcessingError(isPlaying())) {
-        m_onlineSoundsController->showOnlineSoundsProcessingError([this]() { play(false /*showErrors*/); });
-        return NotSupportedCode; // TODO: Decide what needs to be returned
+    if (!ignoreOnlineSoundsError && m_onlineSoundsController->shouldShowOnlineSoundsProcessingError(isPlaying())) {
+        return OnlineSoundsProcessingErrorCode;
     }
 
     interaction()->endEditElement();

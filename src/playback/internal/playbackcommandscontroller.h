@@ -96,7 +96,7 @@ public:
 
 private:
 
-    muse::Ret togglePlay();
+    muse::Ret togglePlay(const TogglePlayCommand& command);
     muse::Ret play(const PlayCommand& command);
     muse::Ret pause(const PauseCommand& command);
     muse::Ret stop();
@@ -117,11 +117,6 @@ private:
     muse::Ret toggleMixerSection(const ToggleMixerSectionCommand& command);
     muse::Ret toggleAuxSend(const ToggleAuxSendCommand& command);
     muse::Ret toggleAuxChannel(const ToggleAuxChannelCommand& command);
-
-    template<muse::rcommand::TypedCommand C>
-    void registerCommand(muse::Ret (PlaybackCommandsController::*)());
-    template<muse::rcommand::TypedCommand C>
-    void registerCommand(muse::Ret (PlaybackCommandsController::*)(const C&));
 
     muse::async::Notification m_isPlayAllowedChanged;
     muse::async::Notification m_isPlaySelectionAllowedChanged;

@@ -43,7 +43,7 @@ public:
     MOCK_METHOD(muse::RetCode, isPlayAllowed, (), (const, override));
     MOCK_METHOD(muse::async::Channel<muse::RetCode>, isPlayAllowedChanged, (), (const, override));
 
-    MOCK_METHOD(muse::RetCode, togglePlay, (), (override));
+    MOCK_METHOD(muse::RetCode, togglePlay, (bool), (override));
     MOCK_METHOD(muse::RetCode, play, (bool), (override));
     MOCK_METHOD(muse::RetCode, playFromSelection, (bool), (override));
     MOCK_METHOD(muse::RetCode, pause, (bool), (override));

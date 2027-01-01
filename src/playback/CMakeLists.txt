@@ -58,4 +58,9 @@ endif()
 
 if (MUE_BUILD_PLAYBACK_QML)
     add_subdirectory(qml/MuseScore/Playback)
+
+    target_sources(playback PRIVATE
+        qml/MuseScore/Playback/playbackcommandsscenario.cpp
+        qml/MuseScore/Playback/playbackcommandsscenario.h
+    )
 endif()

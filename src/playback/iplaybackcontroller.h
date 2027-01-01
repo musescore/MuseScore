@@ -75,8 +75,8 @@ public:
     virtual muse::RetCode isPlayAllowed() const = 0;
     virtual muse::async::Channel<muse::RetCode> isPlayAllowedChanged() const = 0;
 
-    virtual muse::RetCode togglePlay() = 0;
-    virtual muse::RetCode play(bool showErrors = true) = 0;
+    virtual muse::RetCode togglePlay(bool ignoreOnlineSoundsError = false) = 0;
+    virtual muse::RetCode play(bool ignoreOnlineSoundsError = false) = 0;
     virtual muse::RetCode playFromSelection(bool showErrors = true) = 0;
     virtual muse::RetCode pause(bool select = false) = 0;
     virtual muse::RetCode stop() = 0;
