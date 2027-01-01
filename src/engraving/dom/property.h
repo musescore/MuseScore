@@ -535,6 +535,8 @@ enum class Pid : short {
 
     SHARED_PART_ENABLED,
 
+    PLAY_ON_PASSES,
+
     END
 };
 

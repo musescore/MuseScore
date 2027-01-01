@@ -274,6 +274,12 @@ public:
     bool play() const { return m_play; }
     void setPlay(bool val) { m_play = val; }
 
+    // Repeat passes (1-based) on which this note is played; empty means every pass
+    const std::vector<int>& playOnPasses() const { return m_playOnPasses; }
+    void setPlayOnPasses(const std::vector<int>& passes) { m_playOnPasses = passes; }
+    bool playsOnPass(int pass) const;
+    bool playsWithTickOffset(int tickOffset) const;
+
     GuitarBend* bendFor() const;
     GuitarBend* bendBack() const;
     GuitarBend* diveFor() const;
@@ -509,6 +515,7 @@ private:
                                       // two or more notes on the same string
     bool m_isSmall = false;
     bool m_play = true;           // note is not played if false
+    std::vector<int> m_playOnPasses;
     mutable bool m_mark = false;  // for use in sequencer
     bool m_fixed = false;         // for slash notation
 

@@ -23,9 +23,12 @@
 #include "glissandosrenderer.h"
 
 #include "dom/glissando.h"
+#include "dom/note.h"
+#include "dom/tie.h"
 
 #include "playback/renderingcontext.h"
 #include "playback/utils/expressionutils.h"
+#include "playback/utils/repeatutils.h"
 
 using namespace mu::engraving;
 using namespace muse;
@@ -72,7 +75,9 @@ void GlissandosRenderer::renderDiscreteGlissando(const Note* note, NominalNoteCt
     const float durationStep = ctx.duration / static_cast<float>(stepsCount);
     size_t firstStep = 0;
 
-    if (note->tieBack()) {
+    // The first step is already sounding if the note is held from a previous one
+    const Tie* tie = note->tieBack();
+    if (tie && tie->playSpanner() && tie->startNote() && !isHeldFromSilentNote(note, ctx.chordCtx)) {
         mpe::ArticulationMeta& meta = ctx.articulations.at(ArticulationType::DiscreteGlissando).meta;
         meta.timestamp += durationStep;
         meta.overallDuration -= durationStep;

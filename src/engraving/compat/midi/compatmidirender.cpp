@@ -1113,6 +1113,11 @@ std::set<size_t> CompatMidiRender::getNotesIndexesToRender(Chord* chord)
     std::map<int, int> longestPlayTicksForPitch;
 
     for (Note* note : notes) {
+        if (!note->playOnPasses().empty()) {
+            // On some passes this note is silent, so it can't replace the shorter ones
+            continue;
+        }
+
         int pitch = note->pitch();
         auto& pitchLength = longestPlayTicksForPitch[pitch];
         pitchLength = std::max(pitchLength, note->playTicks());
@@ -1121,6 +1126,11 @@ std::set<size_t> CompatMidiRender::getNotesIndexesToRender(Chord* chord)
     auto noteShouldBeRendered = [](Note* n) {
         while (n->tieBackNonPartial() && n != n->tieBack()->startNote()) {
             n = n->tieBack()->startNote();
+            if (!n->playOnPasses().empty()) {
+                // On some passes the previous tied note is silent, so this one needs its own events
+                return true;
+            }
+
             if (findFirstTrill(n->chord())) {
                 // The previous tied note probably has events for this note too.
                 // That is, we don't need to render this note separately.
@@ -1139,7 +1149,7 @@ std::set<size_t> CompatMidiRender::getNotesIndexesToRender(Chord* chord)
 
     for (size_t i = 0; i < notes.size(); i++) {
         Note* n = notes[i];
-        if (noteShouldBeRendered(n) && longestPlayTicksForPitch[n->pitch()] == n->playTicks()) {
+        if (noteShouldBeRendered(n) && longestPlayTicksForPitch[n->pitch()] <= n->playTicks()) {
             notesIndexesToRender.insert(i);
         }
     }

@@ -287,6 +287,31 @@ std::vector<RepeatSegment*>::const_iterator RepeatList::findRepeatSegmentFromUTi
     return cend();
 }
 
+///
+/// \brief Get the pass number (1-based) of the score position played at the given utick
+/// \details Every time the same score position is played counts as a new pass,
+///          including when it is reached again after a jump (D.C., D.S., ...).
+///
+int RepeatList::passNumberAtUtick(int utick) const
+{
+    auto segIt = findRepeatSegmentFromUTick(utick);
+    if (segIt == cend()) {
+        return 1;
+    }
+
+    const int tick = utick - (*segIt)->utick + (*segIt)->tick;
+
+    int pass = 1;
+    for (auto it = cbegin(); it != segIt; ++it) {
+        const RepeatSegment* seg = *it;
+        if (tick >= seg->tick && tick < seg->endTick()) {
+            ++pass;
+        }
+    }
+
+    return pass;
+}
+
 std::vector<RepeatSegmentInfo> RepeatList::segmentInfoList() const
 {
     std::vector<RepeatSegmentInfo> result;

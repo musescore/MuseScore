@@ -402,6 +402,33 @@ TEST_F(Engraving_NoteTests, note)
     EXPECT_EQ(n->userVelocity(), 38);
     delete n;
 
+    // play on passes
+    EXPECT_TRUE(note->playOnPasses().empty());
+    n = toNote(ScoreRW::writeReadElement(note));
+    EXPECT_TRUE(n->playOnPasses().empty());
+    delete n;
+
+    note->setProperty(Pid::PLAY_ON_PASSES, PropertyValue::fromValue(std::vector<int> { 2 }));
+    n = toNote(ScoreRW::writeReadElement(note));
+    EXPECT_EQ(n->playOnPasses(), std::vector<int>({ 2 }));
+    delete n;
+
+    note->setProperty(Pid::PLAY_ON_PASSES, PropertyValue::fromValue(std::vector<int> { 1, 3 }));
+    n = toNote(ScoreRW::writeReadElement(note));
+    EXPECT_EQ(n->playOnPasses(), std::vector<int>({ 1, 3 }));
+    delete n;
+
+    note->setProperty(Pid::PLAY_ON_PASSES, PropertyValue::fromValue(std::vector<int>()));
+
+    // Playback reads the master score's primary staff, so a change made on a linked copy must reach it
+    Note* linked = toNote(note->linkedClone());
+    score->startCmd(TranslatableString::untranslatable("Engraving note tests"));
+    linked->undoChangeProperty(Pid::PLAY_ON_PASSES, PropertyValue::fromValue(std::vector<int> { 2 }));
+    score->endCmd();
+    EXPECT_EQ(note->playOnPasses(), std::vector<int>({ 2 }));
+    score->undoRedo(true, nullptr);
+    delete linked;
+
     // tuning
     note->setProperty(Pid::TUNING, 2.4);
     n = toNote(ScoreRW::writeReadElement(note));

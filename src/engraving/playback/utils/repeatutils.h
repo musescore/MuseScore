@@ -25,6 +25,7 @@
 #include "dom/measure.h"
 #include "dom/note.h"
 #include "dom/repeatlist.h"
+#include "dom/tie.h"
 
 #include "playback/renderingcontext.h"
 
@@ -36,15 +37,15 @@ struct PartiallyTiedNoteInfo {
     bool isValid() const { return repeat && note; }
 };
 
-inline PartiallyTiedNoteInfo findOutgoingNoteInPreviousRepeat(const Note* incomingNote, const RenderingContext& ctx)
+inline PartiallyTiedNoteInfo findOutgoingNoteInPreviousRepeat(const Score* score, const Note* incomingNote, int incomingUtick)
 {
-    const RepeatList& repeats = ctx.score->repeatList();
-    auto currRepeatIt = repeats.findRepeatSegmentFromUTick(ctx.nominalPositionStartTick + ctx.positionTickOffset);
+    const RepeatList& repeats = score->repeatList();
+    auto currRepeatIt = repeats.findRepeatSegmentFromUTick(incomingUtick);
     if (currRepeatIt == repeats.cbegin() || currRepeatIt == repeats.cend()) {
         return PartiallyTiedNoteInfo();
     }
 
-    if (ctx.nominalPositionStartTick + ctx.positionTickOffset != (*currRepeatIt)->utick) {
+    if (incomingUtick != (*currRepeatIt)->utick) {
         return PartiallyTiedNoteInfo(); // the incoming note is not the first note in this repeat
     }
 
@@ -129,5 +130,28 @@ inline bool notesInSameRepeat(const Score* score, const Note* note1, const Note*
     }
 
     return true;
+}
+
+//! Whether the note has a tie back, but the note it is held from isn't played on its pass,
+//! or there is no such note at the end of the previous repeat. Then this note has to be struck by itself
+inline bool isHeldFromSilentNote(const Note* note, const RenderingContext& ctx)
+{
+    const Tie* tie = note->tieBack();
+    const Note* startNote = tie ? tie->startNote() : nullptr;
+    if (!startNote) {
+        return false;
+    }
+
+    if (tie->isPartialTie() || !notesInSameRepeat(ctx.score, note, startNote, ctx.positionTickOffset)) {
+        const PartiallyTiedNoteInfo outgoing = findOutgoingNoteInPreviousRepeat(ctx.score, note,
+                                                                                ctx.nominalPositionStartTick + ctx.positionTickOffset);
+        if (!outgoing.isValid()) {
+            return tie->isPartialTie();
+        }
+
+        return !outgoing.note->playsWithTickOffset(outgoing.repeat->utick - outgoing.repeat->tick);
+    }
+
+    return !startNote->playsWithTickOffset(ctx.positionTickOffset);
 }
 }

@@ -24,6 +24,7 @@
 #include <gmock/gmock.h>
 #include <cmath>
 #include <memory>
+#include <set>
 
 #include "async/asyncable.h"
 #include "async/channel.h"
@@ -33,6 +34,12 @@
 #include "engraving/dom/part.h"
 #include "engraving/dom/measure.h"
 #include "engraving/dom/chord.h"
+#include "engraving/dom/ornament.h"
+#include "engraving/dom/factory.h"
+#include "engraving/dom/guitarbend.h"
+#include "engraving/dom/note.h"
+#include "engraving/dom/segment.h"
+#include "engraving/dom/tie.h"
 
 #include "engraving/editing/transaction/undoablecommand.h"
 
@@ -89,6 +96,62 @@ protected:
         pattern.emplace(0, std::move(blankSegment));
 
         return pattern;
+    }
+
+    //! Restricts all notes of the given measure (0-based index) to the given repeat passes
+    static void setPlayOnPasses(const Score* score, size_t measureIdx, const std::vector<int>& passes)
+    {
+        const Measure* measure = score->firstMeasure();
+        for (size_t i = 0; measure && i < measureIdx; ++i) {
+            measure = measure->nextMeasure();
+        }
+
+        ASSERT_TRUE(measure);
+
+        for (const Segment* seg = measure->first(SegmentType::ChordRest); seg; seg = seg->next(SegmentType::ChordRest)) {
+            for (const EngravingItem* item : seg->elist()) {
+                if (!item || !item->isChord()) {
+                    continue;
+                }
+
+                for (Note* note : toChord(item)->notes()) {
+                    note->setPlayOnPasses(passes);
+                }
+            }
+        }
+    }
+
+    //! Loads the score into a playback model and returns the start and length of the rendered note events, sorted
+    std::vector<std::pair<timestamp_t, duration_t> > renderedNoteTimings(Score* score, bool playRepeats = true)
+    {
+        EXPECT_EQ(score->parts().size(), 1);
+        const Part* part = score->parts().at(0);
+
+        m_defaultProfile->setPattern(ArticulationType::Standard, buildTestArticulationPattern());
+        EXPECT_CALL(*m_repositoryMock, defaultProfile(_)).WillRepeatedly(Return(m_defaultProfile));
+
+        PlaybackModel model(modularity::globalCtx());
+        model.profilesRepository.set(m_repositoryMock);
+        model.setPlayRepeats(playRepeats);
+        model.load(score);
+
+        std::vector<std::pair<timestamp_t, duration_t> > timings;
+        for (const auto& pair : model.resolveTrackPlaybackData(part->id(), part->instrumentId()).originEvents) {
+            for (const PlaybackEvent& event : pair.second) {
+                if (std::holds_alternative<mpe::NoteEvent>(event)) {
+                    const auto& arrangement = std::get<mpe::NoteEvent>(event).arrangementCtx();
+                    timings.emplace_back(arrangement.actualTimestamp, arrangement.actualDuration);
+                }
+            }
+        }
+        std::sort(timings.begin(), timings.end());
+
+        return timings;
+    }
+
+    size_t renderedNoteEventCount(Score* score, bool playRepeats = true)
+    {
+        return renderedNoteTimings(score, playRepeats).size();
     }
 
     ArticulationsProfilePtr m_defaultProfile = nullptr;
@@ -1560,4 +1623,510 @@ TEST_F(Engraving_PlaybackModelTests, Score_Changes_Track_Range)
     EXPECT_TRUE(muse::contains(changedTracks, lastTrackId));
 
     delete score;
+}
+
+/**
+ * @brief PlaybackModelTests_PlayOnPasses
+ * @details repeat_range.mscx has 4 measures with 4 quarter notes each. Measures 2-3 are repeated once,
+ *          so the played order is: 1, 2, 3, 2, 3, 4 (24 notes in total). Measures 2 and 3 are played on passes 1 and 2
+ */
+TEST_F(Engraving_PlaybackModelTests, PlayOnPasses_NoRestriction)
+{
+    Score* score = ScoreRW::readScore(PLAYBACK_MODEL_TEST_FILES_DIR + "repeat_range/repeat_range.mscx");
+    ASSERT_TRUE(score);
+
+    EXPECT_EQ(renderedNoteEventCount(score), 24);
+
+    delete score;
+}
+
+TEST_F(Engraving_PlaybackModelTests, PlayOnPasses_SecondTimeOnly)
+{
+    Score* score = ScoreRW::readScore(PLAYBACK_MODEL_TEST_FILES_DIR + "repeat_range/repeat_range.mscx");
+    ASSERT_TRUE(score);
+
+    // [GIVEN] The notes of measure 2 are played on the second pass only
+    setPlayOnPasses(score, 1, { 2 });
+
+    // [THEN] The 4 notes of measure 2 are silent on the first pass
+    EXPECT_EQ(renderedNoteEventCount(score), 20);
+
+    delete score;
+}
+
+TEST_F(Engraving_PlaybackModelTests, PlayOnPasses_FirstTimeOnly)
+{
+    Score* score = ScoreRW::readScore(PLAYBACK_MODEL_TEST_FILES_DIR + "repeat_range/repeat_range.mscx");
+    ASSERT_TRUE(score);
+
+    // [GIVEN] The notes of measures 2 and 3 are played on the first pass only
+    setPlayOnPasses(score, 1, { 1 });
+    setPlayOnPasses(score, 2, { 1 });
+
+    // [THEN] Both measures are silent on the second pass
+    EXPECT_EQ(renderedNoteEventCount(score), 16);
+
+    delete score;
+}
+
+TEST_F(Engraving_PlaybackModelTests, PlayOnPasses_AllPassesListed)
+{
+    Score* score = ScoreRW::readScore(PLAYBACK_MODEL_TEST_FILES_DIR + "repeat_range/repeat_range.mscx");
+    ASSERT_TRUE(score);
+
+    setPlayOnPasses(score, 1, { 1, 2 });
+
+    EXPECT_EQ(renderedNoteEventCount(score), 24);
+
+    delete score;
+}
+
+TEST_F(Engraving_PlaybackModelTests, PlayOnPasses_PassNeverReached)
+{
+    Score* score = ScoreRW::readScore(PLAYBACK_MODEL_TEST_FILES_DIR + "repeat_range/repeat_range.mscx");
+    ASSERT_TRUE(score);
+
+    // [GIVEN] Measure 2 is only played on a third pass, which never happens
+    setPlayOnPasses(score, 1, { 3 });
+
+    // [THEN] Measure 2 is silent on both of its passes
+    EXPECT_EQ(renderedNoteEventCount(score), 16);
+
+    delete score;
+}
+
+TEST_F(Engraving_PlaybackModelTests, PlayOnPasses_IgnoredWithoutRepeats)
+{
+    Score* score = ScoreRW::readScore(PLAYBACK_MODEL_TEST_FILES_DIR + "repeat_range/repeat_range.mscx");
+    ASSERT_TRUE(score);
+
+    // [GIVEN] Notes restricted to the second pass, with repeat playback turned off
+    setPlayOnPasses(score, 1, { 2 });
+
+    // [THEN] The score plays straight through (4 measures) and no note is muted
+    EXPECT_EQ(renderedNoteEventCount(score, false /*playRepeats*/), 16);
+
+    delete score;
+}
+
+TEST_F(Engraving_PlaybackModelTests, PlayOnPasses_AfterDaCapo)
+{
+    // [GIVEN] 6 measures with a D.C. al Fine at the end. Measures 1-2 are played twice, in the order 1-6, 1-2
+    Score* score = ScoreRW::readScore(PLAYBACK_MODEL_TEST_FILES_DIR + "da_capo_al_fine/da_capo_al_fine.mscx");
+    ASSERT_TRUE(score);
+
+    EXPECT_EQ(renderedNoteEventCount(score), 32);
+
+    // [WHEN] Measure 1 is restricted to the pass after the D.C.
+    setPlayOnPasses(score, 0, { 2 });
+
+    // [THEN] It is silent the first time
+    EXPECT_EQ(renderedNoteEventCount(score), 28);
+
+    delete score;
+}
+
+TEST_F(Engraving_PlaybackModelTests, PlayOnPasses_TiedNotesAreRestrictedSeparately)
+{
+    // [GIVEN] A whole note in measure 3 tied to a whole note in measure 4, rendered as one 8-quarter-note event
+    Score* score = ScoreRW::readScore(PLAYBACK_MODEL_TEST_FILES_DIR + "repeat_tempo_changes_and_tie/repeat_tempo_changes_and_tie.mscx");
+    ASSERT_TRUE(score);
+
+    EXPECT_EQ(renderedNoteEventCount(score), 1);
+
+    // [WHEN] The restriction on the tied-to note excludes this pass
+    setPlayOnPasses(score, 3, { 2 });
+
+    // [THEN] Only the first note sounds
+    EXPECT_EQ(renderedNoteEventCount(score), 1);
+
+    // [WHEN] Only the restriction on the first note of the tie excludes this pass
+    setPlayOnPasses(score, 3, {});
+    setPlayOnPasses(score, 2, { 2 });
+
+    // [THEN] The tied-to note is struck by itself
+    EXPECT_EQ(renderedNoteEventCount(score), 1);
+
+    // [WHEN] Both restrictions exclude this pass
+    setPlayOnPasses(score, 3, { 2 });
+
+    // [THEN] Nothing sounds
+    EXPECT_EQ(renderedNoteEventCount(score), 0);
+
+    delete score;
+}
+
+//! Three tied quarter notes in a repeated measure, at 120 BPM. One of them is restricted to the second pass
+TEST_F(Engraving_PlaybackModelTests, PlayOnPasses_TieChainTimings)
+{
+    using Timings = std::vector<std::pair<timestamp_t, duration_t> >;
+
+    // [THEN] The expected start and length (in microseconds) of the sounds of the first pass
+    const std::vector<Timings> firstPass = {
+        { { 500000, 1000000 } },
+        { { 0, 500000 }, { 1000000, 500000 } },
+        { { 0, 1000000 } },
+    };
+
+    for (size_t restricted = 0; restricted < firstPass.size(); ++restricted) {
+        Score* score = ScoreRW::readScore(muse::io::path_t("unrollrepeats_data/play-on-passes-ties.mscx"));
+        ASSERT_TRUE(score);
+
+        Chord* chord = score->firstMeasure()->findChord(Fraction(static_cast<int>(restricted), 4), 0);
+        ASSERT_TRUE(chord);
+        chord->notes().front()->setPlayOnPasses({ 2 });
+
+        // The second pass, starting after 4 seconds, plays the whole tie
+        Timings expected = firstPass[restricted];
+        expected.emplace_back(4000000, 1500000);
+
+        EXPECT_EQ(renderedNoteTimings(score), expected) << "restricted note " << restricted;
+
+        delete score;
+    }
+}
+
+//! Quarter notes A, B tied to C, and D, in a repeated measure, with bends from A to B and from C to D
+static Score* readBendScore()
+{
+    Score* score = ScoreRW::readScore(muse::io::path_t("unrollrepeats_data/play-on-passes-bends.mscx"));
+    if (!score) {
+        return nullptr;
+    }
+
+    Measure* measure = score->firstMeasure();
+    score->startCmd(TranslatableString::untranslatable("Playback model tests"));
+    for (int i : { 0, 2 }) {
+        Note* start = measure->findChord(Fraction(i, 4), 0)->notes().front();
+        Note* end = measure->findChord(Fraction(i + 1, 4), 0)->notes().front();
+        score->addGuitarBend(GuitarBendType::BEND, start, end);
+    }
+    score->endCmd();
+
+    return score;
+}
+
+TEST_F(Engraving_PlaybackModelTests, PlayOnPasses_BendOnStruckTiedNote)
+{
+    Score* score = readBendScore();
+    ASSERT_TRUE(score);
+    m_defaultProfile->setPattern(ArticulationType::Multibend, buildTestArticulationPattern());
+
+    // [GIVEN] B is played on the second pass only
+    score->firstMeasure()->findChord(Fraction(1, 4), 0)->notes().front()->setPlayOnPasses({ 2 });
+
+    // [THEN] On the first pass C is struck by itself and bends to D
+    const std::vector<std::pair<timestamp_t, duration_t> > expected {
+        { 0, 500000 }, { 1000000, 1000000 }, { 4000000, 2000000 }
+    };
+    EXPECT_EQ(renderedNoteTimings(score), expected);
+
+    delete score;
+}
+
+TEST_F(Engraving_PlaybackModelTests, PlayOnPasses_BendOnExcludedTiedNote)
+{
+    Score* score = readBendScore();
+    ASSERT_TRUE(score);
+    m_defaultProfile->setPattern(ArticulationType::Multibend, buildTestArticulationPattern());
+
+    // [GIVEN] C is played on the second pass only
+    score->firstMeasure()->findChord(Fraction(2, 4), 0)->notes().front()->setPlayOnPasses({ 2 });
+
+    // [THEN] On the first pass the sound ends with B, without the bend of C
+    const std::vector<std::pair<timestamp_t, duration_t> > expected {
+        { 0, 1000000 }, { 4000000, 2000000 }
+    };
+    EXPECT_EQ(renderedNoteTimings(score), expected);
+
+    delete score;
+}
+
+//! Adds a trill to the first of three tied notes and returns that note
+static Note* addTrillToTiedNotes(Score* score)
+{
+    Chord* chord = score->firstMeasure()->findChord(Fraction(0, 1), 0);
+    Ornament* trill = Factory::createOrnament(chord);
+    trill->setSymId(SymId::ornamentTrill);
+    chord->add(trill);
+
+    return chord->notes().front();
+}
+
+TEST_F(Engraving_PlaybackModelTests, PlayOnPasses_OrnamentStopsAtExcludedTiedNote)
+{
+    Score* score = ScoreRW::readScore(muse::io::path_t("unrollrepeats_data/play-on-passes-ties.mscx"));
+    ASSERT_TRUE(score);
+    m_defaultProfile->setPattern(ArticulationType::Trill, buildTestArticulationPattern());
+
+    // [GIVEN] A trill on the first of three tied notes, and the second one played on the second pass only
+    addTrillToTiedNotes(score);
+    score->firstMeasure()->findChord(Fraction(1, 4), 0)->notes().front()->setPlayOnPasses({ 2 });
+
+    // [THEN] On the first pass nothing sounds while the excluded note would be played
+    const auto timings = renderedNoteTimings(score);
+    ASSERT_FALSE(timings.empty());
+    for (const auto& [timestamp, duration] : timings) {
+        EXPECT_FALSE(timestamp < 1000000 && timestamp + duration > 500000) << timestamp << " " << duration;
+    }
+
+    delete score;
+}
+
+TEST_F(Engraving_PlaybackModelTests, OrnamentStopsAtTieThatIsNotPlayed)
+{
+    Score* score = ScoreRW::readScore(muse::io::path_t("unrollrepeats_data/play-on-passes-ties.mscx"));
+    ASSERT_TRUE(score);
+    m_defaultProfile->setPattern(ArticulationType::Trill, buildTestArticulationPattern());
+
+    // [GIVEN] A trill on the first of three tied notes, whose tie is not played. No note is restricted
+    addTrillToTiedNotes(score)->tieFor()->setPlaySpanner(false);
+
+    // [THEN] From the second note on, only the tied second and third notes sound
+    std::vector<std::pair<timestamp_t, duration_t> > afterTrill;
+    for (const auto& timing : renderedNoteTimings(score)) {
+        if (timing.first >= 500000 && timing.first < 4000000) {
+            afterTrill.push_back(timing);
+        }
+    }
+
+    const std::vector<std::pair<timestamp_t, duration_t> > expected { { 500000, 1000000 } };
+    EXPECT_EQ(afterTrill, expected);
+
+    delete score;
+}
+
+TEST_F(Engraving_PlaybackModelTests, OrnamentOnCyclicTies)
+{
+    Score* score = ScoreRW::readScore(muse::io::path_t("unrollrepeats_data/play-on-passes-ties.mscx"));
+    ASSERT_TRUE(score);
+    m_defaultProfile->setPattern(ArticulationType::Trill, buildTestArticulationPattern());
+
+    // [GIVEN] A trill on the first of three tied notes, and a corrupted tie from the last one back to the first one
+    Note* first = addTrillToTiedNotes(score);
+    Note* last = first->lastTiedNote();
+    Tie* tie = Factory::createTie(last);
+    tie->setTrack(last->track());
+    tie->setStartNote(last);
+    tie->setEndNote(first);
+    last->setTieFor(tie);
+
+    // [THEN] Rendering the trill ends
+    EXPECT_FALSE(renderedNoteTimings(score).empty());
+
+    delete score;
+}
+
+TEST_F(Engraving_PlaybackModelTests, PlayOnPasses_GlissandoOnStruckTiedNote)
+{
+    Score* score = ScoreRW::readScore(muse::io::path_t("unrollrepeats_data/play-on-passes-glissando.mscx"));
+    ASSERT_TRUE(score);
+    m_defaultProfile->setPattern(ArticulationType::DiscreteGlissando, buildTestArticulationPattern());
+
+    // [GIVEN] B, tied to C which starts a glissando, is played on the second pass only
+    score->firstMeasure()->findChord(Fraction(1, 4), 0)->notes().front()->setPlayOnPasses({ 2 });
+
+    // [THEN] On the first pass the glissando starts with C's own attack
+    const auto timings = renderedNoteTimings(score);
+    EXPECT_TRUE(std::any_of(timings.begin(), timings.end(), [](const auto& timing) { return timing.first == 1000000; }));
+
+    delete score;
+}
+
+//! B is tied to C, which starts a glissando. No note is restricted
+TEST_F(Engraving_PlaybackModelTests, GlissandoAfterTieThatIsNotPlayed)
+{
+    m_defaultProfile->setPattern(ArticulationType::DiscreteGlissando, buildTestArticulationPattern());
+
+    for (bool tiePlays : { true, false }) {
+        Score* score = ScoreRW::readScore(muse::io::path_t("unrollrepeats_data/play-on-passes-glissando.mscx"));
+        ASSERT_TRUE(score);
+
+        score->firstMeasure()->findChord(Fraction(1, 4), 0)->notes().front()->tieFor()->setPlaySpanner(tiePlays);
+
+        // [THEN] The first step of the glissando is only struck if the tie isn't played
+        const auto timings = renderedNoteTimings(score);
+        EXPECT_EQ(std::any_of(timings.begin(), timings.end(), [](const auto& timing) { return timing.first == 1000000; }),
+                  !tiePlays);
+
+        delete score;
+    }
+}
+
+//! The last note of the repeated section is partially tied to the first note of the score
+TEST_F(Engraving_PlaybackModelTests, PlayOnPasses_PartialTieFromExcludedNote)
+{
+    for (bool restricted : { false, true }) {
+        Score* score = ScoreRW::readScore(PLAYBACK_MODEL_TEST_FILES_DIR + "../playbackeventsrenderer_data/partial_tie.mscx");
+        ASSERT_TRUE(score);
+
+        // [GIVEN] The outgoing note is played on the second pass only
+        if (restricted) {
+            Chord* chord = score->firstMeasure()->nextMeasure()->nextMeasure()->findChord(Fraction(11, 4), 0);
+            ASSERT_TRUE(chord);
+            chord->notes().front()->setPlayOnPasses({ 2 });
+        }
+
+        // [THEN] Only then is the incoming note struck after the jump back
+        const auto timings = renderedNoteTimings(score);
+        EXPECT_EQ(std::any_of(timings.begin(), timings.end(), [](const auto& timing) { return timing.first == 6000000; }),
+                  restricted);
+
+        delete score;
+    }
+}
+
+//! Changes the passes of a note while the score is loaded, and compares the result with a newly loaded model
+TEST_F(Engraving_PlaybackModelTests, PlayOnPasses_ChangeUpdatesRelatedNotes)
+{
+    struct Case {
+        String file;
+        int measureIdx = 0;
+        Fraction rtick;
+        std::vector<int> passes;
+    };
+
+    const std::vector<Case> cases {
+        { u"playback/playbackeventsrenderer_data/partial_tie.mscx", 2, Fraction(3, 4), { 2 } }, // outgoing partial tie
+        { u"playback/playbackeventsrenderer_data/partial_tie.mscx", 0, Fraction(0, 1), { 1 } }, // incoming partial tie
+        { u"unrollrepeats_data/play-on-passes-ties.mscx", 0, Fraction(1, 4), { 2 } }, // tie
+        { u"", 0, Fraction(3, 4), { 2 } }, // target of a bend
+    };
+
+    for (const Case& testCase : cases) {
+        Score* score = testCase.file.empty() ? readBendScore() : ScoreRW::readScore(muse::io::path_t(testCase.file));
+        ASSERT_TRUE(score);
+
+        m_defaultProfile->setPattern(ArticulationType::Standard, buildTestArticulationPattern());
+        m_defaultProfile->setPattern(ArticulationType::Multibend, buildTestArticulationPattern());
+        EXPECT_CALL(*m_repositoryMock, defaultProfile(_)).WillRepeatedly(Return(m_defaultProfile));
+
+        const Part* part = score->parts().at(0);
+
+        PlaybackModel model(modularity::globalCtx());
+        model.profilesRepository.set(m_repositoryMock);
+        model.load(score);
+
+        const Measure* measure = score->firstMeasure();
+        for (int i = 0; i < testCase.measureIdx; ++i) {
+            measure = measure->nextMeasure();
+        }
+        Note* note = measure->findChord(measure->tick() + testCase.rtick, 0)->notes().front();
+
+        // [WHEN] The property is changed
+        score->startCmd(TranslatableString::untranslatable("Playback model tests"));
+        note->undoChangeProperty(Pid::PLAY_ON_PASSES, PropertyValue::fromValue(testCase.passes));
+        score->endCmd();
+
+        // [THEN] The events are the same as if the score was loaded with it
+        PlaybackModel reloaded(modularity::globalCtx());
+        reloaded.profilesRepository.set(m_repositoryMock);
+        reloaded.load(score);
+
+        EXPECT_EQ(model.resolveTrackPlaybackData(part->id(), part->instrumentId()).originEvents,
+                  reloaded.resolveTrackPlaybackData(part->id(), part->instrumentId()).originEvents)
+            << testCase.file.toStdString() << " " << testCase.measureIdx << " " << testCase.rtick.ticks();
+
+        delete score;
+    }
+}
+
+//! Whole notes: A tied into the repeated section B, C, with C partially tied back to B
+TEST_F(Engraving_PlaybackModelTests, PlayOnPasses_TieIntoRepeatFromExcludedNote)
+{
+    using Timings = std::vector<std::pair<timestamp_t, duration_t> >;
+
+    for (bool restricted : { false, true }) {
+        Score* score = ScoreRW::readScore(muse::io::path_t("unrollrepeats_data/play-on-passes-tie-into-repeat.mscx"));
+        ASSERT_TRUE(score);
+
+        // [GIVEN] C is played on the second pass only
+        if (restricted) {
+            setPlayOnPasses(score, 2, { 2 });
+        }
+
+        // [THEN] B is held from C after the jump back, or struck by itself if C is silent
+        const Timings expected = restricted
+                                 ? Timings { { 0, 4000000 }, { 6000000, 2000000 }, { 8000000, 2000000 } }
+        : Timings { { 0, 4000000 }, { 4000000, 4000000 }, { 8000000, 2000000 } };
+        EXPECT_EQ(renderedNoteTimings(score), expected);
+
+        delete score;
+    }
+}
+
+//! Whole note A tied into the repeated section B, C, with C partially tied back to B. B has a glissando
+TEST_F(Engraving_PlaybackModelTests, PlayOnPasses_GlissandoAfterTieIntoRepeat)
+{
+    m_defaultProfile->setPattern(ArticulationType::DiscreteGlissando, buildTestArticulationPattern());
+
+    for (bool restricted : { false, true }) {
+        Score* score = ScoreRW::readScore(muse::io::path_t("unrollrepeats_data/play-on-passes-glissando-into-repeat.mscx"));
+        ASSERT_TRUE(score);
+
+        // [GIVEN] C is played on the second pass only
+        if (restricted) {
+            setPlayOnPasses(score, 2, { 2 });
+        }
+
+        std::vector<timestamp_t> startTimes;
+        for (const auto& timing : renderedNoteTimings(score)) {
+            startTimes.push_back(timing.first);
+        }
+
+        // [THEN] After the jump back, the first step of the glissando is only played if C is silent
+        EXPECT_EQ(muse::contains(startTimes, timestamp_t(6000000)), restricted);
+
+        // [THEN] On the first pass it is held from A
+        EXPECT_FALSE(muse::contains(startTimes, timestamp_t(2000000)));
+
+        delete score;
+    }
+}
+
+//! Half notes with tremolos, partially tied from the end of the repeated section to its start
+TEST_F(Engraving_PlaybackModelTests, PlayOnPasses_TremoloOnPartiallyTiedNotes)
+{
+    using Timings = std::set<std::pair<timestamp_t, duration_t> >;
+
+    m_defaultProfile->setPattern(ArticulationType::Standard, buildTestArticulationPattern());
+    m_defaultProfile->setPattern(ArticulationType::Tremolo16th, buildTestArticulationPattern());
+    EXPECT_CALL(*m_repositoryMock, defaultProfile(_)).WillRepeatedly(Return(m_defaultProfile));
+
+    for (bool outgoingExcluded : { true, false }) {
+        Score* score = ScoreRW::readScore(PLAYBACK_MODEL_TEST_FILES_DIR + "../playbackeventsrenderer_data/partially_tied_tremolo.mscx");
+        ASSERT_TRUE(score);
+
+        // [GIVEN] Either the outgoing note doesn't play before the jump back, or the incoming one after it
+        if (outgoingExcluded) {
+            setPlayOnPasses(score, 2, { 2 });
+        } else {
+            setPlayOnPasses(score, 0, { 1 });
+        }
+
+        PlaybackModel model(modularity::globalCtx());
+        model.profilesRepository.set(m_repositoryMock);
+        model.load(score);
+
+        Timings tremolos;
+        const Part* part = score->parts().at(0);
+        for (const auto& pair : model.resolveTrackPlaybackData(part->id(), part->instrumentId()).originEvents) {
+            for (const PlaybackEvent& event : pair.second) {
+                if (std::holds_alternative<mpe::NoteEvent>(event)) {
+                    const auto& meta = std::get<mpe::NoteEvent>(event).expressionCtx().articulations.at(ArticulationType::Tremolo16th).meta;
+                    tremolos.emplace(meta.timestamp, meta.overallDuration);
+                }
+            }
+        }
+
+        // [THEN] The tremolo of the note that is played doesn't include the excluded one
+        const Timings expected {
+            { 0, HALF_NOTE_DURATION },
+            { outgoingExcluded ? 6000000 : 5000000, HALF_NOTE_DURATION },
+            { 11000000, HALF_NOTE_DURATION },
+        };
+        EXPECT_EQ(tremolos, expected) << "outgoing note excluded: " << outgoingExcluded;
+
+        delete score;
+    }
 }
