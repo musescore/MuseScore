@@ -23,6 +23,7 @@
 
 #include <algorithm>
 #include <optional>
+#include <string>
 #include <vector>
 
 #include "engraving/dom/barline.h"
@@ -37,9 +38,17 @@ using namespace mu::engraving;
 
 namespace mu::iex::mnxio {
 namespace {
+// One staff of the layout and the MNX parts it draws from.
+struct LayoutStaff {
+    const Staff* staff{};             // the MuseScore staff it shows
+    std::vector<std::string> partIds; // the parts it draws from
+    int staffNum{};                   // the staff number in each of those parts
+    bool repeatsPart{};               // whether earlier layout staves already show this MuseScore part
+};
+
 struct LayoutGroupSpan {
-    size_t start{};
-    size_t end{};
+    size_t start{}; // index of the first layout staff
+    size_t end{};   // index of the last layout staff
     size_t column{};
     BracketType type{ BracketType::NO_BRACKET };
 };
@@ -50,9 +59,7 @@ struct LayoutGroupNode {
 };
 
 struct LayoutBuildContext {
-    MnxExporter* exporter{};
-    const std::vector<Staff*>* staves{};
-    size_t staffCount{};
+    const std::vector<LayoutStaff>* staves{};
     const std::vector<LayoutGroupNode>* nodes{};
 };
 } // namespace
@@ -86,53 +93,87 @@ static void sortChildIndices(std::vector<size_t>& childIdxs, const std::vector<L
 }
 
 //---------------------------------------------------------
+//   calcLayoutStaves
+//---------------------------------------------------------
+
+// Each MNX part gets one set of staves. The parts of a performer with instrument changes are played one
+// at a time, so they share one set, which always shows the instrument in effect.
+static std::vector<LayoutStaff> calcLayoutStaves(const MnxExporter* exporter)
+{
+    std::vector<LayoutStaff> result;
+    const Part* previousPart = nullptr;
+    for (const mnx::PerformerPart& performerPart : exporter->mnxDocument().calcPerformerParts()) {
+        const mnx::Part& referencePart = performerPart.referencePart();
+        const Part* part = exporter->scorePartFor(referencePart.calcArrayIndex());
+        IF_ASSERT_FAILED(part) {
+            continue;
+        }
+        for (int staffNum = 1; staffNum <= referencePart.staves(); ++staffNum) {
+            LayoutStaff layoutStaff;
+            layoutStaff.staff = part->staff(static_cast<staff_idx_t>(staffNum - 1));
+            layoutStaff.staffNum = staffNum;
+            layoutStaff.repeatsPart = part == previousPart;
+            for (const mnx::Part& mnxPart : performerPart.parts) {
+                if (staffNum <= mnxPart.staves()) {
+                    layoutStaff.partIds.push_back(mnxPart.id().value());
+                }
+            }
+            result.push_back(std::move(layoutStaff));
+        }
+        previousPart = part;
+    }
+    return result;
+}
+
+//---------------------------------------------------------
+//   startsRepeatedPart
+//   whether a layout staff is where a MuseScore part is shown again for another of its instruments
+//---------------------------------------------------------
+
+static bool startsRepeatedPart(const LayoutStaff& layoutStaff)
+{
+    return layoutStaff.repeatsPart && layoutStaff.staffNum == 1;
+}
+
+//---------------------------------------------------------
 //   buildGroupSpans
 //---------------------------------------------------------
 
-static std::vector<LayoutGroupSpan> buildGroupSpans(const std::vector<Staff*>& staves, size_t staffCount)
+static std::vector<LayoutGroupSpan> buildGroupSpans(const std::vector<LayoutStaff>& staves)
 {
     std::vector<LayoutGroupSpan> groups;
-    groups.reserve(staffCount);
+    groups.reserve(staves.size());
 
-    for (size_t staffIdx = 0; staffIdx < staffCount; ++staffIdx) {
-        const Staff* staff = staves[staffIdx];
-        if (!staff) {
-            continue;
-        }
+    for (size_t start = 0; start < staves.size(); ++start) {
+        const Staff* staff = staves[start].staff;
+        const staff_idx_t lastPartStaff = staff->part()->staves().back()->idx();
         for (const BracketItem* bracket : staff->score()->brackets(staff->idx())) {
-            if (!bracket) {
+            if (!bracket || bracket->bracketSpan() == 0) {
                 continue;
             }
-            const size_t span = bracket->bracketSpan();
-            if (span == 0) {
+            const staff_idx_t lastStaff = staff->idx() + bracket->bracketSpan() - 1;
+            // Overlapping instruments of one part each have their own layout staves, all made from the same
+            // MuseScore staves. So this loop finds the same bracket once per instrument. For a piano that
+            // overlaps a harpsichord, the part's brace is wanted both times: once around the piano's two
+            // staves and once around the harpsichord's. A bracket that reaches into other parts is wanted
+            // only the first time, and encloses the staves of both instruments.
+            const bool withinPart = lastStaff <= lastPartStaff;
+            if (!withinPart && staves[start].repeatsPart) {
                 continue;
             }
-            size_t end = staffIdx + span - 1;
-            if (end >= staffCount) {
-                LOGW() << "Bracket span exceeds staff count; clamping span. Start="
-                       << staffIdx << " span=" << span << " staves=" << staffCount;
-                end = staffCount - 1;
-                if (end < staffIdx) {
-                    continue;
+            size_t end = start;
+            bool hasBarlineGrouping = false;
+            for (size_t next = start + 1; next < staves.size() && staves[next].staff->idx() <= lastStaff; ++next) {
+                if (withinPart && startsRepeatedPart(staves[next])) {
+                    break;
                 }
+                hasBarlineGrouping |= !startsRepeatedPart(staves[next]) && staves[end].staff->barLineSpan();
+                end = next;
             }
-            if (bracket->bracketType() == BracketType::NO_BRACKET) {
-                if (span <= 1) {
-                    continue;
-                }
-                bool hasBarlineGrouping = false;
-                for (size_t idx = staffIdx; idx < end; ++idx) {
-                    const Staff* groupedStaff = staves[idx];
-                    if (groupedStaff && groupedStaff->barLineSpan()) {
-                        hasBarlineGrouping = true;
-                        break;
-                    }
-                }
-                if (!hasBarlineGrouping) {
-                    continue;
-                }
+            if (bracket->bracketType() == BracketType::NO_BRACKET && !hasBarlineGrouping) {
+                continue;
             }
-            groups.push_back({ staffIdx, end, bracket->column(), bracket->bracketType() });
+            groups.push_back({ start, end, bracket->column(), bracket->bracketType() });
         }
     }
 
@@ -200,48 +241,6 @@ static void buildGroupNodes(const std::vector<LayoutGroupSpan>& groups, std::vec
 }
 
 //---------------------------------------------------------
-//   appendLayoutStaff
-//---------------------------------------------------------
-
-static void appendLayoutStaff(LayoutBuildContext& ctx, mnx::layout::LayoutContent content, size_t staffIdx)
-{
-    Staff* staff = ctx.staves->at(staffIdx);
-    if (!staff) {
-        LOGW() << "Skipping layout staff " << staffIdx << " with null staff.";
-        return;
-    }
-    const staff_idx_t scoreStaffIdx = staff->idx();
-    const auto& staffToPartStaff = ctx.exporter->staffToPartStaff();
-    const auto it = staffToPartStaff.find(scoreStaffIdx);
-    if (it == staffToPartStaff.end()) {
-        LOGW() << "Skipping layout staff " << staffIdx << " with no part/staff mapping.";
-        return;
-    }
-    const auto [partIndex, staffNum] = it->second;
-    std::string partId;
-    const mnx::Document& document = ctx.exporter->mnxDocument();
-    if (partIndex < document.parts().size()) {
-        const auto mnxPart = document.parts()[partIndex];
-        if (const auto id = mnxPart.id()) {
-            partId = *id;
-        }
-    }
-    if (partId.empty()) {
-        Part* part = staff ? staff->part() : nullptr;
-        if (part) {
-            partId = ctx.exporter->getOrAssignEID(part).toStdString();
-        }
-    }
-    if (partId.empty()) {
-        LOGW() << "Skipping layout staff " << staffIdx << " with no part id.";
-        return;
-    }
-    auto mnxStaff = content.appendStaff();
-    auto source = mnxStaff.sources().append(partId);
-    source.set_staff(staffNum);
-}
-
-//---------------------------------------------------------
 //   mensurStricheSpanFrom
 //---------------------------------------------------------
 
@@ -260,23 +259,11 @@ static int mensurStricheSpanFrom(const Staff* staff)
 
 static bool isSinglePartGroup(const LayoutBuildContext& ctx, const LayoutGroupSpan& span)
 {
-    if (span.start >= ctx.staffCount || span.end >= ctx.staffCount) {
-        return false;
-    }
-
-    const Staff* firstStaff = ctx.staves->at(span.start);
-    const Part* firstPart = firstStaff ? firstStaff->part() : nullptr;
-    if (!firstPart) {
-        return false;
-    }
-
-    for (size_t idx = span.start + 1; idx <= span.end; ++idx) {
-        const Staff* staff = ctx.staves->at(idx);
-        if (!staff || staff->part() != firstPart) {
-            return false;
-        }
-    }
-    return true;
+    const auto first = ctx.staves->begin() + span.start;
+    const auto last = ctx.staves->begin() + span.end;
+    return std::all_of(first, last + 1, [&](const LayoutStaff& layoutStaff) {
+        return layoutStaff.staff->part() == first->staff->part();
+    });
 }
 
 //---------------------------------------------------------
@@ -285,7 +272,7 @@ static bool isSinglePartGroup(const LayoutBuildContext& ctx, const LayoutGroupSp
 
 static mnx::StaffGroupBarlineOverride calcGroupBarlineOverride(const LayoutBuildContext& ctx, const LayoutGroupSpan& span)
 {
-    if (span.end <= span.start || span.end >= ctx.staffCount) {
+    if (span.end <= span.start) {
         return mnx::StaffGroupBarlineOverride::None;
     }
 
@@ -293,8 +280,11 @@ static mnx::StaffGroupBarlineOverride calcGroupBarlineOverride(const LayoutBuild
     bool allMensurstrich = true;
 
     for (size_t idx = span.start; idx < span.end; ++idx) {
-        const Staff* staff = ctx.staves->at(idx);
-        if (!staff || !staff->barLineSpan()) {
+        if (startsRepeatedPart(ctx.staves->at(idx + 1))) {
+            continue; // the score has no barline connection here
+        }
+        const Staff* staff = ctx.staves->at(idx).staff;
+        if (!staff->barLineSpan()) {
             allConnected = false;
             break;
         }
@@ -323,7 +313,7 @@ static void buildContent(LayoutBuildContext& ctx, mnx::layout::LayoutContent con
     size_t staffIdx = start;
     size_t childPos = 0;
     const auto& nodes = *ctx.nodes;
-    while (staffIdx <= end && staffIdx < static_cast<size_t>(ctx.staffCount)) {
+    while (staffIdx <= end && staffIdx < ctx.staves->size()) {
         while (childPos < children.size()
                && nodes[children[childPos]].span.end < staffIdx) {
             ++childPos;
@@ -351,7 +341,11 @@ static void buildContent(LayoutBuildContext& ctx, mnx::layout::LayoutContent con
             staffIdx = node.span.end + 1;
             ++childPos;
         } else {
-            appendLayoutStaff(ctx, content, staffIdx);
+            const LayoutStaff& layoutStaff = ctx.staves->at(staffIdx);
+            auto mnxStaff = content.appendStaff();
+            for (const std::string& partId : layoutStaff.partIds) {
+                mnxStaff.sources().append(partId).set_or_clear_staff(layoutStaff.staffNum);
+            }
             ++staffIdx;
         }
     }
@@ -361,30 +355,27 @@ static void buildContent(LayoutBuildContext& ctx, mnx::layout::LayoutContent con
 //   createLayout
 //---------------------------------------------------------
 
-void MnxExporter::createLayout(const std::vector<Staff*>& staves, const std::string& layoutId)
+void MnxExporter::createLayout(const std::string& layoutId)
 {
+    // This must come first. Once there is a layout, it has a say in which parts share staves.
+    const std::vector<LayoutStaff> staves = calcLayoutStaves(this);
+
     auto mnxLayout = m_mnxDocument.ensure_layouts().append();
     if (!layoutId.empty()) {
         m_mnxDocument.assignId(mnxLayout, layoutId);
     }
-
-    const size_t staffCount = staves.size();
-    if (staffCount == 0) {
+    if (staves.empty()) {
         return;
     }
 
-    std::vector<LayoutGroupSpan> groups = buildGroupSpans(staves, staffCount);
-
     std::vector<LayoutGroupNode> nodes;
     std::vector<size_t> rootChildren;
-    buildGroupNodes(groups, nodes, rootChildren);
+    buildGroupNodes(buildGroupSpans(staves), nodes, rootChildren);
 
     LayoutBuildContext ctx;
-    ctx.exporter = this;
     ctx.staves = &staves;
-    ctx.staffCount = staffCount;
     ctx.nodes = &nodes;
 
-    buildContent(ctx, mnxLayout.content(), 0, staffCount - 1, rootChildren);
+    buildContent(ctx, mnxLayout.content(), 0, staves.size() - 1, rootChildren);
 }
 } // namespace mu::iex::mnxio

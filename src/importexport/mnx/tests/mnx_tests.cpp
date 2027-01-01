@@ -66,6 +66,7 @@ bool exportBeamsEnabledForW3c(const std::string& baseName)
 {
     static const std::unordered_set<std::string> testsWithoutBeams {
         "dotted-notes",
+        "drumkit",
         "grace-note",
         "rest-positions",
         "tie-target-type"
@@ -170,7 +171,8 @@ static const std::unordered_map<std::string_view, std::vector<std::string_view> 
     { "project_key56Wrapped56Edited", { "mnxio::loadInstrument | MNX keyFifthsFlipAt value" } },
     { "project_graceArps", { "MnxImporter::createArpeggios | skipping arpeggio on grace note" } },
     { "w3c_organ_layout", { "MnxImporter::createTies" } },
-    // These kits give their cymbal no sound, so it gets a fallback MIDI pitch.
+    // These kits give some components no sound, so they get a fallback MIDI pitch.
+    { "w3c_multi_percussion", { "mnxio::createDrumset | Kit component" } },
     { "w3c_note_enclosures", { "mnxio::createDrumset | Kit component \"cymbal\" lacks a valid MIDI pitch" } },
     { "w3c_notehead_shapes", { "mnxio::createDrumset | Kit component \"cymbal\" lacks a valid MIDI pitch" } }
 };
@@ -652,6 +654,7 @@ MNX_W3C_EXAMPLE_TEST(beams_secondary_beam_breaks_implied)
 MNX_W3C_EXAMPLE_TEST(bracket_square)
 MNX_W3C_EXAMPLE_TEST(clef_changes)
 MNX_W3C_EXAMPLE_TEST(dotted_notes)
+MNX_W3C_EXAMPLE_TEST(drumkit)
 MNX_W3C_EXAMPLE_TEST(dynamics)
 MNX_W3C_EXAMPLE_TEST(dynamics_accents)
 MNX_W3C_EXAMPLE_TEST(full_measure_rests)
@@ -659,6 +662,7 @@ MNX_W3C_EXAMPLE_TEST(grace_note)
 MNX_W3C_EXAMPLE_TEST(grace_notes_beamed)
 MNX_W3C_EXAMPLE_TEST(grand_staff)
 MNX_W3C_EXAMPLE_TEST(hello_world)
+MNX_W3C_EXAMPLE_TEST(instrument_doubling)
 MNX_W3C_EXAMPLE_TEST(jumps_dal_segno)
 MNX_W3C_EXAMPLE_TEST(jumps_dc_al_fine)
 MNX_W3C_EXAMPLE_TEST(jumps_ds_al_coda)
@@ -672,6 +676,7 @@ MNX_W3C_EXAMPLE_TEST(lyrics_multi_line)
 MNX_W3C_EXAMPLE_TEST(measure_repeats)
 MNX_W3C_EXAMPLE_TEST(measure_repeats_counter)
 MNX_W3C_EXAMPLE_TEST(multi_note_tremolos)
+MNX_W3C_EXAMPLE_TEST(multi_percussion)
 MNX_W3C_EXAMPLE_TEST(multimeasure_rests)
 MNX_W3C_EXAMPLE_TEST(multiple_layouts)
 MNX_W3C_EXAMPLE_TEST(multiple_voices)

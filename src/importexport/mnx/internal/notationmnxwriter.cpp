@@ -69,8 +69,8 @@ Ret NotationMnxWriter::writeSync(notation::INotationPtr notation, io::IODevice& 
         }
         const int indentSpaces = mnxConfiguration()->mnxIndentSpaces();
         std::string json = indentSpaces >= 0
-                           ? exporter.mnxDocument().root()->dump(indentSpaces)
-                           : exporter.mnxDocument().root()->dump();
+                           ? exporter.mnxDocument().root().dump(indentSpaces)
+                           : exporter.mnxDocument().root().dump();
         ByteArray data = ByteArray::fromRawData(json.data(), json.size());
         destinationDevice.write(data);
         return muse::make_ok();

@@ -43,6 +43,7 @@
 #include "engraving/dom/factory.h"
 #include "engraving/dom/hairpin.h"
 #include "engraving/dom/hook.h"
+#include "engraving/dom/instrchange.h"
 #include "engraving/dom/instrtemplate.h"
 #include "engraving/dom/keysig.h"
 #include "engraving/dom/laissezvib.h" // IWYU pragma: keep
@@ -69,6 +70,7 @@
 #include "engraving/dom/volta.h"
 #include "engraving/editing/editmeasurerepeat.h"
 #include "engraving/editing/transaction/transaction.h"
+#include "engraving/types/symnames.h"
 
 #ifdef MNXDOM_SYSTEM
 #include <mnxdom/mnxdom.h>
@@ -570,6 +572,12 @@ static void importNotehead(const mnx::sequence::NoteBase& mnxNote, Note* note)
     const NoteHeadGroup group = toMuseScoreNoteHeadGroup(mnxNotehead->shape());
     const NoteHeadType autoType = note->chord()->durationType().headType();
     if (const auto glyph = mnxNotehead->glyph()) {
+        if (SymNames::symIdByName(glyph.value()) == SymId::noteheadNull) {
+            // MuseScore has no empty head. A hidden note keeps its stem, beam and articulations.
+            note->setHeadGroup(group);
+            note->setVisible(false);
+            return;
+        }
         // The glyph names the head exactly, including a head type other than the duration's.
         if (const auto head = findMuseScoreNoteHead(glyph.value(), group, autoType)) {
             note->setHeadGroup(head->first);
@@ -588,6 +596,11 @@ void MnxImporter::importRestProperties(const mnx::sequence::Rest& mnxRest, Rest*
     importEnclosure(mnxRest, rest);
 
     /// @todo Override rest positioning if MuseScore exposes a straightforward staff-line override for rests.
+}
+
+void MnxImporter::importRestProperties(const mnx::sequence::FullMeasureRest& mnxFullMeasureRest, Rest* rest)
+{
+    importEnclosure(mnxFullMeasureRest, rest);
 }
 
 //---------------------------------------------------------
@@ -660,7 +673,8 @@ Note* MnxImporter::createNote(const mnx::sequence::Note& mnxNote, Chord* chord, 
 Tuplet* MnxImporter::createTuplet(const mnx::sequence::Tuplet& mnxTuplet, Measure* measure, track_idx_t curTrackIdx,
                                   const mnx::FractionValue& startTick)
 {
-    TDuration baseLen = toMuseScoreDuration(mnxTuplet.outer().duration());
+    // MuseScore counts a tuplet in its inner note value: three eighths in the time of one quarter is 3:2 eighths.
+    TDuration baseLen = toMuseScoreDuration(mnxTuplet.inner().duration());
     mnx::FractionValue ratioDivisor = mnxTuplet.outer() / mnxTuplet.inner().duration();
     if (!baseLen.isValid() || ratioDivisor.remainder() != 0) {
         LOGE() << "Unable to import tuplet at " << mnxTuplet.pointer().to_string();
@@ -791,12 +805,12 @@ ChordRest* MnxImporter::importEvent(const mnx::sequence::Event& event,
                 }
             }
             if (kitNotes && !kitNotes->empty()) {
-                const auto partIt = m_StaffToMnxPart.find(staffIdx);
-                const Drumset* drumset = targetStaff->part()->instrument()->drumset();
+                const auto mnxPart = event.getEnclosingElement<mnx::Part>();
+                const Drumset* drumset = targetStaff->part()->instrument(segment->tick())->drumset();
                 for (const auto& kitNote : kitNotes.value()) {
                     int midiPitch = -1;
-                    if (partIt != m_StaffToMnxPart.end()) {
-                        auto kitIt = m_mnxKitComponentToMidi.find({ partIt->second, kitNote.kitComponent() });
+                    if (mnxPart) {
+                        auto kitIt = m_mnxKitComponentToMidi.find({ mnxPart->calcArrayIndex(), kitNote.kitComponent() });
                         if (kitIt != m_mnxKitComponentToMidi.end()) {
                             midiPitch = kitIt->second;
                         }
@@ -881,33 +895,67 @@ bool MnxImporter::importNonGraceEvents(const mnx::Sequence& sequence, Measure* m
     ChordRest* lastCR = nullptr;
     std::vector<std::string> pendingNext;
 
+    // If the part is one of several that a performer plays, import only what lies where it is played.
+    // Elsewhere MNX allows only rests and spaces, but a file may still have notes there.
+    const auto mnxPart = sequence.getEnclosingElement<mnx::Part>();
+    IF_ASSERT_FAILED(mnxPart) {
+        return false;
+    }
+    const bool combined = isCombined(mnxPart.value());
+    const auto isPlayed = [&](const mnx::FractionValue& start, const mnx::FractionValue& duration) {
+        return !combined || isPlaying(mnxPart.value(), measure->tick() + toMuseScoreFraction(start),
+                                      measure->tick() + toMuseScoreFraction(start + duration));
+    };
+    // Keeps a rest that is not played in its entirety for importCrossingRests, with the stretches of it in which
+    // its part is played.
+    const auto recordCrossingRest = [&](CrossingRest crossingRest) {
+        const Fraction from = measure->tick() + toMuseScoreFraction(crossingRest.startTick);
+        const Fraction to = from + toMuseScoreFraction(crossingRest.duration);
+        for (const InstrumentRun& run : importedPartFor(mnxPart.value()).runs) {
+            if (run.mnxPartIdx != mnxPart->calcArrayIndex()) {
+                continue;
+            }
+            const Fraction playedFrom = std::max(from, run.from);
+            const Fraction playedTo = run.to ? std::min(to, run.to.value()) : to;
+            if (playedFrom < playedTo) {
+                crossingRest.playedRanges.emplace_back(playedFrom, playedTo);
+            }
+        }
+        if (!crossingRest.playedRanges.empty()) {
+            m_crossingRests.push_back(std::move(crossingRest));
+        }
+    };
+
     mnx::util::SequenceWalkHooks hooks;
     hooks.onFullMeasure = [&](const mnx::Sequence&,
                               const mnx::sequence::FullMeasureRest& mnxFullMeasureRest,
                               const mnx::FractionValue& startTick,
-                              const mnx::FractionValue&,
+                              const mnx::FractionValue& actualDuration,
                               mnx::util::SequenceWalkContext&) {
-        Segment* segment = measure->getSegmentR(SegmentType::ChordRest, toMuseScoreFraction(startTick));
-        Rest* rest = Factory::createRest(segment, TDuration(DurationType::V_MEASURE));
-        rest->setDurationType(TDuration(DurationType::V_MEASURE));
-        rest->setTrack(curTrackIdx);
-        Staff* staff = m_score->staff(track2staff(curTrackIdx));
-        IF_ASSERT_FAILED(staff) {
-            LOGE() << "Unable to resolve staff for full-measure rest at " << sequence.pointer().to_string();
-            delete rest;
+        if (!isPlayed(startTick, actualDuration)) {
+            recordCrossingRest({ mnxFullMeasureRest, curTrackIdx, startTick, actualDuration, {} });
             return true;
         }
-        rest->setTicks(measure->stretchedLen(staff));
-        segment->add(rest);
-        importEnclosure(mnxFullMeasureRest, rest);
-        if (mnxFullMeasureRest.fermata()) {
-            importFermata(mnxFullMeasureRest.fermata().value(), rest);
+        if (Rest* rest = createFullMeasureRest(mnxFullMeasureRest, measure, curTrackIdx)) {
+            lastCR = rest;
+            insertedCR = true;
         }
-        lastCR = rest;
-        insertedCR = true;
         return true;
     };
-    hooks.onItem = [&](const mnx::sequence::SequenceContentObject& item, mnx::util::SequenceWalkContext& ctx) {
+    hooks.onItem = [&](const mnx::sequence::SequenceContentObject& item, const mnx::FractionValue& startDuration,
+                       const mnx::FractionValue& expectedActualDuration, mnx::util::SequenceWalkContext& ctx) {
+        if (!isPlayed(startDuration, expectedActualDuration)) {
+            if (item.type() == mnx::sequence::Grace::ContentTypeValue) {
+                // Grace notes just after the last note the part plays before a change belong to that note.
+                const Fraction tick = measure->tick() + toMuseScoreFraction(ctx.elapsedTime);
+                if (lastCR && instrumentRunAt(mnxPart.value(), tick - Fraction::eps())) {
+                    graceNeighbors[item.pointer().to_string()] = { lastCR, nullptr };
+                }
+            } else if (item.calcHasNotes()) {
+                LOGW() << "Skipping notes where their performer plays another part: " << item.pointer().to_string();
+            }
+            return mnx::util::SequenceWalkControl::SkipChildren;
+        }
         if (item.type() == mnx::sequence::Grace::ContentTypeValue) {
             /// @todo refactor this if MuseScore allows grace notes to be normal.
             const auto grace = item.get<mnx::sequence::Grace>();
@@ -954,9 +1002,16 @@ bool MnxImporter::importNonGraceEvents(const mnx::Sequence& sequence, Measure* m
     };
     hooks.onEvent = [&](const mnx::sequence::Event& event,
                         const mnx::FractionValue& startTick,
-                        const mnx::FractionValue& actualDuration, [[maybe_unused]] mnx::util::SequenceWalkContext& ctx) {
+                        const mnx::FractionValue& actualDuration, mnx::util::SequenceWalkContext& ctx) {
         IF_ASSERT_FAILED(!ctx.inGrace) {
             LOGE() << "Encountered grace when processing non-grace.";
+            return true;
+        }
+        if (!isPlayed(startTick, actualDuration)) {
+            if (event.rest() && ctx.timeRatio == mnx::FractionValue(1)) {
+                recordCrossingRest({ event, curTrackIdx, startTick, actualDuration, {} });
+            }
+            pendingNext.clear();
             return true;
         }
         updateLyricLineUsageForEvent(event, sequence, measure, curTrackIdx, startTick);
@@ -976,16 +1031,18 @@ bool MnxImporter::importNonGraceEvents(const mnx::Sequence& sequence, Measure* m
         }
         return true;
     };
-    hooks.onAfterItem = [&](const mnx::sequence::SequenceContentObject& item, mnx::util::SequenceWalkContext& ctx) {
+    hooks.onAfterItem = [&](const mnx::sequence::SequenceContentObject& item, const mnx::FractionValue& startDuration,
+                            const mnx::FractionValue& actualDuration, mnx::util::SequenceWalkContext& ctx) {
         if (item.type() == mnx::sequence::Tuplet::ContentTypeValue) {
             if (!activeTuplets.empty() && activeTuplets.top().mnxPointer == item.pointer().to_string()) {
                 hideTrailingGapRests(activeTuplets.top().tuplet);
                 activeTuplets.pop();
             }
         } else if (item.type() == mnx::sequence::MultiNoteTremolo::ContentTypeValue) {
-            const auto mnxTremolo = item.get<mnx::sequence::MultiNoteTremolo>();
-            const auto startTime = ctx.elapsedTime - (mnxTremolo.outer() * ctx.timeRatio);
-            createTremolo(mnxTremolo, measure, curTrackIdx, startTime, ctx.elapsedTime);
+            if (!isPlayed(startDuration, actualDuration)) {
+                return;
+            }
+            createTremolo(item.get<mnx::sequence::MultiNoteTremolo>(), measure, curTrackIdx, startDuration, ctx.elapsedTime);
         }
     };
 
@@ -1130,7 +1187,6 @@ void MnxImporter::importSequences(const mnx::Part& mnxPart, const mnx::part::Mea
     }
 
     // pass1: import non-grace-note events to ChordRest
-    std::vector<std::array<bool, VOICES> > importedVoices(mnxPart.staves());
     for (const SequenceVoice& sv : sequenceVoices) {
         if (sv.voice == muse::nidx) {
             continue;
@@ -1140,7 +1196,7 @@ void MnxImporter::importSequences(const mnx::Part& mnxPart, const mnx::part::Mea
         if (importNonGraceEvents(sv.sequence, measure, curTrackIdx, graceNeighbors)) {
             importGraceEvents(sv.sequence, measure, curTrackIdx, graceNeighbors); // if MuseScore refactors graces, maybe we don't need this.
             sequenceTracks.emplace(sv.sequence.pointer().to_string(), curTrackIdx);
-            importedVoices[static_cast<size_t>(sv.sequence.staff() - 1)][sv.voice] = true;
+            m_importedVoices[sv.staffIdx][sv.voice] = true;
             if (sv.forcedStem != DirectionV::AUTO) {
                 for (Segment* segment = measure->first(SegmentType::ChordRest); segment;
                      segment = segment->next(SegmentType::ChordRest)) {
@@ -1153,27 +1209,73 @@ void MnxImporter::importSequences(const mnx::Part& mnxPart, const mnx::part::Mea
         }
     }
 
-    for (int staffNum = 1; staffNum <= mnxPart.staves(); staffNum++) {
-        staff_idx_t staffIdx = mnxPartStaffToStaffIdx(mnxPart, staffNum);
+    if (isPlaying(mnxPart, measure->tick(), measure->endTick())) {
+        fillMeasure(importedPartFor(mnxPart).part, measure); // otherwise importPartMeasures does, once every part is in
+    }
+}
+
+//---------------------------------------------------------
+//   fillMeasure
+//   Fill the holes in a part's voices in a measure with rests, once all of its music is in.
+//---------------------------------------------------------
+
+void MnxImporter::fillMeasure(const Part* part, Measure* measure)
+{
+    for (const Staff* staff : part->staves()) {
+        const staff_idx_t staffIdx = staff->idx();
         // A staff whose only sequences are lower voices has nothing in voice 1. MNX draws nothing
         // there, so fill it with a hidden full-measure rest rather than the visible one
         // checkMeasure would add. The exporter omits hidden full-measure rests, so this round-trips.
-        const auto& imported = importedVoices[static_cast<size_t>(staffNum - 1)];
+        const std::array<bool, VOICES> imported = muse::value(m_importedVoices, staffIdx);
         const Segment* startSegment = measure->findSegmentR(SegmentType::ChordRest, Fraction(0, 1));
         const bool voice1Occupied = startSegment && startSegment->element(staff2track(staffIdx));
         if (!imported[0] && !voice1Occupied && std::any_of(imported.begin(), imported.end(), [](bool v) { return v; })) {
-            Staff* staff = m_score->staff(staffIdx);
-            Segment* segment = measure->getSegmentR(SegmentType::ChordRest, Fraction(0, 1));
-            Rest* rest = Factory::createRest(segment, TDuration(DurationType::V_MEASURE));
-            rest->setDurationType(TDuration(DurationType::V_MEASURE));
-            rest->setTrack(staff2track(staffIdx));
-            rest->setTicks(measure->stretchedLen(staff));
-            rest->setVisible(false);
-            segment->add(rest);
+            createHiddenMeasureRest(measure, staffIdx);
         }
-        // fill in measures as needed with rests.
+        // The instrument may use fewer staves than the part has.
         measure->checkMeasure(staffIdx);
     }
+}
+
+//---------------------------------------------------------
+//   createFullMeasureRest
+//   Create a full-measure rest from an MNX one, with its enclosure and fermata.
+//---------------------------------------------------------
+
+Rest* MnxImporter::createFullMeasureRest(const mnx::sequence::FullMeasureRest& mnxFullMeasureRest, Measure* measure, track_idx_t track)
+{
+    Staff* staff = m_score->staff(track2staff(track));
+    IF_ASSERT_FAILED(staff) {
+        LOGE() << "Unable to resolve staff for full-measure rest at " << mnxFullMeasureRest.pointer().to_string();
+        return nullptr;
+    }
+    Segment* segment = measure->getSegmentR(SegmentType::ChordRest, Fraction(0, 1));
+    Rest* rest = Factory::createRest(segment, TDuration(DurationType::V_MEASURE));
+    rest->setDurationType(TDuration(DurationType::V_MEASURE));
+    rest->setTrack(track);
+    rest->setTicks(measure->stretchedLen(staff));
+    segment->add(rest);
+    importRestProperties(mnxFullMeasureRest, rest);
+    if (mnxFullMeasureRest.fermata()) {
+        importFermata(mnxFullMeasureRest.fermata().value(), rest);
+    }
+    return rest;
+}
+
+//---------------------------------------------------------
+//   createHiddenMeasureRest
+//   Put a hidden full-measure rest in voice 1.
+//---------------------------------------------------------
+
+void MnxImporter::createHiddenMeasureRest(Measure* measure, staff_idx_t staffIdx)
+{
+    Segment* segment = measure->getSegmentR(SegmentType::ChordRest, Fraction(0, 1));
+    Rest* rest = Factory::createRest(segment, TDuration(DurationType::V_MEASURE));
+    rest->setDurationType(TDuration(DurationType::V_MEASURE));
+    rest->setTrack(staff2track(staffIdx));
+    rest->setTicks(measure->stretchedLen(m_score->staff(staffIdx)));
+    rest->setVisible(false);
+    segment->add(rest);
 }
 
 // Recover the concrete type because dynamics arrays store base wrappers by value.
@@ -1404,7 +1506,12 @@ void MnxImporter::createHairpin(const mnx::part::DynamicGradual& mnxHairpin, Seg
         return;
     }
 
-    const Fraction endTick = targetMeasure->tick() + toMuseScoreFraction(mnxHairpin.end().position().fraction());
+    Fraction endTick = positionToTick(targetMeasure, mnxHairpin.end().position().fraction());
+    // A hairpin never reaches into the music of the next instrument.
+    const InstrumentRun* run = instrumentRunAt(mnxPart, segment->tick());
+    if (run && run->to && endTick > run->to.value()) {
+        endTick = run->to.value();
+    }
     if (endTick <= segment->tick()) {
         LOGW() << "hairpin end tick is not after start tick for " << mnxHairpin.pointer().to_string();
         return;
@@ -1472,6 +1579,34 @@ std::optional<track_idx_t> MnxImporter::resolveVoiceTrack(const mnx::part::Measu
 }
 
 //---------------------------------------------------------
+//   positionToTick
+//   Convert a position in a measure to an absolute tick, using an existing segment where there is one.
+//---------------------------------------------------------
+
+Fraction MnxImporter::positionToTick(const Measure* measure, const mnx::FractionValue& position)
+{
+    const Fraction rTick = toMuseScoreFraction(position);
+    // Segment lengths are exact fractions, but some code converts them to integer ticks with Fraction::ticks(), which
+    // rounds to the nearest tick. There are 480 ticks per quarter note (Constants::DIVISION). Where the distance between
+    // two positions converts to 0 ticks (less than half a tick), a segment at each would leave the first one with no
+    // length in that code.
+    Fraction result = rTick;
+    std::optional<Fraction> closest;
+    const auto consider = [&](const Fraction& candidate) {
+        const Fraction distance = (rTick - candidate).absValue();
+        if (distance.ticks() == 0 && (!closest || distance < closest.value())) {
+            closest = distance;
+            result = candidate;
+        }
+    };
+    for (const Segment* segment = measure->first(SegmentType::Duration); segment; segment = segment->next(SegmentType::Duration)) {
+        consider(segment->rtick());
+    }
+    consider(measure->ticks());
+    return measure->tick() + result;
+}
+
+//---------------------------------------------------------
 //   createDynamics
 //   Create MuseScore dynamics from MNX part-measure dynamics.
 //---------------------------------------------------------
@@ -1486,8 +1621,11 @@ void MnxImporter::createDynamics(const mnx::part::Measure& mnxMeasure, Measure* 
                 continue;
             }
 
-            Fraction rTick = toMuseScoreFraction(mnxDynamic.position().fraction());
-            Segment* s = measure->getChordRestOrTimeTickSegment(measure->tick() + rTick);
+            const Fraction tick = positionToTick(measure, mnxDynamic.position().fraction());
+            if (!checkPlaying(part.value(), tick, mnxDynamic)) {
+                continue;
+            }
+            Segment* s = measure->getChordRestOrTimeTickSegment(tick);
 
             if (calcHasImmediateText(mnxDynamic)) {
                 createDynamic(mnxDynamic, s, part.value(), anchor.value());
@@ -1529,8 +1667,24 @@ void MnxImporter::createPositionedTexts(const mnx::part::Measure& mnxMeasure, Me
             continue;
         }
 
-        const Fraction rTick = mnxText.position() ? toMuseScoreFraction(mnxText.position()->fraction()) : Fraction(0, 1);
-        Segment* segment = measure->getChordRestOrTimeTickSegment(measure->tick() + rTick);
+        const Fraction tick = mnxText.position() ? positionToTick(measure, mnxText.position()->fraction()) : measure->tick();
+        if (!checkPlaying(part.value(), tick, mnxText)) {
+            continue;
+        }
+        if (mnxText.type() == mnx::TextType::General) {
+            // Text just where an instrument change is, such as "To Piccolo", belongs to the change.
+            InstrumentRun* run = instrumentRunAt(part.value(), tick);
+            if (run && run->textlessChange && run->from == tick) {
+                InstrumentChange* change = run->textlessChange;
+                run->textlessChange = nullptr;
+                change->setTrack(anchor->track);
+                change->setXmlText(mnxTextChunksToXmlText(chunks));
+                change->setVisible(true);
+                applyAnchor(change, part.value(), anchor.value());
+                continue;
+            }
+        }
+        Segment* segment = measure->getChordRestOrTimeTickSegment(tick);
 
         TextBase* text = nullptr;
         switch (mnxText.type()) {
@@ -1570,10 +1724,22 @@ void MnxImporter::createOttavas(const mnx::part::Measure& mnxMeasure, Measure* m
                 LOGE() << "staff idx not found for part " << part->pointer().to_string();
                 continue;
             }
+            const Fraction startTick = positionToTick(measure, mnxOttava.position().fraction());
+            if (!checkPlaying(part.value(), startTick, mnxOttava)) {
+                continue;
+            }
             const auto mnxEndMeasure = mnxDocument().getEntityMap().get<mnx::global::Measure>(mnxOttava.end().measure());
             Measure* endMeasure = mnxMeasureToMeasure(mnxEndMeasure.calcArrayIndex());
-            const Fraction endPos = toMuseScoreFraction(mnxOttava.end().position().fraction());
-            const Fraction endTick = endMeasure->tick() + endPos;
+            Fraction endTick = positionToTick(endMeasure, mnxOttava.end().position().fraction());
+            // An ottava never reaches into the music of the next instrument.
+            const std::optional<Fraction> instrumentEnd = instrumentRunAt(part.value(), startTick)->to;
+            const bool endsWithInstrument = instrumentEnd && endTick >= instrumentEnd.value();
+            if (endsWithInstrument) {
+                if (endTick > instrumentEnd.value()) {
+                    LOGW() << "Ottava runs past an instrument change and is cut there: " << mnxOttava.pointer().to_string();
+                }
+                endTick = instrumentEnd.value();
+            }
             bool endsOnBarline = false;
             if (Measure* endPlus1 = endMeasure->nextMeasure()) {
                 endsOnBarline = endPlus1->tick() == endTick;
@@ -1584,11 +1750,11 @@ void MnxImporter::createOttavas(const mnx::part::Measure& mnxMeasure, Measure* m
             Ottava* ottava = Factory::createOttava(m_score->dummy());
             ottava->setTrack(curTrackIdx);
             ottava->setTrack2(curTrackIdx);
-            ottava->setTick(measure->tick() + toMuseScoreRTick(mnxOttava.position()));
+            ottava->setTick(startTick);
             ottava->setTick2(endTick);
             const OttavaType ottavaType = toMuseScoreOttavaType(mnxOttava.value());
             setAndStyleProperty(ottava, Pid::OTTAVA_TYPE, int(ottavaType));
-            if (!endsOnBarline) {
+            if (!endsOnBarline && !endsWithInstrument) {
                 // ottavas in MNX include any event that starts on the endTick
                 ChordRest* endCr = nullptr;
                 for (track_idx_t voiceIdx = 0; voiceIdx < VOICES; voiceIdx++) {
@@ -1619,9 +1785,15 @@ void MnxImporter::createOttavas(const mnx::part::Measure& mnxMeasure, Measure* m
 
 void MnxImporter::createBeams(const mnx::part::Measure& mnxMeasure)
 {
+    const auto part = mnxMeasure.getEnclosingElement<mnx::Part>();
+    const bool combined = part && isCombined(part.value());
     if (const auto beams = mnxMeasure.beams()) {
         for (const auto& beam : beams.value()) {
             const auto events = beam.events();
+            if (combined && std::any_of(events.begin(), events.end(), [this](const auto& id) { return !mnxEventIdToCR(id); })) {
+                LOGW() << "Skipping a beam with events that were not imported: " << beam.pointer().to_string();
+                continue;
+            }
             std::vector<ChordRest*> beamElements;
             DirectionV beamDirection = DirectionV::AUTO;
             for (size_t x = 0; x < events.size(); x++) {
@@ -1682,26 +1854,19 @@ void MnxImporter::createArpeggios(const mnx::part::Measure& mnxMeasure)
         const mnx::part::ArpeggioBase& arpBase = mnxArpeggio;
         Note* noteStart = mnxNoteIdToNote(arpBase.span().start());
         Note* noteEnd =  mnxNoteIdToNote(arpBase.span().end());
+        if ((!noteStart || !noteEnd) && isCombined(part.value())) {
+            LOGW() << "Skipping an arpeggio with notes that were not imported: " << arpBase.pointer().to_string();
+            return;
+        }
         IF_ASSERT_FAILED(noteStart && noteEnd) {
             LOGE() << "Start note " << arpBase.span().start()
                    << " or end note " << arpBase.span().end() << " not mapped.";
             return;
         }
-        const auto mnxPartIndexForNote = [this](const Note* note) -> std::optional<size_t> {
-            const auto partIt = m_StaffToMnxPart.find(track2staff(note->track()));
-            if (partIt == m_StaffToMnxPart.end()) {
-                return std::nullopt;
-            }
-            return partIt->second;
+        const auto isInPart = [&](const Note* note) {
+            return mnxPartIdxAt(track2staff(note->track()), note->tick()) == part->calcArrayIndex();
         };
-        const std::optional<size_t> startPartIndex = mnxPartIndexForNote(noteStart);
-        const std::optional<size_t> endPartIndex = mnxPartIndexForNote(noteEnd);
-        IF_ASSERT_FAILED(startPartIndex && endPartIndex) {
-            LOGE() << "Start note " << arpBase.span().start()
-                   << " or end note " << arpBase.span().end() << " belongs to an unmapped staff.";
-            return;
-        }
-        if (*startPartIndex != part->calcArrayIndex() || *endPartIndex != part->calcArrayIndex()) {
+        if (!isInPart(noteStart) || !isInPart(noteEnd)) {
             LOGW() << "skipping arpeggio span " << arpBase.span().start() << " to " << arpBase.span().end()
                    << " because MNX arpeggios cannot cross part boundaries.";
             return;
@@ -1806,11 +1971,16 @@ void MnxImporter::createArpeggios(const mnx::part::Measure& mnxMeasure)
 
 void MnxImporter::processSequencePass2(const mnx::Sequence& sequence, Measure* measure)
 {
+    const auto part = sequence.getEnclosingElement<mnx::Part>();
+    const bool combined = part && isCombined(part.value());
     mnx::util::SequenceWalkHooks hooks;
     hooks.onEvent = [&](const mnx::sequence::Event& event,
                         const mnx::FractionValue&,
                         const mnx::FractionValue&, mnx::util::SequenceWalkContext& ctx) {
         ChordRest* cr = muse::value(m_mnxEventToCR, event.pointer().to_string());
+        if (!cr && combined) {
+            return true; // not played, or already reported
+        }
         if (!cr) {
             LOGW() << "event " << event.pointer().to_string()
                    << " is not mapped, possibly due to too many sequences in measure.";
@@ -1891,12 +2061,22 @@ void MnxImporter::createMeasureRepeats(const mnx::Part& mnxPart)
             continue;
         }
 
+        const size_t measureIndex = partMeasure.calcArrayIndex();
+        if (isCombined(mnxPart)) {
+            const Fraction end = muse::value(m_mnxMeasToTick, measureIndex + numMeasures, m_scoreEndTick);
+            if (!isPlaying(mnxPart, muse::value(m_mnxMeasToTick, measureIndex, m_scoreEndTick), end)) {
+                LOGW() << "Skipping measure repeat where its performer plays another part: "
+                       << mnxMeasureRepeat->pointer().to_string();
+                continue;
+            }
+        }
+
         // MuseScore anchors the element in the center measure of an odd-numbered group, or
         // the last measure of the first half of an even-numbered one.
         const int anchorOffset = (numMeasures % 2) ? numMeasures / 2 : numMeasures / 2 - 1;
 
         for (int offset = 0; offset < numMeasures; offset++) {
-            Measure* measure = tryMnxMeasureToMeasure(partMeasure.calcArrayIndex() + offset);
+            Measure* measure = tryMnxMeasureToMeasure(measureIndex + offset);
             if (!measure) {
                 LOGW() << "Measure repeat at " << mnxMeasureRepeat->pointer().to_string()
                        << " extends past the end of the score.";
@@ -1934,13 +2114,39 @@ void MnxImporter::importPartMeasures()
     m_lyricLineUsage.clear();
     m_partMeasureSequenceTracks.clear();
     // pass1: create ChordRests and clefs
-    for (const auto& mnxPart : mnxDocument().parts()) {
-        for (const auto& partMeasure : mnxPart.measures()) {
-            Measure* measure = mnxMeasureToMeasure(partMeasure.calcArrayIndex());
-            importSequences(mnxPart, partMeasure, measure);
-            if (const auto mnxClefs = partMeasure.clefs()) {
-                createClefs(mnxPart, mnxClefs.value(), measure);
+    for (const ImportedPart& importedPart : m_importedParts) {
+        size_t measureCount = 0;
+        for (const size_t mnxPartIdx : importedPart.mnxPartIndices) {
+            measureCount = std::max(measureCount, mnxDocument().parts()[mnxPartIdx].measures().size());
+        }
+        for (size_t measureIndex = 0; measureIndex < measureCount; ++measureIndex) {
+            Measure* measure = mnxMeasureToMeasure(measureIndex);
+            m_crossingRests.clear();
+            m_importedVoices.clear();
+            // The MNX parts played in the measure. One that comes back within the measure is listed once.
+            std::vector<size_t> played;
+            for (const InstrumentRun& run : importedPart.runs) {
+                if (run.from < measure->endTick() && (!run.to || run.to.value() > measure->tick())
+                    && std::find(played.begin(), played.end(), run.mnxPartIdx) == played.end()) {
+                    played.push_back(run.mnxPartIdx);
+                }
             }
+            for (const size_t mnxPartIdx : played) {
+                const mnx::Part mnxPart = mnxDocument().parts()[mnxPartIdx];
+                if (measureIndex >= mnxPart.measures().size()) {
+                    continue;
+                }
+                const auto partMeasure = mnxPart.measures()[measureIndex];
+                importSequences(mnxPart, partMeasure, measure);
+                if (const auto mnxClefs = partMeasure.clefs()) {
+                    createClefs(mnxPart, mnxClefs.value(), measure);
+                }
+            }
+            if (played.size() > 1) {
+                importCrossingRests(measure);
+                fillMeasure(importedPart.part, measure);
+            }
+            createInstrumentChangeClefs(importedPart, measure);
         }
     }
     buildLyricLineVerseMap();

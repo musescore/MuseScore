@@ -21,9 +21,13 @@
  */
 #pragma once
 
+#include <array>
 #include <map>
+#include <memory>
 #include <optional>
 #include <unordered_map>
+#include <variant>
+#include <vector>
 
 #include "engraving/types/propertyvalue.h"
 #include "engraving/types/types.h"
@@ -44,6 +48,7 @@ class EngravingObject;
 class EngravingItem;
 class Fermata;
 class Instrument;
+class InstrumentChange;
 class Hairpin;
 class Measure;
 class Note;
@@ -89,12 +94,60 @@ private:
     using GraceNeighborsMap = std::unordered_map<std::string,
                                                  std::pair<engraving::ChordRest*, engraving::ChordRest*> >;
 
+    // A stretch of a MuseScore part in which it plays from one MNX part, [from, to) in score ticks.
+    struct InstrumentRun {
+        engraving::Fraction from;
+        std::optional<engraving::Fraction> to;              // no value if it lasts to the end of the score
+        size_t mnxPartIdx{};
+        mnx::TimelinePosition mnxFrom;                      // the MNX position of from
+        engraving::InstrumentChange* textlessChange{};      // the change that starts the run, until it gets its text
+
+        bool contains(const engraving::Fraction& tick) const { return tick >= from && (!to || tick < to.value()); }
+        bool contains(const engraving::Fraction& start, const engraving::Fraction& end) const
+        {
+            return contains(start) && (!to || end <= to.value());
+        }
+    };
+
+    // A MuseScore part and the MNX parts it plays from. Most have one MNX part and one run that covers
+    // the score. A performer whose MNX parts are combined has several.
+    struct ImportedPart {
+        engraving::Part* part{};
+        std::vector<size_t> mnxPartIndices;
+        std::vector<InstrumentRun> runs; // never empty, in score order, without gaps
+    };
+
+    // A rest skipped where its part is imported, because the performer plays another part for some of it.
+    struct CrossingRest {
+        std::variant<mnx::sequence::Event, mnx::sequence::FullMeasureRest> rest;
+        engraving::track_idx_t track{};
+        mnx::FractionValue startTick;
+        mnx::FractionValue duration;
+        // The stretches of the rest in which its part is played, each [from, to), in time order.
+        std::vector<std::pair<engraving::Fraction, engraving::Fraction> > playedRanges;
+    };
+
     // settings
     void importSettings();
 
     // parts
+    void calcMeasureTicks();
     void importParts();
-    void createStaff(engraving::Part* part, const mnx::Part& mnxPart, int staffNum);
+    void createStaff(ImportedPart& importedPart, int staffNum);
+
+    // instrument changes
+    std::vector<InstrumentRun> calcInstrumentRuns(const mnx::PerformerPart& performerPart) const;
+    void importInstrumentChanges();
+    ImportedPart& importedPartFor(const mnx::Part& mnxPart);
+    bool isCombined(const mnx::Part& mnxPart);
+    // The run at a tick, or nullptr if the performer is playing another MNX part there.
+    InstrumentRun* instrumentRunAt(const mnx::Part& mnxPart, const engraving::Fraction& tick);
+    bool isPlaying(const mnx::Part& mnxPart, const engraving::Fraction& start, const engraving::Fraction& end);
+    // The same, for an item at one point. Logs a warning if the item has to be skipped.
+    bool checkPlaying(const mnx::Part& mnxPart, const engraving::Fraction& tick, const mnx::Base& mnxItem);
+    size_t mnxPartIdxAt(engraving::staff_idx_t staffIdx, const engraving::Fraction& tick) const;
+    void importCrossingRests(engraving::Measure* measure);
+    void createInstrumentChangeClefs(const ImportedPart& importedPart, engraving::Measure* measure);
 
     // staff types
     PendingStaffTypeEdits collectStaffTypeEdits();
@@ -106,7 +159,9 @@ private:
     // global measures
     void importGlobalMeasures(const PendingStaffTypeEdits& staffTypeEdits);
     void buildLyricLineVerseMap();
-    void createKeySig(engraving::Measure* measure, int keyFifths); // positive = sharps; negative = flats
+    void createKeySigs(engraving::Measure* measure, int keyFifths); // positive = sharps; negative = flats
+    void createKeySig(engraving::staff_idx_t staffIdx, engraving::Measure* measure, const engraving::Fraction& rTick,
+                      engraving::Key concertKey, bool forInstrumentChange);
     void createTimeSig(engraving::Measure* measure, const mnx::TimeSignature& timeSig);
     void setBarline(engraving::Measure* measure, const mnx::global::Barline& barline);
     void createVolta(engraving::Measure* measure, const mnx::global::Ending& ending);
@@ -118,6 +173,10 @@ private:
     // part measures
     void importPartMeasures();
     void importSequences(const mnx::Part& mnxPart, const mnx::part::Measure& partMeasure, engraving::Measure* measure);
+    void fillMeasure(const engraving::Part* part, engraving::Measure* measure);
+    void createHiddenMeasureRest(engraving::Measure* measure, engraving::staff_idx_t staffIdx);
+    engraving::Rest* createFullMeasureRest(const mnx::sequence::FullMeasureRest& mnxFullMeasureRest, engraving::Measure* measure,
+                                           engraving::track_idx_t track);
     bool importNonGraceEvents(const mnx::Sequence& sequence, engraving::Measure* measure, engraving::track_idx_t curTrackIdx,
                               GraceNeighborsMap& graceNeighbors);
     void updateLyricLineUsageForEvent(const mnx::sequence::Event& event, const mnx::Sequence& sequence, engraving::Measure* measure,
@@ -137,12 +196,15 @@ private:
     void createTies(const mnx::Array<mnx::sequence::Tie>& ties, engraving::Note* startNote);
     void createAccidentals(const mnx::sequence::Note& mnxNote, engraving::Note* note, engraving::Measure* measure);
     void importRestProperties(const mnx::sequence::Rest& mnxRest, engraving::Rest* rest);
+    void importRestProperties(const mnx::sequence::FullMeasureRest& mnxFullMeasureRest, engraving::Rest* rest);
     engraving::Rest* emitGapRest(engraving::Measure* measure, engraving::track_idx_t curTrackIdx, const mnx::FractionValue& startTick,
                                  const mnx::FractionValue& duration, engraving::Tuplet* tupletToAdd);
     engraving::Note* createNote(const mnx::sequence::Note& mnxNote, engraving::Chord* chord, engraving::Staff* baseStaff,
                                 const engraving::Fraction& tick, int ottavaDisplacement, engraving::track_idx_t curTrackIdx);
     void createArpeggios(const mnx::part::Measure& mnxMeasure);
     void createBeams(const mnx::part::Measure& mnxMeasure);
+    void createClef(engraving::ClefType clefType, bool hide, engraving::staff_idx_t staffIdx, engraving::Measure* measure,
+                    const engraving::Fraction& rTick);
     void createClefs(const mnx::Part& mnxPart, const mnx::Array<mnx::part::PositionedClef>& mnxClefs, engraving::Measure* measure);
     void createDynamics(const mnx::part::Measure& mnxMeasure, engraving::Measure* measure);
     void createDynamic(const mnx::part::DynamicGroupBase& mnxDynamic, engraving::Segment* segment, const mnx::Part& mnxPart,
@@ -188,6 +250,9 @@ private:
     engraving::Note* mnxNoteIdToNote(const std::string& noteId);
     static void setAndStyleProperty(engraving::EngravingObject* e, engraving::Pid id, engraving::PropertyValue v);
     engraving::Fraction mnxMeasurePosToTick(const mnx::MeasureRhythmicPosition& measPos);
+    // The tick of a position in a measure whose music has been imported. A position less than
+    // half a tick from an existing segment, or from the end of the measure, gets the tick of that segment or end.
+    static engraving::Fraction positionToTick(const engraving::Measure* measure, const mnx::FractionValue& position);
     std::optional<engraving::track_idx_t> resolveVoiceTrack(const mnx::part::Measure& mnxMeasure, engraving::staff_idx_t staffIdx,
                                                             const std::string& mnxVoiceId);
 
@@ -203,8 +268,14 @@ private:
 
     // ordered map avoids need for hash on std::pair
     std::map<std::pair<size_t, int>, engraving::staff_idx_t> m_mnxPartStaffToStaff;
-    std::unordered_map<engraving::staff_idx_t, size_t> m_StaffToMnxPart;
+    std::vector<ImportedPart> m_importedParts;
+
+    std::vector<CrossingRest> m_crossingRests; // in the measure being imported
+    std::unordered_map<engraving::staff_idx_t, std::array<bool, engraving::VOICES> > m_importedVoices; // in the measure being imported
+    std::unordered_map<size_t, size_t> m_mnxPartToImportedPart; // MNX part index to index in m_importedParts
+    std::unordered_map<size_t, std::shared_ptr<engraving::Instrument> > m_instruments; // by MNX part index
     std::unordered_map<size_t, engraving::Fraction> m_mnxMeasToTick;
+    engraving::Fraction m_scoreEndTick;
     std::unordered_map<engraving::staff_idx_t,
                        std::unordered_map<std::string, std::pair<engraving::Fraction, engraving::Fraction> > > m_lyricLineUsage;
     std::unordered_map<engraving::staff_idx_t, std::unordered_map<std::string, int> > m_lyricLineToVerse;

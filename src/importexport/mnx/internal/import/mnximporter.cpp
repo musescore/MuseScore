@@ -37,6 +37,7 @@
 #include "engraving/dom/drumset.h"
 #include "engraving/dom/factory.h"
 #include "engraving/dom/instrtemplate.h"
+#include "engraving/dom/instrument.h"
 #include "engraving/dom/jump.h"
 #include "engraving/dom/keysig.h"
 #include "engraving/dom/marker.h"
@@ -98,30 +99,8 @@ static bool isMeasureStart(const std::optional<mnx::RhythmicPosition>& position)
     return !position || toMuseScoreFraction(position->fraction()).isZero();
 }
 
-//---------------------------------------------------------
-//   initialStaffConfig
-//   The staff config a part's staff starts with, if MNX gives one.
-//---------------------------------------------------------
-
-static std::optional<MnxStaffConfigState> initialStaffConfig(const mnx::Part& mnxPart, int staffNum)
-{
-    const auto measures = mnxPart.measures();
-    if (measures.empty()) {
-        return std::nullopt;
-    }
-    const auto staffConfigs = measures[0].staffConfigs();
-    if (!staffConfigs) {
-        return std::nullopt;
-    }
-    for (const mnx::part::PositionedStaffConfig& staffConfig : staffConfigs.value()) {
-        if (staffConfig.staff() == staffNum && isMeasureStart(staffConfig.position())) {
-            return MnxStaffConfigState::fromMnx(staffConfig.config());
-        }
-    }
-    return std::nullopt;
-}
-
 static Drumset* createDrumset(const mnx::Part& mnxPart, const mnx::Document& doc,
+                              const std::optional<mnx::StaffConfig>& staffConfig,
                               std::map<std::pair<size_t, std::string>, int>& kitComponentToMidi)
 {
     if (!mnxPart.kit()) {
@@ -137,15 +116,13 @@ static Drumset* createDrumset(const mnx::Part& mnxPart, const mnx::Document& doc
     const auto sounds = doc.global().sounds();
     const StaffType* percStaffType = StaffType::preset(StaffTypes::PERC_DEFAULT);
     // MuseScore's default drumset is laid out for a 5-line staff, so fallback pitches are looked
-    // up against that staff. The kit's own lines follow the staff the part actually starts with.
+    // up against that staff. The kit's own lines follow the staff the part has when it is first played.
     const int defaultMiddleLine = percStaffType ? percStaffType->middleLine() : 4;
     int middleLine = defaultMiddleLine;
-    if (percStaffType) {
-        if (const auto staffConfig = initialStaffConfig(mnxPart, 1)) {
-            StaffType kitStaffType = *percStaffType;
-            staffConfig->applyTo(kitStaffType);
-            middleLine = kitStaffType.middleLine();
-        }
+    if (percStaffType && staffConfig) {
+        StaffType kitStaffType = *percStaffType;
+        MnxStaffConfigState::fromMnx(staffConfig.value()).applyTo(kitStaffType);
+        middleLine = kitStaffType.middleLine();
     }
     const size_t partIdx = mnxPart.calcArrayIndex();
     const auto kit = mnxPart.kit().value();
@@ -259,13 +236,14 @@ static Drumset* createDrumset(const mnx::Part& mnxPart, const mnx::Document& doc
 //   Populate a MuseScore Instrument from an MNX part definition.
 //---------------------------------------------------------
 
-static void loadInstrument(mnx::Document& doc, Part* part, mnx::Part& mnxPart, Instrument* instrument,
+static void loadInstrument(mnx::Document& doc, const Part* part, mnx::Part& mnxPart, Instrument* instrument,
+                           const std::optional<mnx::StaffConfig>& staffConfig,
                            std::map<std::pair<size_t, std::string>, int>& kitComponentToMidi)
 {
     // Initialize drumset
     if (mnxPart.kit().has_value()) {
         instrument->setUseDrumset(true);
-        Drumset* drumset = createDrumset(mnxPart, doc, kitComponentToMidi);
+        Drumset* drumset = createDrumset(mnxPart, doc, staffConfig, kitComponentToMidi);
         if (drumset) {
             instrument->setDrumset(drumset);
             instrument->channel(0)->setBank(128);
@@ -274,26 +252,49 @@ static void loadInstrument(mnx::Document& doc, Part* part, mnx::Part& mnxPart, I
         instrument->setUseDrumset(false);
     }
 
-    // Names
-    instrument->setTrackName(part->partName());
-    instrument->setLongName(part->longName());
-    instrument->setShortName(part->shortName());
+    // Names. Export tells imported instruments apart by their track names.
+    const String name = String::fromStdString(mnxPart.name_or(""));
+    instrument->setTrackName(name);
+    instrument->setLongName(name);
+    instrument->setShortName(String::fromStdString(mnxPart.shortName_or("")));
 
     // Transposition
     // MNX transposition has opposite signs.
     if (const std::optional<mnx::part::PartTransposition> mnxTransp = mnxPart.transposition()) {
         instrument->setTranspose(Interval(-mnxTransp->interval().staffDistance(), -mnxTransp->interval().halfSteps()));
         const auto keyFifthsFlip = mnxTransp->keyFifthsFlipAt();
-        part->setPreferSharpFlat(toMuseScorePreferSharpFlat(keyFifthsFlip.value_or(0)));
         const Interval mnxTranspose(mnxTransp->interval().staffDistance(), mnxTransp->interval().halfSteps());
         const int updatedFlipAt = toMnxKeyFifthsFlipValue(part->preferSharpFlat(), mnxTranspose);
         if (keyFifthsFlip && keyFifthsFlip.value() != updatedFlipAt) {
             LOGW() << "MNX keyFifthsFlipAt value (" << keyFifthsFlip.value()
-                   << ") cannot be imported for part (" << part->partName()
+                   << ") cannot be imported for part (" << name
                    << "). Using (" << updatedFlipAt << ") instead.";
         }
         auto mnxTransposition = mnxPart.ensure_transposition(mnxTransp->interval());
         mnxTransposition.set_keyFifthsFlipAt(updatedFlipAt);
+    }
+}
+
+//---------------------------------------------------------
+//   importPreferSharpFlat
+//   Choose how a part spells its transposed keys.
+//---------------------------------------------------------
+
+// MuseScore has one setting for the part, but MNX has one for each instrument. The first one given counts.
+static void importPreferSharpFlat(Part* part, const std::vector<mnx::Part>& mnxParts)
+{
+    bool isTransposing = false;
+    std::optional<int> keyFifthsFlip;
+    for (const mnx::Part& mnxPart : mnxParts) {
+        if (const auto transposition = mnxPart.transposition()) {
+            isTransposing = true;
+            if (!keyFifthsFlip) {
+                keyFifthsFlip = transposition->keyFifthsFlipAt();
+            }
+        }
+    }
+    if (isTransposing) {
+        part->setPreferSharpFlat(toMuseScorePreferSharpFlat(keyFifthsFlip.value_or(0)));
     }
 }
 
@@ -439,21 +440,24 @@ void MnxImporter::importSettings()
 
 //---------------------------------------------------------
 //   createStaff
-//   Create a MuseScore staff from an MNX part/staff entry.
+//   Create a MuseScore staff that shows the same staff of each MNX part it plays from.
 //---------------------------------------------------------
 
-void MnxImporter::createStaff(Part* part, const mnx::Part& mnxPart, int staffNum)
+void MnxImporter::createStaff(ImportedPart& importedPart, int staffNum)
 {
+    Part* part = importedPart.part;
     Staff* staff = Factory::createStaff(part);
     if (part->instrument()->useDrumset() && !staff->isDrumStaff(Fraction(0, 1))) {
         /// @todo If MNX gains explicit staff type/line-count info, use it here.
+        // A drum staff with no clef of its own shows ClefType::PERC. createClefs adds any other.
         staff->setStaffType(Fraction(0, 1), *StaffType::preset(StaffTypes::PERC_DEFAULT));
-        staff->setDefaultClefType(ClefTypeList(ClefType::PERC2, ClefType::PERC2));
-        staff->clefList().setClef(0, ClefTypeList(ClefType::PERC2, ClefType::PERC2));
     }
     m_score->appendStaff(staff);
-    m_mnxPartStaffToStaff.emplace(std::make_pair(mnxPart.calcArrayIndex(), staffNum), staff->idx());
-    m_StaffToMnxPart.emplace(staff->idx(), mnxPart.calcArrayIndex());
+    for (const size_t mnxPartIdx : importedPart.mnxPartIndices) {
+        if (staffNum <= mnxDocument().parts()[mnxPartIdx].staves()) {
+            m_mnxPartStaffToStaff.emplace(std::make_pair(mnxPartIdx, staffNum), staff->idx());
+        }
+    }
 }
 
 //---------------------------------------------------------
@@ -475,50 +479,74 @@ struct PendingStaffTypeEdits {
 
 //---------------------------------------------------------
 //   collectStaffTypeEdits
-//   Gather the staff type changes MNX staff configs and clefs call for, by measure. Barline
-//   spans depend on staff lines, so these must be known before brackets and barlines are
-//   imported. Those at the start of the score are applied here; the rest are applied as
-//   their measures are created.
+//   Gather the staff type changes MNX staff configs and clefs call for, by measure.
 //---------------------------------------------------------
 
 PendingStaffTypeEdits MnxImporter::collectStaffTypeEdits()
 {
     PendingStaffTypeEdits result;
     const size_t measureCount = mnxDocument().global().measures().size();
-    for (const mnx::Part& mnxPart : mnxDocument().parts()) {
-        for (const mnx::part::Measure& partMeasure : mnxPart.measures()) {
-            const size_t measureIndex = partMeasure.calcArrayIndex();
-            if (const auto staffConfigs = partMeasure.staffConfigs()) {
-                for (const mnx::part::PositionedStaffConfig& staffConfig : staffConfigs.value()) {
-                    const staff_idx_t staffIdx = mnxPartStaffToStaffIdx(mnxPart, staffConfig.staff());
-                    size_t targetIndex = measureIndex;
-                    if (!isMeasureStart(staffConfig.position())) {
-                        // MuseScore changes staff types only at a barline. Waiting for the next one
-                        // leaves the music before the change on the staff it was written for.
-                        ++targetIndex;
-                        if (targetIndex >= measureCount) {
-                            LOGW() << "Staff config at " << staffConfig.pointer().to_string()
-                                   << " is not at the start of a measure and there is no following measure; it is skipped.";
-                            continue;
-                        }
-                        LOGW() << "Staff config at " << staffConfig.pointer().to_string()
-                               << " is not at the start of a measure; it is applied at the start of the next measure.";
+    const auto& stateIndex = mnxDocument().getStateIndex();
+    for (const ImportedPart& importedPart : m_importedParts) {
+        for (const InstrumentRun& run : importedPart.runs) {
+            const mnx::Part mnxPart = mnxDocument().parts()[run.mnxPartIdx];
+            if (&run != &importedPart.runs.front()) {
+                // The part's settings may have been made while another part was playing. Like any
+                // others, they take effect at a barline.
+                const size_t targetIndex = run.mnxFrom.measureIndex + (run.mnxFrom.elapsedTime == mnx::FractionValue(0) ? 0 : 1);
+                if (targetIndex < measureCount && run.contains(m_mnxMeasToTick.at(targetIndex))) {
+                    for (int staffNum = 1; staffNum <= mnxPart.staves(); ++staffNum) {
+                        PendingStaffTypeEdit& edit = result.edits[{ targetIndex, mnxPartStaffToStaffIdx(mnxPart, staffNum) }];
+                        const auto config = stateIndex.staffConfigAt(run.mnxPartIdx, staffNum, run.mnxFrom);
+                        edit.config = config ? MnxStaffConfigState::fromMnx(config.value()) : MnxStaffConfigState();
+                        const auto clef = stateIndex.clefAt(run.mnxPartIdx, staffNum, run.mnxFrom);
+                        edit.showClef = !clef || !clef->hide();
                     }
-                    result.edits[{ targetIndex, staffIdx }].config = MnxStaffConfigState::fromMnx(staffConfig.config());
                 }
             }
-            if (const auto mnxClefs = partMeasure.clefs()) {
-                for (const mnx::part::PositionedClef& mnxClef : mnxClefs.value()) {
-                    // A clef within a measure cannot change the staff type; createClefs hides it instead.
-                    if (isMeasureStart(mnxClef.position())) {
-                        const staff_idx_t staffIdx = mnxPartStaffToStaffIdx(mnxPart, mnxClef.staff());
-                        result.edits[{ measureIndex, staffIdx }].showClef = !mnxClef.clef().hide();
+            for (const mnx::part::Measure& partMeasure : mnxPart.measures()) {
+                const size_t measureIndex = partMeasure.calcArrayIndex();
+                const auto isInRun = [&](const std::optional<mnx::RhythmicPosition>& position) {
+                    const Fraction rTick = position ? toMuseScoreFraction(position->fraction()) : Fraction(0, 1);
+                    return run.contains(muse::value(m_mnxMeasToTick, measureIndex, m_scoreEndTick) + rTick);
+                };
+                if (const auto staffConfigs = partMeasure.staffConfigs()) {
+                    for (const mnx::part::PositionedStaffConfig& staffConfig : staffConfigs.value()) {
+                        if (!isInRun(staffConfig.position())) {
+                            continue;
+                        }
+                        const staff_idx_t staffIdx = mnxPartStaffToStaffIdx(mnxPart, staffConfig.staff());
+                        size_t targetIndex = measureIndex;
+                        if (!isMeasureStart(staffConfig.position())) {
+                            // MuseScore changes staff types only at a barline. Waiting for the next one
+                            // leaves the music before the change on the staff it was written for.
+                            ++targetIndex;
+                            if (targetIndex >= measureCount) {
+                                LOGW() << "Staff config at " << staffConfig.pointer().to_string()
+                                       << " is not at the start of a measure and there is no following measure; it is skipped.";
+                                continue;
+                            }
+                            if (!run.contains(m_mnxMeasToTick.at(targetIndex))) {
+                                continue; // another instrument has taken over by then
+                            }
+                            LOGW() << "Staff config at " << staffConfig.pointer().to_string()
+                                   << " is not at the start of a measure; it is applied at the start of the next measure.";
+                        }
+                        result.edits[{ targetIndex, staffIdx }].config = MnxStaffConfigState::fromMnx(staffConfig.config());
+                    }
+                }
+                if (const auto mnxClefs = partMeasure.clefs()) {
+                    for (const mnx::part::PositionedClef& mnxClef : mnxClefs.value()) {
+                        // A clef within a measure cannot change the staff type; createClefs hides it instead.
+                        if (isMeasureStart(mnxClef.position()) && isInRun(mnxClef.position())) {
+                            const staff_idx_t staffIdx = mnxPartStaffToStaffIdx(mnxPart, mnxClef.staff());
+                            result.edits[{ measureIndex, staffIdx }].showClef = !mnxClef.clef().hide();
+                        }
                     }
                 }
             }
         }
     }
-    applyStaffTypeEdits(result, nullptr, 0);
     return result;
 }
 
@@ -571,31 +599,69 @@ void MnxImporter::applyStaffTypeEdits(const PendingStaffTypeEdits& edits, Measur
 }
 
 //---------------------------------------------------------
+//   calcMeasureTicks
+//   Calculate where each MNX measure starts. Instrument changes need this before the measures exist.
+//---------------------------------------------------------
+
+void MnxImporter::calcMeasureTicks()
+{
+    m_mnxMeasToTick.clear();
+    m_scoreEndTick = Fraction(0, 1);
+    Fraction currTimeSig(4, 4);
+    for (const mnx::global::Measure& mnxMeasure : mnxDocument().global().measures()) {
+        if (const auto mnxTimeSig = mnxMeasure.time()) {
+            currTimeSig = toMuseScoreFraction(mnxTimeSig.value());
+        }
+        m_mnxMeasToTick.emplace(mnxMeasure.calcArrayIndex(), m_scoreEndTick);
+        m_scoreEndTick += currTimeSig;
+    }
+}
+
+//---------------------------------------------------------
 //   importParts
 //   Create MuseScore parts, instruments, and staves from MNX parts.
 //---------------------------------------------------------
 
 void MnxImporter::importParts()
 {
-    for (mnx::Part mnxPart : mnxDocument().parts()) {
+    for (const mnx::PerformerPart& performerPart : mnxDocument().calcPerformerParts()) {
         Part* part = new Part(m_score);
-        /// @todo a better way to find the instrument, perhaps by part name or else some future mnx enhancement
-        const InstrumentTemplate* it = [&]() {
-            if (mnxPart.kit()) {
-                return searchTemplate(u"drumset");
-            }
-            return searchTemplate(u"piano");
-        }();
-        if (it) {
-            part->initFromInstrTemplate(it);
+        ImportedPart importedPart;
+        importedPart.part = part;
+        importedPart.runs = calcInstrumentRuns(performerPart);
+        for (const mnx::Part& mnxPart : performerPart.parts) {
+            importedPart.mnxPartIndices.push_back(mnxPart.calcArrayIndex());
         }
-        part->setLongName(String::fromStdString(mnxPart.name_or("")));
-        part->setShortName(String::fromStdString(mnxPart.shortName_or("")));
-        loadInstrument(mnxDocument(), part, mnxPart, part->instrument(), m_mnxKitComponentToMidi);
-        for (int staffNum = 1; staffNum <= mnxPart.staves(); staffNum++) {
-            createStaff(part, mnxPart, staffNum);
+
+        std::vector<mnx::Part> playedParts;
+        for (const InstrumentRun& run : importedPart.runs) {
+            playedParts.push_back(mnxDocument().parts()[run.mnxPartIdx]);
+        }
+        importPreferSharpFlat(part, playedParts);
+
+        for (const InstrumentRun& run : importedPart.runs) {
+            if (m_instruments.count(run.mnxPartIdx) > 0) {
+                continue; // an instrument that comes back
+            }
+            mnx::Part mnxPart = mnxDocument().parts()[run.mnxPartIdx];
+            /// @todo a better way to find the instrument, perhaps by part name or else some future mnx enhancement
+            const InstrumentTemplate* it = searchTemplate(mnxPart.kit() ? u"drumset" : u"piano");
+            auto instrument = it ? std::make_shared<Instrument>(Instrument::fromTemplate(it)) : std::make_shared<Instrument>();
+            const auto staffConfig = mnxDocument().getStateIndex().staffConfigAt(run.mnxPartIdx, 1, run.mnxFrom);
+            loadInstrument(mnxDocument(), part, mnxPart, instrument.get(), staffConfig, m_mnxKitComponentToMidi);
+            m_instruments.emplace(run.mnxPartIdx, std::move(instrument));
+        }
+        part->setInstrument(*m_instruments.at(importedPart.runs.front().mnxPartIdx));
+
+        for (int staffNum = 1; staffNum <= performerPart.referencePart().staves(); staffNum++) {
+            createStaff(importedPart, staffNum);
         }
         m_score->appendPart(part);
+
+        for (const size_t mnxPartIdx : importedPart.mnxPartIndices) {
+            m_mnxPartToImportedPart.emplace(mnxPartIdx, m_importedParts.size());
+        }
+        m_importedParts.push_back(std::move(importedPart));
     }
 }
 
@@ -619,7 +685,7 @@ void MnxImporter::importBrackets()
             }
             fullScoreLayout = std::nullopt;
         }
-        return mnx::util::buildDefaultLayoutSpans(mnxDocument().parts());
+        return mnx::util::buildDefaultLayoutSpans(mnxDocument());
     }();
 
     std::optional<std::vector<mnx::layout::Staff> > layoutStaves;
@@ -722,11 +788,11 @@ void MnxImporter::importBrackets()
 }
 
 //---------------------------------------------------------
-//   createKeySig
+//   createKeySigs
 //   Create MuseScore key signatures for all staves at a measure.
 //---------------------------------------------------------
 
-void MnxImporter::createKeySig(engraving::Measure* measure, int keyFifths)
+void MnxImporter::createKeySigs(engraving::Measure* measure, int keyFifths)
 {
     const Key concertKey = toMuseScoreKey(keyFifths);
     if (concertKey == Key::INVALID) {
@@ -734,37 +800,45 @@ void MnxImporter::createKeySig(engraving::Measure* measure, int keyFifths)
         return;
     }
     for (staff_idx_t idx = 0; idx < m_score->nstaves(); idx++) {
-        Staff* staff = m_score->staff(idx);
-        KeySigEvent keySigEvent;
-        keySigEvent.setConcertKey(concertKey);
-        keySigEvent.setKey(concertKey);
-        if (!score()->style().styleB(Sid::concertPitch)) {
-            const size_t mnxPartIndex = muse::value(m_StaffToMnxPart, idx, muse::nidx);
-            IF_ASSERT_FAILED(mnxPartIndex != muse::nidx) {
-                throw std::logic_error("Staff " + std::to_string(idx) + " is not mapped.");
-            }
-            const mnx::Part mnxPart = mnxDocument().parts().at(mnxPartIndex);
-            if (const std::optional<mnx::part::PartTransposition>& partTransposition = mnxPart.transposition()) {
-                int transpFifths = partTransposition->calcTransposedKey(mnx::KeySignature::make(keyFifths)).fifths;
-                const Key transpKey = toMuseScoreKey(transpFifths);
-                if (transpKey != Key::INVALID) {
-                    keySigEvent.setKey(transpKey);
-                } else {
-                    // measure has not been added to score yet, so use nmeasures to calculate the measure.
-                    LOGW() << "invalid mnx transposed key fifths " << transpFifths
-                           << " for measure at index " << m_score->nmeasures();
-                    // set the document to concert pitch and let MuseScore deal with it.
-                    m_score->style().set(Sid::concertPitch, true);
-                }
+        createKeySig(idx, measure, Fraction(0, 1), concertKey, false);
+    }
+}
+
+//---------------------------------------------------------
+//   createKeySig
+//   Create the key signature of one staff, transposed for the instrument in effect.
+//---------------------------------------------------------
+
+void MnxImporter::createKeySig(staff_idx_t staffIdx, engraving::Measure* measure, const Fraction& rTick, Key concertKey,
+                               bool forInstrumentChange)
+{
+    Staff* staff = m_score->staff(staffIdx);
+    const Fraction tick = measure->tick() + rTick;
+    KeySigEvent keySigEvent;
+    keySigEvent.setConcertKey(concertKey);
+    keySigEvent.setKey(concertKey);
+    keySigEvent.setForInstrumentChange(forInstrumentChange);
+    if (!score()->style().styleB(Sid::concertPitch)) {
+        const mnx::Part mnxPart = mnxDocument().parts().at(mnxPartIdxAt(staffIdx, tick));
+        if (const std::optional<mnx::part::PartTransposition>& partTransposition = mnxPart.transposition()) {
+            const int keyFifths = static_cast<int>(concertKey);
+            int transpFifths = partTransposition->calcTransposedKey(mnx::KeySignature::make(keyFifths)).fifths;
+            const Key transpKey = toMuseScoreKey(transpFifths);
+            if (transpKey != Key::INVALID) {
+                keySigEvent.setKey(transpKey);
+            } else {
+                LOGW() << "invalid mnx transposed key fifths " << transpFifths << " at tick " << tick.ticks();
+                // set the document to concert pitch and let MuseScore deal with it.
+                m_score->style().set(Sid::concertPitch, true);
             }
         }
-        Segment* seg = measure->getSegmentR(SegmentType::KeySig, Fraction(0, 1));
-        KeySig* ks = Factory::createKeySig(seg);
-        ks->setKeySigEvent(keySigEvent);
-        ks->setTrack(staff2track(idx));
-        seg->add(ks);
-        staff->setKey(measure->tick(), ks->keySigEvent());
     }
+    Segment* seg = measure->getSegmentR(SegmentType::KeySig, rTick);
+    KeySig* ks = Factory::createKeySig(seg);
+    ks->setKeySigEvent(keySigEvent);
+    ks->setTrack(staff2track(staffIdx));
+    seg->add(ks);
+    staff->setKey(tick, ks->keySigEvent());
 }
 
 //---------------------------------------------------------
@@ -989,6 +1063,7 @@ void MnxImporter::importGlobalMeasures(const PendingStaffTypeEdits& staffTypeEdi
         const bool isFirst = mnxMeasure.calcArrayIndex() == 0;
         Measure* measure = Factory::createMeasure(m_score);
         Fraction tick(m_score->last() ? m_score->last()->endTick() : Fraction(0, 1));
+        DO_ASSERT(tick == m_mnxMeasToTick.at(mnxMeasure.calcArrayIndex()));
         measure->setTick(tick);
         if (const std::optional<mnx::TimeSignature>& mnxTimeSig = mnxMeasure.time()) {
             Fraction thisTimeSig = toMuseScoreFraction(mnxTimeSig.value());
@@ -1006,7 +1081,7 @@ void MnxImporter::importGlobalMeasures(const PendingStaffTypeEdits& staffTypeEdi
 
         if (const std::optional<mnx::KeySignature>& keySig = mnxMeasure.key(); keySig || isFirst) {
             const int keyFifths = keySig ? keySig->fifths() : 0;
-            createKeySig(measure, keyFifths);
+            createKeySigs(measure, keyFifths);
         }
         if (const std::optional<mnx::global::Barline>& barline = mnxMeasure.barline()) {
             setBarline(measure, barline.value());
@@ -1064,7 +1139,6 @@ void MnxImporter::importGlobalMeasures(const PendingStaffTypeEdits& staffTypeEdi
         lastDisplayNum = currDisplayNum;
 
         m_score->measures()->append(measure);
-        m_mnxMeasToTick.emplace(mnxMeasure.calcArrayIndex(), tick);
     }
 
     // pass 2 for items that require all measures to exist already
@@ -1074,6 +1148,44 @@ void MnxImporter::importGlobalMeasures(const PendingStaffTypeEdits& staffTypeEdi
             createVolta(measure, ending.value());
         }
     }
+}
+
+//---------------------------------------------------------
+//   createClef
+//   Create a clef on a staff within a measure.
+//---------------------------------------------------------
+
+void MnxImporter::createClef(ClefType clefType, bool hide, staff_idx_t staffIdx, engraving::Measure* measure, const Fraction& rTick)
+{
+    const bool isHeader = !measure->prevMeasure() && rTick.isZero();
+    const bool isPercussionClef = clefType == ClefType::PERC || clefType == ClefType::PERC2;
+    if (isHeader && isPercussionClef && m_score->staff(staffIdx)->clef(Fraction(0, 1)) == clefType) {
+        // A kit part's instrument already opens its staff with this percussion clef, which
+        // the export writes out. An explicit copy would make the round trip differ.
+        return;
+    }
+    // MuseScore keeps a clef change at a barline at the end of the previous measure, as
+    // MusicXML import places it. Before an end repeat it is drawn before the barline.
+    Measure* prev = measure->prevMeasure();
+    const bool atBarline = rTick.isZero() && prev;
+    Segment* clefSeg = atBarline ? prev->getSegmentR(SegmentType::Clef, prev->ticks())
+                       : measure->getSegmentR(isHeader ? SegmentType::HeaderClef : SegmentType::Clef, rTick);
+    Clef* clef = Factory::createClef(clefSeg);
+    clef->setTrack(staff2track(staffIdx));
+    clef->setConcertClef(clefType);
+    clef->setTransposingClef(clefType);
+    clef->setGenerated(false);
+    if (atBarline && prev->repeatEnd()) {
+        clef->setClefToBarlinePosition(ClefToBarlinePosition::BEFORE);
+    }
+    if (rTick.isNotZero() && hide) {
+        // A clef at a barline is hidden through the staff type (see collectStaffTypeEdits),
+        // which also removes its space. Within a measure only the glyph can be hidden.
+        LOGI() << "Hidden clef at tick " << (measure->tick() + rTick).ticks()
+               << " is within a measure; it is made invisible but keeps its space.";
+        clef->setVisible(false);
+    }
+    clefSeg->add(clef);
 }
 
 //---------------------------------------------------------
@@ -1091,37 +1203,12 @@ void MnxImporter::createClefs(const mnx::Part& mnxPart, const mnx::Array<mnx::pa
         if (const std::optional<mnx::RhythmicPosition>& position = mnxClef.position()) {
             rTick = toMuseScoreFraction(position->fraction()).reduced();
         }
+        if (!instrumentRunAt(mnxPart, measure->tick() + rTick)) {
+            continue; // createInstrumentChangeClefs uses it if it is still in effect when the part is played
+        }
         ClefType clefType = toMuseScoreClefType(mnxClef.clef());
         if (clefType != ClefType::INVALID) {
-            const bool isHeader = !measure->prevMeasure() && rTick.isZero();
-            const bool isPercussionClef = clefType == ClefType::PERC || clefType == ClefType::PERC2;
-            if (isHeader && isPercussionClef && m_score->staff(staffIdx)->clef(Fraction(0, 1)) == clefType) {
-                // A kit part's instrument already opens its staff with this percussion clef, which
-                // the export writes out. An explicit copy would make the round trip differ.
-                continue;
-            }
-            // MuseScore keeps a clef change at a barline at the end of the previous measure, as
-            // MusicXML import places it. Before an end repeat it is drawn before the barline.
-            Measure* prev = measure->prevMeasure();
-            const bool atBarline = rTick.isZero() && prev;
-            Segment* clefSeg = atBarline ? prev->getSegmentR(SegmentType::Clef, prev->ticks())
-                               : measure->getSegmentR(isHeader ? SegmentType::HeaderClef : SegmentType::Clef, rTick);
-            Clef* clef = Factory::createClef(clefSeg);
-            clef->setTrack(staff2track(staffIdx));
-            clef->setConcertClef(clefType);
-            clef->setTransposingClef(clefType);
-            clef->setGenerated(false);
-            if (atBarline && prev->repeatEnd()) {
-                clef->setClefToBarlinePosition(ClefToBarlinePosition::BEFORE);
-            }
-            if (rTick.isNotZero() && mnxClef.clef().hide()) {
-                // A clef at a barline is hidden through the staff type (see collectStaffTypeEdits),
-                // which also removes its space. Within a measure only the glyph can be hidden.
-                LOGI() << "Hidden clef at " << mnxClef.pointer().to_string()
-                       << " is within a measure; it is made invisible but keeps its space.";
-                clef->setVisible(false);
-            }
-            clefSeg->add(clef);
+            createClef(clefType, mnxClef.clef().hide(), staffIdx, measure, rTick);
         } else {
             LOGE() << "Unsupported clef encountered at " << mnxClef.pointer().to_string();
         }
@@ -1152,11 +1239,17 @@ void MnxImporter::importMnx(const mnx::DocumentIdIndex& ids)
                 m_useBeams = support->useBeams();
                 m_useAccidentalDisplay = support->useAccidentalDisplay();
             }
+            calcMeasureTicks();
             importSettings();
             importParts();
             const PendingStaffTypeEdits staffTypeEdits = collectStaffTypeEdits();
+            // Barline spans depend on staff lines, so the staff types the score opens with must be in place
+            // before brackets and barlines are imported. importGlobalMeasures applies the rest as it creates
+            // their measures.
+            applyStaffTypeEdits(staffTypeEdits, nullptr, 0);
             importBrackets();
             importGlobalMeasures(staffTypeEdits);
+            importInstrumentChanges();
             importPartMeasures();
         } catch (...) {
             failure = std::current_exception();
