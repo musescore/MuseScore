@@ -431,6 +431,21 @@ int pitch2tpc(int pitch, Key key, Prefer prefer)
     return (pitch * 7 + 26 - (int(prefer) + int(key))) % 12 + (int(prefer) + int(key));
 }
 
+// Integer division rounded down (C++ "/" truncates toward zero), e.g. floorDiv(-1, 7) == -1.
+static int floorDiv(int value, int divisor)
+{
+    assert(divisor != 0);
+    if (divisor == 0) {
+        return 0;
+    }
+
+    int quotient = value / divisor;
+    if (value % divisor != 0 && (value < 0) != (divisor < 0)) {
+        --quotient;
+    }
+    return quotient;
+}
+
 //---------------------------------------------------------
 //   pitch2absStepByKey
 //    absolute step (C0 = 0, D0 = 1, ... C1 = 7, D2 = 8, ...) for a pitch/tpc according to key
@@ -446,7 +461,7 @@ int pitch2absStepByKey(int pitch, int tpc, Key key, int& alter)
     tpc = clampEnharmonic(tpc);
     key = clampKey(key);
 
-    int octave = (pitch - int(tpc2alter(tpc))) / PITCH_DELTA_OCTAVE;
+    int octave = floorDiv(pitch - int(tpc2alter(tpc)), PITCH_DELTA_OCTAVE);
     int step = tpc2step(tpc);
     alter = tpc2alterByKey(tpc, key);
     return octave * STEP_DELTA_OCTAVE + step;
@@ -471,77 +486,27 @@ static int jianpuModeDegreeOffset(KeyMode mode)
     return 0;
 }
 
-static const int* jianpuModeIntervals(KeyMode mode)
+// TPC distance from "do" (jianpu 1) to the tonic of the mode, e.g. +3 for minor (A is 3 fifths above C).
+static int jianpuTonicTpcOffset(KeyMode mode)
 {
-    static const int ionian[] = { 0, 2, 4, 5, 7, 9, 11 };
-    static const int dorian[] = { 0, 2, 3, 5, 7, 9, 10 };
-    static const int phrygian[] = { 0, 1, 3, 5, 7, 8, 10 };
-    static const int lydian[] = { 0, 2, 4, 6, 7, 9, 11 };
-    static const int mixolydian[] = { 0, 2, 4, 5, 7, 9, 10 };
-    static const int aeolian[] = { 0, 2, 3, 5, 7, 8, 10 };
-    static const int locrian[] = { 0, 1, 3, 5, 6, 8, 10 };
-
-    switch (mode) {
-    case KeyMode::DORIAN: return dorian;
-    case KeyMode::PHRYGIAN: return phrygian;
-    case KeyMode::LYDIAN: return lydian;
-    case KeyMode::MIXOLYDIAN: return mixolydian;
-    case KeyMode::AEOLIAN: return aeolian;
-    case KeyMode::MINOR: return aeolian;
-    case KeyMode::LOCRIAN: return locrian;
-    case KeyMode::UNKNOWN:
-    case KeyMode::NONE:
-    case KeyMode::MAJOR:
-    case KeyMode::IONIAN:
-        return ionian;
-    }
-    return ionian;
-}
-
-static int normalizeJianpuAlteration(int alteration)
-{
-    while (alteration > 6) {
-        alteration -= 12;
-    }
-    while (alteration < -6) {
-        alteration += 12;
-    }
-    return alteration;
+    return tpcInterval(Tpc::TPC_C, jianpuModeDegreeOffset(mode) + 1, 0) - Tpc::TPC_C;
 }
 
 int jianpuTonicTpc(Key relativeMajorKey, KeyMode mode)
 {
-    static const int majorScaleSemitones[] = { 0, 2, 4, 5, 7, 9, 11 };
-
-    const int degreeOffset = jianpuModeDegreeOffset(mode);
-    const int relativeMajorTpc = key2Tpc(relativeMajorKey);
-    const int relativeMajorStep = tpc2step(relativeMajorTpc);
-    const int tonicStep = (relativeMajorStep + degreeOffset) % STEP_DELTA_OCTAVE;
-    const int relativeMajorPitch = (majorScaleSemitones[relativeMajorStep] + int(tpc2alter(relativeMajorTpc)) + 12) % 12;
-    const int tonicPitch = (relativeMajorPitch + majorScaleSemitones[degreeOffset]) % 12;
-    const int tonicAlteration = normalizeJianpuAlteration(tonicPitch - majorScaleSemitones[tonicStep]);
-
-    return step2tpc(tonicStep, AccidentalVal(tonicAlteration));
+    return clampEnharmonic(key2Tpc(relativeMajorKey) + jianpuTonicTpcOffset(mode));
 }
 
 void tpc2Jianpu(int tpc, int tonicTpc, KeyMode mode, String& accName, String& stepName)
 {
-    static const int majorScaleSemitones[] = { 0, 2, 4, 5, 7, 9, 11 };
-    static const String stepNames = u"1234567";
+    // Unaltered jianpu digits in TPC order, starting one fifth below "do".
+    static const String digitsByFifths = u"4152637";
 
-    tpc = clampEnharmonic(tpc);
-    tonicTpc = clampEnharmonic(tonicTpc);
-    const int tonicStep = tpc2step(tonicTpc);
-    const int noteStep = tpc2step(tpc);
-    const int scaleDegree = (noteStep - tonicStep + STEP_DELTA_OCTAVE) % STEP_DELTA_OCTAVE;
-    const int jianpuDegree = (jianpuModeDegreeOffset(mode) + scaleDegree) % STEP_DELTA_OCTAVE;
-    stepName = stepNames.at(jianpuDegree);
-
-    const int* modeIntervals = jianpuModeIntervals(mode);
-    const int tonicPitch = (majorScaleSemitones[tonicStep] + int(tpc2alter(tonicTpc)) + 12) % 12;
-    const int expectedPitch = (tonicPitch + modeIntervals[scaleDegree]) % 12;
-    const int expectedAlteration = normalizeJianpuAlteration(expectedPitch - majorScaleSemitones[noteStep]);
-    const int alteration = int(tpc2alter(tpc)) - expectedAlteration;
+    const int doTpc = clampEnharmonic(tonicTpc) - jianpuTonicTpcOffset(mode);
+    const int fifthsFromFa = clampEnharmonic(tpc) - doTpc + 1;
+    // Every 7 TPCs up or down adds a sharp or flat.
+    const int alteration = floorDiv(fifthsFromFa, STEP_DELTA_OCTAVE);
+    stepName = digitsByFifths.at(fifthsFromFa - alteration * STEP_DELTA_OCTAVE);
 
     accName = String();
     const Char accidental = alteration < 0 ? Char(u'b') : Char(u'#');
@@ -552,17 +517,23 @@ void tpc2Jianpu(int tpc, int tonicTpc, KeyMode mode, String& accName, String& st
 
 int pitch2JianpuOctave(int pitch, int tpc, int tonicTpc, KeyMode mode, int referenceOctaveOffset)
 {
-    tonicTpc = clampEnharmonic(tonicTpc);
-    tpc = clampEnharmonic(tpc);
-    const int noteOctave = (clampPitchOctaved(pitch) - int(tpc2alter(tpc))) / PITCH_DELTA_OCTAVE;
-    const int absStep = noteOctave * STEP_DELTA_OCTAVE + tpc2step(tpc);
-    constexpr int JIANPU_BASE_OCTAVE_INDEX = 5; // C4: MIDI 60 / 12.
-    const int referenceOctaveIndex = JIANPU_BASE_OCTAVE_INDEX + referenceOctaveOffset;
-    const int tonicAbsStep = referenceOctaveIndex * STEP_DELTA_OCTAVE + tpc2step(tonicTpc);
-    const int degreeOneOffset = (STEP_DELTA_OCTAVE - jianpuModeDegreeOffset(mode)) % STEP_DELTA_OCTAVE;
-    const int relativeStep = absStep - tonicAbsStep - degreeOneOffset;
-    return relativeStep >= 0 ? relativeStep / STEP_DELTA_OCTAVE
-           : (relativeStep - STEP_DELTA_OCTAVE + 1) / STEP_DELTA_OCTAVE;
+    // Find the TPC and pitch of jianpu "do", the digit "1".
+    const int doTpc = clampEnharmonic(tonicTpc - jianpuTonicTpcOffset(mode));
+    const int doPitch = (tpc2pitch(doTpc) + PITCH_DELTA_OCTAVE) % PITCH_DELTA_OCTAVE;
+
+    // The undotted "do" lies between Bb3 (58) and A4 (69) inclusive,
+    // so place "do" in the C4 (60) octave and drop it an octave if it would be above A4.
+    int referencePitch = 60 + doPitch;
+    if (referencePitch > 69) {
+        referencePitch -= PITCH_DELTA_OCTAVE;
+    }
+
+    int unusedAlter;
+    const int referenceStep = pitch2absStepByKey(referencePitch, doTpc, Key::C, unusedAlter);
+    const int noteStep = pitch2absStepByKey(pitch, tpc, Key::C, unusedAlter);
+    const int octave = floorDiv(noteStep - referenceStep, STEP_DELTA_OCTAVE);
+
+    return octave - referenceOctaveOffset;
 }
 
 int pitch2JianpuOctave(int pitch, int tpc, Key key, KeyMode mode, int referenceOctaveOffset)
