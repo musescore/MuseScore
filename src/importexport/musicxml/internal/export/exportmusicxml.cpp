@@ -72,6 +72,7 @@
 #include "engraving/dom/glissando.h"
 #include "engraving/dom/gradualtempochange.h"
 #include "engraving/dom/guitarbend.h"
+#include "engraving/dom/groups.h"
 #include "engraving/dom/hairpin.h"
 #include "engraving/dom/hammeronpulloff.h"
 #include "engraving/dom/harmonicmark.h"
@@ -3821,11 +3822,55 @@ static void writeBeam(XmlWriter& xml, ChordRest* const cr, Beam* const b)
         LOGD("writeBeam: cannot find ChordRest");
         return;
     }
+
+    const auto midRestContinuesLevel = [&elements, b](size_t restIdx, int level) {
+        const ChordRest* rest = elements[restIdx];
+        const BeamMode restMode = rest->beamMode();
+        if (!rest->isRest() || (restMode != BeamMode::MID && restMode != BeamMode::BEGIN16 && restMode != BeamMode::BEGIN32)
+            || level < rest->beams()) {
+            return false;
+        }
+
+        const ChordRest* previousChord = nullptr;
+        for (size_t i = restIdx; i > 0;) {
+            --i;
+            if (elements[i]->isChord()) {
+                previousChord = elements[i];
+                break;
+            }
+        }
+        const ChordRest* nextChord = nullptr;
+        for (size_t i = restIdx + 1; i < elements.size(); ++i) {
+            if (elements[i]->isChord()) {
+                nextChord = elements[i];
+                break;
+            }
+        }
+        if (!previousChord || !nextChord || level >= previousChord->beams() || level >= nextChord->beams()) {
+            return false;
+        }
+
+        bool isBroken16 = false;
+        bool isBroken32 = false;
+        const ChordRest* previousRestNeighbor = restIdx > 0 ? elements[restIdx - 1] : nullptr;
+        b->calcBeamBreaks(rest, previousRestNeighbor, level, isBroken16, isBroken32);
+        if (!((isBroken16 && level < 1) || (isBroken32 && level < 2) || (!isBroken16 && !isBroken32))) {
+            return false;
+        }
+
+        bool nextChordBreak16 = false;
+        bool nextChordBreak32 = false;
+        b->calcBeamBreaks(nextChord, rest, level, nextChordBreak16, nextChordBreak32);
+        return !nextChordBreak16 && !nextChordBreak32;
+    };
+
     int blp = -1;   // beam level previous chord or rest
     int blc = -1;   // beam level current chord or rest
     int bln = -1;   // beam level next chord or rest
     BeamMode bmc = BeamMode::AUTO; // beam mode current chord or rest
     BeamMode bmn = BeamMode::AUTO; // beam mode next chord or rest
+    const ChordRest* prevCr = idx > 0 ? elements[idx - 1] : nullptr;
+    const ChordRest* nextCr = nullptr;
     // find beam level previous chord or rest
     for (size_t i = idx - 1; blp == -1 && i != muse::nidx; --i) {
         const ChordRest* crst = elements[i];
@@ -3839,27 +3884,135 @@ static void writeBeam(XmlWriter& xml, ChordRest* const cr, Beam* const b)
         const ChordRest* crst = elements[i];
         bln = crst->beams();
         bmn = crst->beamMode();
+        nextCr = crst;
+    }
+    if (bmc == BeamMode::AUTO) {
+        bmc = Groups::baseBeamMode(cr, prevCr);
+    }
+    if (bmn == BeamMode::AUTO && nextCr) {
+        bmn = Groups::baseBeamMode(nextCr, cr);
     }
     // find beam type and write
     for (int i = 1; i <= blc; ++i) {
         String text;
-        // TODO: correctly handle Beam::Mode::AUTO
-        // when equivalent to BEGIN32 or BEGIN64
-        if ((blp < i && bln >= i)
-            || (bmc == BeamMode::BEGIN16 && i > 1)
-            || (bmc == BeamMode::BEGIN32 && i > 2)) {
+        bool connectedToPrevious = blp >= i;
+        bool connectedToNext = bln >= i;
+        bool currBreak16 = false;
+        bool currBreak32 = false;
+        bool nextBreak16 = false;
+        bool nextBreak32 = false;
+        b->calcBeamBreaks(cr, prevCr, i - 1, currBreak16, currBreak32);
+        if (nextCr) {
+            b->calcBeamBreaks(nextCr, cr, i - 1, nextBreak16, nextBreak32);
+        }
+        bool directionCurrBreak16 = false;
+        bool directionCurrBreak32 = false;
+        b->calcBeamBreaks(cr, prevCr, prevCr ? prevCr->beams() : 0, directionCurrBreak16, directionCurrBreak32);
+        bool directionNextBreak16 = false;
+        bool directionNextBreak32 = false;
+        if (nextCr) {
+            b->calcBeamBreaks(nextCr, cr, i - 1, directionNextBreak16, directionNextBreak32);
+        }
+        if (idx > 0 && elements[idx - 1]->isRest()
+            && midRestContinuesLevel(idx - 1, i - 1)) {
+            connectedToPrevious = true;
+        }
+        if (idx + 1 < elements.size() && elements[idx + 1]->isRest()
+            && midRestContinuesLevel(idx + 1, i - 1)) {
+            connectedToNext = true;
+        }
+        if ((bmc == BeamMode::BEGIN16 && i > 1) || (bmc == BeamMode::BEGIN32 && i > 2)) {
+            connectedToPrevious = false;
+        }
+        if ((currBreak16 && i > 1) || (currBreak32 && i > 2)) {
+            connectedToPrevious = false;
+        }
+        if ((bmn == BeamMode::BEGIN16 && i > 1) || (bmn == BeamMode::BEGIN32 && i > 2)) {
+            connectedToNext = false;
+        }
+        if ((nextBreak16 && i > 1) || (nextBreak32 && i > 2)) {
+            connectedToNext = false;
+        }
+
+        if (!connectedToPrevious && connectedToNext) {
             text = u"begin";
-        } else if (blp < i && bln < i) {
-            if (bln > 0) {
-                text = u"forward hook";
-            } else if (blp > 0) {
-                text = u"backward hook";
+        } else if (!connectedToPrevious && !connectedToNext) {
+            bool beamletBefore = false;
+            if (idx == 0) {
+                beamletBefore = false;
+            } else if (idx == elements.size() - 1) {
+                beamletBefore = true;
+            } else {
+                bool tupletBoundary = false;
+                Tuplet* tuplet = cr->tuplet();
+                if (tuplet && cr == tuplet->elements().front()) {
+                    beamletBefore = false;
+                    tupletBoundary = true;
+                } else if (tuplet && cr == tuplet->elements().back()) {
+                    beamletBefore = true;
+                    tupletBoundary = true;
+                }
+                if (!tupletBoundary) {
+                    const ChordRest* nextChordRest = elements[idx + 1];
+                    if (!beamletBefore && nextChordRest->isChord()) {
+                        if ((directionNextBreak16 && i - 1 >= 1) || (!directionCurrBreak16 && directionNextBreak32 && i - 1 >= 2)) {
+                            beamletBefore = true;
+                        }
+                    }
+
+                    if (!beamletBefore) {
+                        int previousChordLevel = -1;
+                        for (size_t j = idx; j > 0;) {
+                            --j;
+                            if (elements[j]->isChord()) {
+                                previousChordLevel = elements[j]->beams();
+                                break;
+                            }
+                        }
+                        if (directionCurrBreak16) {
+                            previousChordLevel = std::min(previousChordLevel, 1);
+                        } else if (directionCurrBreak32) {
+                            previousChordLevel = std::min(previousChordLevel, 2);
+                        }
+                        int nextChordLevel = -1;
+                        for (size_t j = idx + 1; j < elements.size(); ++j) {
+                            if (elements[j]->isChord()) {
+                                nextChordLevel = elements[j]->beams();
+                                break;
+                            }
+                        }
+                        if (nextChordLevel - previousChordLevel != 0) {
+                            beamletBefore = nextChordLevel - previousChordLevel < 0;
+                        } else if (cr->isChord()) {
+                            Fraction baseTick = tuplet ? tuplet->tick() : cr->measure()->tick();
+                            Fraction stretch = cr->staff()->timeStretch(baseTick);
+                            Fraction tickNext = (nextChordRest->tick() - baseTick) * stretch;
+                            if (tuplet) {
+                                Fraction ratio = tuplet->ratio();
+                                if (ratio.numerator() & 1) {
+                                    tickNext *= ratio;
+                                }
+                            }
+
+                            constexpr int beamTupletTolerance = 6;
+                            int tickLargeSize = cr->ticks().ticks() * 2;
+                            int remainder = tickNext.ticks() % tickLargeSize;
+                            if (remainder <= beamTupletTolerance || (tickLargeSize - remainder) <= beamTupletTolerance) {
+                                beamletBefore = true;
+                            }
+                        }
+                    }
+                }
             }
-        } else if ((blp >= i && bln < i)
-                   || (bmn == BeamMode::BEGIN16 && i > 1)
-                   || (bmn == BeamMode::BEGIN32 && i > 2)) {
+
+            if (beamletBefore) {
+                text = u"backward hook";
+            } else {
+                text = u"forward hook";
+            }
+        } else if (connectedToPrevious && !connectedToNext) {
             text = u"end";
-        } else if (blp >= i && bln >= i) {
+        } else {
             text = u"continue";
         }
         if (!text.empty()) {
