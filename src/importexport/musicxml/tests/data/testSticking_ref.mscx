@@ -446,11 +446,6 @@
             <acciaccatura/>
             <Note>
               <eid>q_q</eid>
-              <Events>
-                <Event>
-                  <len>0</len>
-                  </Event>
-                </Events>
               <pitch>38</pitch>
               <tpc>16</tpc>
               </Note>
@@ -524,11 +519,6 @@
             <acciaccatura/>
             <Note>
               <eid>5_5</eid>
-              <Events>
-                <Event>
-                  <len>0</len>
-                  </Event>
-                </Events>
               <pitch>38</pitch>
               <tpc>16</tpc>
               </Note>
@@ -591,11 +581,6 @@
             <grace16/>
             <Note>
               <eid>GB_GB</eid>
-              <Events>
-                <Event>
-                  <len>0</len>
-                  </Event>
-                </Events>
               <pitch>38</pitch>
               <tpc>16</tpc>
               </Note>
@@ -606,11 +591,6 @@
             <grace16/>
             <Note>
               <eid>IB_IB</eid>
-              <Events>
-                <Event>
-                  <len>0</len>
-                  </Event>
-                </Events>
               <pitch>38</pitch>
               <tpc>16</tpc>
               </Note>
@@ -621,11 +601,6 @@
             <grace16/>
             <Note>
               <eid>KB_KB</eid>
-              <Events>
-                <Event>
-                  <len>0</len>
-                  </Event>
-                </Events>
               <pitch>38</pitch>
               <tpc>16</tpc>
               </Note>
@@ -636,11 +611,6 @@
             <grace16/>
             <Note>
               <eid>MB_MB</eid>
-              <Events>
-                <Event>
-                  <len>0</len>
-                  </Event>
-                </Events>
               <pitch>38</pitch>
               <tpc>16</tpc>
               </Note>
