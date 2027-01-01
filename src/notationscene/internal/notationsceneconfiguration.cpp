@@ -46,6 +46,8 @@ static const Settings::Key AUTO_CLOSE_PERCUSSION_PANEL_KEY(module_name, "ui/auto
 static const Settings::Key SHOW_PERCUSSION_PANEL_SWAP_DIALOG(module_name,  "ui/showPercussionPanelPadSwapDialog");
 static const Settings::Key PERCUSSION_PANEL_MOVE_MIDI_NOTES_AND_SHORTCUTS(module_name,  "ui/percussionPanelMoveMidiNotesAndShortcuts");
 
+static const Settings::Key SHOW_EXPERIMENTAL_STYLE_OPTIONS(module_name, "ui/showExperimentalStyleOptions");
+
 NotationSceneConfiguration::NotationSceneConfiguration()
 {
 }
@@ -94,6 +96,10 @@ void NotationSceneConfiguration::init()
     settings()->valueChanged(PERCUSSION_PANEL_MOVE_MIDI_NOTES_AND_SHORTCUTS).onReceive(this, [this](const Val&) {
         m_percussionPanelMoveMidiNotesAndShortcutsChanged.notify();
     });
+
+    settings()->setDefaultValue(SHOW_EXPERIMENTAL_STYLE_OPTIONS, Val(false));
+    settings()->setDescription(SHOW_EXPERIMENTAL_STYLE_OPTIONS, muse::trc("notation", "Show experimental style options"));
+    settings()->setCanBeManuallyEdited(SHOW_EXPERIMENTAL_STYLE_OPTIONS, true);
 }
 
 bool NotationSceneConfiguration::isSmoothPanning() const
@@ -209,4 +215,9 @@ void NotationSceneConfiguration::setPercussionPanelMoveMidiNotesAndShortcuts(boo
 Notification NotationSceneConfiguration::percussionPanelMoveMidiNotesAndShortcutsChanged() const
 {
     return m_percussionPanelMoveMidiNotesAndShortcutsChanged;
+}
+
+bool NotationSceneConfiguration::showExperimentalStyleOptions() const
+{
+    return settings()->value(SHOW_EXPERIMENTAL_STYLE_OPTIONS).toBool();
 }
