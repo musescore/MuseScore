@@ -536,7 +536,9 @@ muse::Ret NotationCommandController::undo()
         return muse::make_ok();
     }
 
-    auto interaction = currentNotationInteraction();
+    // Undo may remove the open part; keep its notation alive until we return
+    const INotationPtr notation = currentNotation();
+    auto interaction = notation ? notation->interaction() : nullptr;
     if (!interaction) {
         return muse::make_ret(muse::Ret::Code::InternalError);
     }
@@ -550,7 +552,9 @@ muse::Ret NotationCommandController::undo()
 
 muse::Ret NotationCommandController::redo()
 {
-    auto interaction = currentNotationInteraction();
+    // Redo may remove the open part; keep its notation alive until we return
+    const INotationPtr notation = currentNotation();
+    auto interaction = notation ? notation->interaction() : nullptr;
     if (!interaction) {
         return muse::make_ret(muse::Ret::Code::InternalError);
     }
