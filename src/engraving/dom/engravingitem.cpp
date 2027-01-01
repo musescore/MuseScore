@@ -679,6 +679,12 @@ Part* EngravingItem::originPart() const
     return p ? p->originPart(track(), tick()) : nullptr;
 }
 
+track_idx_t EngravingItem::originTrack() const
+{
+    Part* p = part();
+    return p ? p->originTrack(track(), tick()) : track();
+}
+
 void EngravingItem::setColor(const Color& c)
 {
     m_color = c;

@@ -186,6 +186,7 @@ public:
 
     virtual const Part* originPart(track_idx_t track, const Fraction& tick) const;
     Part* originPart(track_idx_t track, const Fraction& tick);
+    virtual track_idx_t originTrack(track_idx_t track, const Fraction& tick) const;
 
     SharedPart* sharedPart() const { return m_sharedPart; }
     void setSharedPart(SharedPart* p) { m_sharedPart = p; }

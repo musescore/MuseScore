@@ -31,6 +31,7 @@
 
 #include "engraving/dom/factory.h"
 #include "engraving/dom/masterscore.h"
+#include "engraving/dom/sharedpart.h"
 #include "engraving/dom/stafftext.h"
 #include "engraving/dom/utils.h"
 
@@ -942,7 +943,7 @@ InstrumentTrackIdSet PlaybackController::instrumentTrackIdSetForRangePlayback() 
 
     InstrumentTrackIdSet result;
 
-    for (const Part* part : selectedParts) {
+    auto addTrackIds = [&](const Part* part) {
         if (const Instrument* startInstrument = part->instrument(startTick)) {
             result.insert({ part->id(), startInstrument->id() });
         }
@@ -956,6 +957,19 @@ InstrumentTrackIdSet PlaybackController::instrumentTrackIdSetForRangePlayback() 
         if (part->hasChordSymbol()) {
             result.insert(notationPlayback()->chordSymbolsTrackId(part->id()));
         }
+    };
+
+    for (const Part* part : selectedParts) {
+        if (part->isSharedPart()) {
+            const SharedPart* sharedPart = toSharedPart(part);
+            for (const Part* originPart : sharedPart->originParts()) {
+                addTrackIds(originPart);
+            }
+
+            continue;
+        }
+
+        addTrackIds(part);
     }
 
     return result;
