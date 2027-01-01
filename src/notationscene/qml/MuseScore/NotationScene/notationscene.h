@@ -281,6 +281,7 @@ private:
     QPointer<QDrag> m_outgoingDrag;
 
     QTimer m_advanceTimer;
+    QMetaObject::Connection m_screenChangedConnection;
 
     QQuickItem* m_playbackCursorItem = nullptr;
 };

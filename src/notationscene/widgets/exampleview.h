@@ -32,6 +32,7 @@
 #include "modularity/ioc.h"
 #include "notation/inotationconfiguration.h"
 #include "notation/view/inotationviewconfiguration.h"
+#include "ui/iuiconfiguration.h"
 
 namespace mu::engraving {
 class EngravingItem;
@@ -44,6 +45,7 @@ class ExampleView : public QFrame, public engraving::MuseScoreView
     Q_OBJECT
 
     muse::GlobalInject<notation::INotationViewConfiguration> notationViewConfiguration;
+    muse::GlobalInject<muse::ui::IUiConfiguration> uiConfiguration;
 
 public:
     ExampleView(QWidget* parent = 0);

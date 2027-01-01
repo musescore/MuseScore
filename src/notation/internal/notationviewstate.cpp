@@ -132,16 +132,18 @@ void NotationViewState::setMatrix(const Transform& matrix, const void* sender)
 
     m_matrix = matrix;
     m_matrixChanged.send(matrix, sender);
-
-    int newZoomPercentage = configuration()->zoomPercentageFromScaling(matrix.m11());
-    if (m_zoomPercentage.val != newZoomPercentage) {
-        m_zoomPercentage.set(newZoomPercentage);
-    }
 }
 
 ValCh<int> NotationViewState::zoomPercentage() const
 {
     return m_zoomPercentage;
+}
+
+void NotationViewState::setZoomPercentage(int percentage)
+{
+    if (m_zoomPercentage.val != percentage) {
+        m_zoomPercentage.set(percentage);
+    }
 }
 
 ValCh<ZoomType> NotationViewState::zoomType() const

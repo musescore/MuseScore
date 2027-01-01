@@ -30,7 +30,6 @@
 
 #include "draw/types/pixmap.h"
 
-#include "../inotationcontextconfiguration.h"
 #include "../inotationinteraction.h"
 #include "inotationview.h"
 #include "inotationviewconfiguration.h"
@@ -55,7 +54,6 @@ namespace mu::notation {
 class NotationViewBase : public INotationView, public muse::Contextable, public muse::async::Asyncable
 {
     muse::GlobalInject<INotationViewConfiguration> notationViewConfiguration;
-    muse::ContextInject<INotationContextConfiguration> notationContextConfiguration = { this };
     muse::GlobalInject<engraving::IEngravingConfiguration> engravingConfiguration;
 
 public:
@@ -89,6 +87,8 @@ public:
     void zoomIn();
     void zoomOut();
     double currentScaling() const override;
+    double physicalSizeScaling() const override;
+    int zoomPercentage() const override;
     void setScaling(double scaling, const muse::PointF& pos, bool overrideZoomType = true) override;
     //! NOTE Scales the view by the factor at the position of the view (e.g. pinch or wheel with Ctrl), within the possible zoom
     void scaleBy(double factor, const muse::PointF& viewPos) override;
@@ -140,6 +140,10 @@ public:
 
     void setMatrix(const muse::draw::Transform& matrix);
     void resetMatrix();
+
+    //! NOTE The host calls it when `physicalSizeScaling` is changed (e.g. the window is moved to another screen):
+    //! the scaling is kept, so the view state gets another percentage
+    void updateZoomPercentage();
     bool moveCanvasToPosition(const muse::PointF& logicPos) override;
     void moveCanvasToCenter();
     bool ensureViewportInsideScrollableArea();

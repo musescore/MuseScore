@@ -23,8 +23,11 @@
 #include "notationview.h"
 
 #include <QPainter>
+#include <QQuickWindow>
 
 #include "draw/painter.h"
+
+#include "engraving/dom/mscore.h"
 
 #include "notation/view/inotationviewstate.h"
 #include "notation/view/internal/notationviewinputcontroller.h"
@@ -219,6 +222,11 @@ void NotationView::pinchToZoom(qreal scaleFactor, const QPointF& pos)
         event.scaleFactor = scaleFactor;
         m_inputController->pinchEvent(event);
     }
+}
+
+double NotationView::physicalSizeScaling() const
+{
+    return uiConfiguration()->physicalDpi(window() ? window()->screen() : nullptr) / mu::engraving::DPI;
 }
 
 qreal NotationView::startHorizontalScrollPosition() const

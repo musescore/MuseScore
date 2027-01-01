@@ -27,12 +27,11 @@
 #include "draw/painter.h"
 
 #include "engraving/dom/engravingitem.h"
+#include "engraving/dom/mscore.h"
 #include "engraving/dom/page.h"
 #include "engraving/dom/score.h"
 #include "engraving/dom/system.h"
 #include "engraving/rendering/iscorerenderer.h"
-
-#include "notation/inotationcontextconfiguration.h"
 
 #include "log.h"
 
@@ -99,10 +98,7 @@ void ExampleView::setScore(Score* s)
     m_score->addViewer(this);
     m_score->setLayoutMode(LayoutMode::LINE);
 
-    //! HACK
-    muse::ContextInject<INotationContextConfiguration> contextConfiguration = { s->iocContext() };
-
-    m_defaultScaling = 0.9 * contextConfiguration()->notationScaling();
+    m_defaultScaling = 0.9 * uiConfiguration()->physicalDpi(screen()) / mu::engraving::DPI;
 
     ScoreLoad sl;
     m_score->doLayout();

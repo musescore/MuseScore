@@ -72,6 +72,8 @@ public:
 
     Q_INVOKABLE void pinchToZoom(qreal scaleFactor, const QPointF& pos);
 
+    double physicalSizeScaling() const override;
+
     qreal startHorizontalScrollPosition() const;
     qreal horizontalScrollbarSize() const;
     qreal startVerticalScrollPosition() const;

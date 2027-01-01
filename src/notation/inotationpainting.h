@@ -49,6 +49,7 @@ public:
 
     struct ViewOptions {
         muse::RectF frameRect;
+        double viewScaling = 1.0; // see `PaintOptions::viewScaling`
         bool isPrinting = false;
         bool isAutomation = false;
         muse::draw::Pixmap pageWallpaper; // the page background is filled with the color if it is not set
@@ -59,7 +60,7 @@ public:
 
     //! NOTE Paints the interaction over the score of the view: the selection, the grips, the shadow note, the lasso, the drop target...
     //! The same as paintView paints after the score, so the score can be painted separately (e.g. cached)
-    virtual void paintInteraction(muse::draw::Painter* painter) = 0;
+    virtual void paintInteraction(muse::draw::Painter* painter, double viewScaling) = 0;
     virtual void paintPdf(muse::draw::Painter* painter, const Options& opt) = 0;
     virtual void paintPrint(muse::draw::Painter* painter, const Options& opt) = 0;
     virtual void paintPng(muse::draw::Painter* painter, const Options& opt) = 0;

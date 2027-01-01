@@ -430,12 +430,12 @@ void NotationInteraction::paint(Painter* painter, const engraving::rendering::Pa
 
     score()->renderer()->drawItem(score()->shadowNote(), painter, opt);
 
-    drawAnchorLines(painter);
+    drawAnchorLines(painter, opt);
     drawTextEditMode(painter, opt);
-    drawSelectionRange(painter);
+    drawSelectionRange(painter, opt);
     drawGripPoints(painter, opt);
     drawLasso(painter, opt);
-    drawDrop(painter);
+    drawDrop(painter, opt);
 }
 
 INotationNoteInputPtr NotationInteraction::noteInput() const
@@ -3385,12 +3385,6 @@ double NotationInteraction::gridRaster(const EngravingItem* item, muse::Orientat
     return orientation == muse::Orientation::Horizontal ? mu::engraving::MScore::hRaster() : mu::engraving::MScore::vRaster();
 }
 
-double NotationInteraction::currentScaling(Painter* painter) const
-{
-    double guiScaling = contextConfiguration()->guiScaling();
-    return painter->worldTransform().m11() / guiScaling;
-}
-
 std::vector<NotationInteraction::ShadowNoteParams> NotationInteraction::previewNotes() const
 {
     std::vector<ShadowNoteParams> result;
@@ -3522,20 +3516,20 @@ void NotationInteraction::drawInputPreview(Painter* painter, const engraving::re
     DeleteAll(previewList);
 }
 
-void NotationInteraction::drawAnchorLines(Painter* painter)
+void NotationInteraction::drawAnchorLines(Painter* painter, const engraving::rendering::PaintOptions& opt)
 {
     if (m_anchorLines.empty()) {
         return;
     }
 
     const auto dropAnchorColor = score()->configuration()->formattingColor();
-    Pen pen(dropAnchorColor, 2.0 / currentScaling(painter), PenStyle::DotLine);
+    Pen pen(dropAnchorColor, 2.0 / opt.viewScaling, PenStyle::DotLine);
 
     for (const LineF& anchor : m_anchorLines) {
         painter->setPen(pen);
         painter->drawLine(anchor);
 
-        double d = 4.0 / currentScaling(painter);
+        double d = 4.0 / opt.viewScaling;
         RectF rect(-d, -d, 2 * d, 2 * d);
 
         painter->setBrush(Brush(dropAnchorColor));
@@ -3553,10 +3547,10 @@ void NotationInteraction::drawTextEditMode(muse::draw::Painter* painter, const e
         return;
     }
 
-    editModeRenderer()->drawItem(m_editData.element, painter, m_editData, currentScaling(painter), opt);
+    editModeRenderer()->drawItem(m_editData.element, painter, m_editData, opt.viewScaling, opt);
 }
 
-void NotationInteraction::drawSelectionRange(muse::draw::Painter* painter)
+void NotationInteraction::drawSelectionRange(muse::draw::Painter* painter, const engraving::rendering::PaintOptions& opt)
 {
     using namespace muse::draw;
     if (!m_selection->isRange()) {
@@ -3566,7 +3560,7 @@ void NotationInteraction::drawSelectionRange(muse::draw::Painter* painter)
     painter->setBrush(BrushStyle::NoBrush);
 
     Color selectionColor = notationViewConfiguration()->selectionColor();
-    double penWidth = 3.0 / currentScaling(painter);
+    double penWidth = 3.0 / opt.viewScaling;
     double minPenWidth = 0.20 * m_selection->range()->measureBaseRange().startMeasureBase->spatium();
     penWidth = std::max(penWidth, minPenWidth);
 
@@ -3616,8 +3610,7 @@ void NotationInteraction::drawGripPoints(muse::draw::Painter* painter, const eng
     m_editData.grip.resize(m_editData.grips);
 
     constexpr double DEFAULT_GRIP_SIZE = 8;
-    double scaling = currentScaling(painter);
-    double gripSize = DEFAULT_GRIP_SIZE / scaling;
+    double gripSize = DEFAULT_GRIP_SIZE / opt.viewScaling;
     RectF newRect(-gripSize / 2, -gripSize / 2, gripSize, gripSize);
 
     const EngravingItem* page = editedElement->findAncestor(ElementType::PAGE);
@@ -3628,7 +3621,7 @@ void NotationInteraction::drawGripPoints(muse::draw::Painter* painter, const eng
     }
 
     editedElement->updateGrips(m_editData);
-    editModeRenderer()->drawItem(editedElement, painter, m_editData, scaling, opt);
+    editModeRenderer()->drawItem(editedElement, painter, m_editData, opt.viewScaling, opt);
 }
 
 void NotationInteraction::drawLasso(muse::draw::Painter* painter, const engraving::rendering::PaintOptions& opt)
@@ -3640,7 +3633,7 @@ void NotationInteraction::drawLasso(muse::draw::Painter* painter, const engravin
     score()->renderer()->drawItem(m_lasso, painter, opt);
 }
 
-void NotationInteraction::drawDrop(muse::draw::Painter* painter)
+void NotationInteraction::drawDrop(muse::draw::Painter* painter, const engraving::rendering::PaintOptions& opt)
 {
     if (m_dropData.elementDropData.has_value()) {
         const ElementDropData& edd = m_dropData.elementDropData.value();
@@ -3656,7 +3649,7 @@ void NotationInteraction::drawDrop(muse::draw::Painter* painter)
         const RangeDropData& rdd = m_dropData.rangeDropData.value();
 
         Color selectionColor = notationViewConfiguration()->selectionColor();
-        double penWidth = 3.0 / currentScaling(painter);
+        double penWidth = 3.0 / opt.viewScaling;
         double minPenWidth = 0.20 * score()->style().spatium();
         penWidth = std::max(penWidth, minPenWidth);
 

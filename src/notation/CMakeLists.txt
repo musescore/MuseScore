@@ -42,7 +42,6 @@ target_sources(notation PRIVATE
     inotationaccessibility.h
     inotationmidiinput.h
     inotationconfiguration.h
-    inotationcontextconfiguration.h
     notationerrors.h
     inotationplayback.h
     inotationelements.h
@@ -135,8 +134,6 @@ target_sources(notation PRIVATE
     internal/notationaccessibility.cpp
     internal/notationconfiguration.cpp
     internal/notationconfiguration.h
-    internal/notationcontextconfiguration.cpp
-    internal/notationcontextconfiguration.h
     internal/notationautomation.cpp
     internal/notationautomation.h
     internal/notationelements.cpp

@@ -58,7 +58,9 @@ public:
     using NotationViewBase::NotationViewBase;
 
     void scheduleRedraw(const RectF& viewRect = RectF()) override { redraws.push_back(viewRect); }
+    double physicalSizeScaling() const override { return screenScaling; }
 
+    double screenScaling = 1.0;
     std::vector<RectF> redraws;
     std::vector<std::string> calls;
 
@@ -226,6 +228,38 @@ TEST_F(Notation_NotationViewBaseTests, SetScaling_ZoomsAroundThePoint)
     EXPECT_DOUBLE_EQ(m_view->currentScaling(), 2.0);
     EXPECT_NEAR(m_view->toLogical(pos).x(), logicPos.x(), 1e-9);
     EXPECT_NEAR(m_view->toLogical(pos).y(), logicPos.y(), 1e-9);
+}
+
+TEST_F(Notation_NotationViewBaseTests, UpdateZoomPercentage_AnotherScreen_KeepsTheScalingAndUpdatesThePercentage)
+{
+    //! [GIVEN] The view keeps its matrix in the view state
+    m_view->setSyncMatrixWithViewState(true);
+    m_view->setNotation(m_notation);
+
+    //! [THEN] The scaling 2 is 200% on the first screen, and 100% on the screen with the doubled density
+    InSequence sequence;
+    EXPECT_CALL(*m_viewState, setZoomPercentage(200)).Times(1);
+    EXPECT_CALL(*m_viewState, setZoomPercentage(100)).Times(1);
+
+    //! [WHEN] The view is zoomed, then moved to the other screen
+    m_view->setScaling(2.0, PointF());
+    m_view->screenScaling = 2.0;
+    m_view->updateZoomPercentage();
+
+    EXPECT_DOUBLE_EQ(m_view->currentScaling(), 2.0);
+}
+
+TEST_F(Notation_NotationViewBaseTests, UpdateZoomPercentage_NotSyncedWithViewState_DoesNotTouchIt)
+{
+    //! [GIVEN] The view with its own matrix (e.g. the navigator)
+    m_view->setNotation(m_notation);
+
+    //! [THEN] The percentage of the notation is not changed
+    EXPECT_CALL(*m_viewState, setZoomPercentage(_)).Times(0);
+
+    //! [WHEN] The view is zoomed, then moved to another screen
+    m_view->setScaling(2.0, PointF());
+    m_view->updateZoomPercentage();
 }
 
 TEST_F(Notation_NotationViewBaseTests, ShowItemRequested_ItemOutsideTheView_MovesTheCanvasToShowIt)

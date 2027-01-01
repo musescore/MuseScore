@@ -28,14 +28,11 @@
 #include "draw/types/transform.h"
 
 #include "modularity/ioc.h"
-#include "../inotationcontextconfiguration.h"
 
 namespace mu::notation {
 class Notation;
 class NotationViewState : public INotationViewState, public muse::async::Asyncable, public muse::Contextable
 {
-    muse::ContextInject<INotationContextConfiguration> configuration = { this };
-
 public:
     explicit NotationViewState(Notation* notation, const muse::modularity::ContextPtr& ctx);
 
@@ -50,6 +47,7 @@ public:
     void setMatrix(const muse::draw::Transform& matrix, const void* sender) override;
 
     muse::ValCh<int> zoomPercentage() const override;
+    void setZoomPercentage(int percentage) override;
 
     muse::ValCh<ZoomType> zoomType() const override;
     void setZoomType(ZoomType type) override;

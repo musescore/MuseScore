@@ -28,7 +28,6 @@
 #include "rcommand/icommandsstate.h"
 
 #include "internal/notationconfiguration.h"
-#include "internal/notationcontextconfiguration.h"
 #include "internal/positionswriter.h"
 #include "internal/mscnotationwriter.h"
 #include "internal/instrumentsrepository.h"
@@ -127,7 +126,6 @@ void NotationContext::registerExports()
     m_commandController = std::make_shared<NotationCommandController>(iocContext());
     m_sceneCommandController = std::make_shared<NotationSceneCommandController>(iocContext());
 
-    ioc()->registerExport<INotationContextConfiguration>(mname, new NotationContextConfiguration(iocContext()));
     ioc()->registerExport<INotationCommandsController>(mname, m_commandController);
     ioc()->registerExport<INotationSceneCommandController>(mname, m_sceneCommandController);
 }

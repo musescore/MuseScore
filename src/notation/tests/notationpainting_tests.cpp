@@ -28,7 +28,6 @@
 #include "draw/bufferedpaintprovider.h"
 #include "draw/painter.h"
 #include "draw/utils/drawdatajson.h"
-#include "ui/iuicontextconfiguration.h"
 
 #include "engraving/iengravingcontextconfiguration.h"
 #include "engraving/tests/utils/scorerw.h"
@@ -37,7 +36,6 @@
 #include "engraving/dom/measure.h"
 #include "engraving/dom/spanner.h"
 
-#include "notation/inotationcontextconfiguration.h"
 #include "notation/inotationinteraction.h"
 #include "notation/inotationpainting.h"
 #include "notation/internal/notation.h"
@@ -56,29 +54,12 @@ namespace {
 const String TEST_SCORE_PATH(u"data/test.mscx");
 const std::string TEST_MODULE("notation_utests");
 const modularity::IoCID TEST_CONTEXT_ID = 1;
-
-class UiContextConfigurationMock : public muse::ui::IUiContextConfiguration
-{
-public:
-    MOCK_METHOD(double, guiScaling, (), (const, override));
-    MOCK_METHOD(double, physicalDpi, (), (const, override));
-    MOCK_METHOD(double, logicalDpi, (), (const, override));
-};
+constexpr double VIEW_SCALING = 0.1;
 
 class EngravingContextConfigurationMock : public IEngravingContextConfiguration
 {
 public:
-    MOCK_METHOD(double, guiScaling, (), (const, override));
     MOCK_METHOD(bool, isAccessibleEnabled, (), (const, override));
-};
-
-class NotationContextConfigurationMock : public INotationContextConfiguration
-{
-public:
-    MOCK_METHOD(double, guiScaling, (), (const, override));
-    MOCK_METHOD(double, notationScaling, (), (const, override));
-    MOCK_METHOD(double, scalingFromZoomPercentage, (int), (const, override));
-    MOCK_METHOD(int, zoomPercentageFromScaling, (double), (const, override));
 };
 }
 
@@ -89,19 +70,9 @@ protected:
     {
         m_iocCtx = std::make_shared<modularity::Context>(TEST_CONTEXT_ID);
 
-        m_uiConfiguration = std::make_shared<NiceMock<UiContextConfigurationMock> >();
-        ON_CALL(*m_uiConfiguration, logicalDpi()).WillByDefault(Return(96.0));
-        modularity::ioc(m_iocCtx)->registerExport<muse::ui::IUiContextConfiguration>(TEST_MODULE, m_uiConfiguration);
-
         //! NOTE The page debug painting of engraving needs it
         m_engravingConfiguration = std::make_shared<NiceMock<EngravingContextConfigurationMock> >();
-        ON_CALL(*m_engravingConfiguration, guiScaling()).WillByDefault(Return(1.0));
         modularity::ioc(m_iocCtx)->registerExport<IEngravingContextConfiguration>(TEST_MODULE, m_engravingConfiguration);
-
-        //! NOTE The interaction scales the grips and the lasso by it
-        m_notationContextConfiguration = std::make_shared<NiceMock<NotationContextConfigurationMock> >();
-        ON_CALL(*m_notationContextConfiguration, guiScaling()).WillByDefault(Return(1.0));
-        modularity::ioc(m_iocCtx)->registerExport<INotationContextConfiguration>(TEST_MODULE, m_notationContextConfiguration);
 
         m_selectInstrumentScenario = std::make_shared<NiceMock<SelectInstrumentsScenarioMock> >();
         modularity::ioc(m_iocCtx)->registerExport<ISelectInstrumentsScenario>(TEST_MODULE, m_selectInstrumentScenario);
@@ -149,6 +120,7 @@ protected:
         INotationPainting::ViewOptions opt;
         opt.frameRect = RectF(0.0, 0.0, 100000.0, 100000.0);
         opt.isPaintInteraction = isPaintInteraction;
+        opt.viewScaling = VIEW_SCALING;
         return opt;
     }
 
@@ -163,7 +135,7 @@ protected:
     {
         return record([this](Painter* painter) {
             m_notation->painting()->paintView(painter, viewOptions(/*isPaintInteraction*/ false));
-            m_notation->painting()->paintInteraction(painter);
+            m_notation->painting()->paintInteraction(painter, VIEW_SCALING);
         });
     }
 
@@ -196,9 +168,7 @@ protected:
     }
 
     modularity::ContextPtr m_iocCtx;
-    std::shared_ptr<UiContextConfigurationMock> m_uiConfiguration;
     std::shared_ptr<EngravingContextConfigurationMock> m_engravingConfiguration;
-    std::shared_ptr<NotationContextConfigurationMock> m_notationContextConfiguration;
     std::shared_ptr<SelectInstrumentsScenarioMock> m_selectInstrumentScenario;
     std::shared_ptr<NotationConfigurationMock> m_configuration;
     std::shared_ptr<NotationViewConfigurationMock> m_viewConfiguration;

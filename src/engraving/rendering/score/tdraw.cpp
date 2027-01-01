@@ -27,7 +27,6 @@
 #include "draw/svgrenderer.h"
 
 #include "iengravingconfiguration.h" // IWYU pragma: keep
-#include "iengravingcontextconfiguration.h" // IWYU pragma: keep
 
 #include "rendering/paintoptions.h"
 #include "style/style.h"
@@ -2238,13 +2237,13 @@ void TDraw::draw(const LaissezVibSegment* item, muse::draw::Painter* painter, co
     }
 }
 
-void TDraw::draw(const Lasso* item, Painter* painter, const PaintOptions&)
+void TDraw::draw(const Lasso* item, Painter* painter, const PaintOptions& opt)
 {
     TRACE_DRAW_ITEM;
     const Lasso::LayoutData* ldata = item->ldata();
     painter->setBrush(Brush(item->configuration()->lassoColor()));
     // always 2 pixel width
-    double w = 2.0 / painter->worldTransform().m11() * item->contextConfiguration()->guiScaling();
+    double w = 2.0 / opt.viewScaling;
     painter->setPen(Pen(item->configuration()->selectionColor(), w));
     painter->drawRect(ldata->bbox());
 }

@@ -61,6 +61,9 @@ public:
     virtual muse::RectF fromLogical(const muse::RectF& rect) const = 0;
 
     virtual double currentScaling() const = 0;
+    //! NOTE The scaling at which the score has its physical size on the screen of the view, i.e. the zoom is 100%
+    virtual double physicalSizeScaling() const = 0;
+    virtual int zoomPercentage() const = 0;
     virtual void setScaling(double scaling, const muse::PointF& pos, bool overrideZoomType = true) = 0;
     //! NOTE Scales the view by the factor at the position of the view (e.g. pinch or wheel with Ctrl), within the possible zoom
     virtual void scaleBy(double factor, const muse::PointF& viewPos) = 0;

@@ -37,6 +37,10 @@ struct PaintOptions
     // Paint items with their literal color, without substituting the user's displayed default color
     bool ignoreDisplayedDefaultColor = false;
 
+    /// Scaling from score units to view units (logical pixels, so regardless of the device pixel ratio),
+    /// for things that should have the same size on screen at any zoom level
+    double viewScaling = 1.0;
+
     std::function<muse::Color(const EngravingItem* item, muse::Color defaultColor)> overrideItemColor;
 };
 }

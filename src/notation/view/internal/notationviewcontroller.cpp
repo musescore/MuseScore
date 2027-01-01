@@ -404,17 +404,12 @@ void NotationViewController::doZoomToTwoPages()
 size_t NotationViewController::currentZoomIndex() const
 {
     for (size_t index = 0; index < m_possibleZoomPercentages.size(); ++index) {
-        if (m_possibleZoomPercentages[index] >= currentZoomPercentage()) {
+        if (m_possibleZoomPercentages[index] >= m_view->zoomPercentage()) {
             return index;
         }
     }
 
     return m_possibleZoomPercentages.empty() ? 0 : m_possibleZoomPercentages.size() - 1;
-}
-
-int NotationViewController::currentZoomPercentage() const
-{
-    return zoomPercentageFromScaling(m_view->currentScaling());
 }
 
 void NotationViewController::setScaling(double scaling, const PointF& pos, bool overrideZoomType)
@@ -443,12 +438,7 @@ void NotationViewController::doSetZoom(int zoomPercentage, const PointF& pos)
 
 double NotationViewController::scalingFromZoomPercentage(int zoomPercentage) const
 {
-    return contextConfiguration()->scalingFromZoomPercentage(zoomPercentage);
-}
-
-int NotationViewController::zoomPercentageFromScaling(double scaling) const
-{
-    return contextConfiguration()->zoomPercentageFromScaling(scaling);
+    return zoomPercentage / 100.0 * m_view->physicalSizeScaling();
 }
 
 void NotationViewController::setViewMode(ViewMode viewMode)
