@@ -377,4 +377,8 @@ TEST_F(Mei_Tests, mei_tuplet_02) {
 TEST_F(Mei_Tests, mei_tuplet_03) {
     meiReadTest("tuplet-03");
 }
+
+TEST_F(Mei_Tests, mei_tuplet_04) {
+    meiReadTest("tuplet-04");
+}
 }

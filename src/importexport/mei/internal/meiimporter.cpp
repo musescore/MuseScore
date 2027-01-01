@@ -353,9 +353,10 @@ ChordRest* MeiImporter::addChordRest(pugi::xml_node node, Measure* measure, int 
     // For tuplet add the ChordRest to it and adjust the tick advance to the ratio
     if (m_tuplet) {
         m_tuplet->add(chordRest);
-        chordRest->setTuplet(m_tuplet);
         // For tuplets the tick advance is adjusted to the ratio
-        chordTicks /= m_tuplet->ratio();
+        for (Tuplet* tuplet = m_tuplet; tuplet; tuplet = tuplet->tuplet()) {
+            chordTicks /= tuplet->ratio();
+        }
     }
     // For grace notes, no tick advance
     if (!m_readingGraceNotes) {
@@ -2212,11 +2213,6 @@ bool MeiImporter::readTuplet(pugi::xml_node tupletNode, Measure* measure, int tr
         return false;
     }
 
-    if (m_tuplet) {
-        Convert::logs.push_back(u"Nested tuplets are not supported");
-        return false;
-    }
-
     bool warning = false;
     bool success = true;
 
@@ -2224,18 +2220,37 @@ bool MeiImporter::readTuplet(pugi::xml_node tupletNode, Measure* measure, int tr
     libmei::Tuplet meiTuplet;
     meiTuplet.Read(tupletNode);
 
+    Tuplet* parentTuplet = m_tuplet;
     m_tuplet = Factory::createTuplet(measure);
-    this->readXmlId(m_tuplet, meiTuplet.m_xmlId);
     Convert::tupletFromMEI(m_tuplet, meiTuplet, warning);
     if (warning) {
         this->addLog("tuplet", tupletNode);
     }
 
     m_tuplet->setTrack(track);
+    m_tuplet->setTuplet(parentTuplet);
+    m_tuplet->setTick(startTicks + measure->tick());
+    if (parentTuplet) {
+        parentTuplet->add(m_tuplet);
+    }
 
     success = readElements(tupletNode, measure, track, ticks);
 
+    if (m_tuplet->elements().empty()) {
+        if (parentTuplet) {
+            parentTuplet->remove(m_tuplet);
+        }
+        delete m_tuplet;
+        m_tuplet = parentTuplet;
+        return success;
+    }
+
+    this->readXmlId(m_tuplet, meiTuplet.m_xmlId);
+
     Fraction tupletTicks = ticks - startTicks;
+    for (Tuplet* tuplet = m_tuplet->tuplet(); tuplet; tuplet = tuplet->tuplet()) {
+        tupletTicks *= tuplet->ratio();
+    }
 
     TDuration d;
     d.setVal((tupletTicks / m_tuplet->ratio().denominator()).ticks());
@@ -2244,7 +2259,7 @@ bool MeiImporter::readTuplet(pugi::xml_node tupletNode, Measure* measure, int tr
     m_tuplet->setTick(startTicks + measure->tick());
     m_tuplet->setTicks(tupletTicks);
 
-    m_tuplet = nullptr;
+    m_tuplet = parentTuplet;
 
     return success;
 }

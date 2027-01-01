@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?xml-model href="https://music-encoding.org/schema/5.1/mei-basic.rng" type="application/xml" schematypens="http://relaxng.org/ns/structure/1.0"?>
+<?xml-model href="https://music-encoding.org/schema/5.1/mei-basic.rng" type="application/xml" schematypens="http://purl.oclc.org/dsdl/schematron"?>
+<mei xmlns="http://www.music-encoding.org/ns/mei" meiversion="5.1+basic">
+   <meiHead>
+      <fileDesc>
+         <titleStmt>
+            <title type="main">Nested tuplets test</title>
+            <respStmt>
+               <persName role="composer">Klaus Rettinghaus</persName>
+            </respStmt>
+         </titleStmt>
+         <pubStmt>
+            <date isodate="2026-12-19T16:19:11" />
+         </pubStmt>
+      </fileDesc>
+   </meiHead>
+   <music>
+      <body>
+         <mdiv>
+            <score>
+               <scoreDef>
+                  <pgHead func="first">
+                     <rend halign="center" valign="top">
+                        <rend type="title" fontsize="x-large">Nested tuplets test</rend>
+                     </rend>
+                     <rend halign="right" valign="bottom">
+                        <rend type="composer">Klaus Rettinghaus</rend>
+                     </rend>
+                  </pgHead>
+                  <staffGrp>
+                     <staffDef n="1" lines="5" meter.count="3" meter.unit="2">
+                        <label>Oboe</label>
+                        <labelAbbr>Ob.</labelAbbr>
+                        <instrDef midi.instrnum="68" />
+                        <clef shape="G" line="2" />
+                     </staffDef>
+                  </staffGrp>
+               </scoreDef>
+               <section xml:id="s1">
+                  <measure xml:id="m1ahsrup" n="1">
+                     <staff xml:id="m1s1" n="1">
+                        <layer xml:id="m1s1l1" n="1">
+                           <tuplet xml:id="tf03nal" num="2" numbase="3">
+                              <tuplet xml:id="t1rnygic" num="3" numbase="2">
+                                 <rest xml:id="rzh7x3s" dur="4" />
+                                 <rest xml:id="rr8rqvh" dur="4" />
+                                 <rest xml:id="r1nbr9ja" dur="4" />
+                              </tuplet>
+                              <tuplet xml:id="tlf6fz8" num="5" numbase="4">
+                                 <rest xml:id="r1rs0a7" type="mscore-beam-none" dur="8" />
+                                 <rest xml:id="rl17ynv" type="mscore-beam-none" dur="8" />
+                                 <rest xml:id="r1utybcc" type="mscore-beam-none" dur="8" />
+                                 <rest xml:id="r9jezko" type="mscore-beam-none" dur="8" />
+                                 <rest xml:id="r10xkidf" type="mscore-beam-none" dur="8" />
+                              </tuplet>
+                           </tuplet>
+                        </layer>
+                     </staff>
+                  </measure>
+                  <measure xml:id="mo4n3c9" right="end" n="2">
+                     <staff xml:id="m2s1" n="1">
+                        <layer xml:id="m2s1l1" n="1">
+                           <tuplet xml:id="t27bm06" num="2" numbase="3">
+                              <tuplet xml:id="t11srsbm" num="7" numbase="4">
+                                 <rest xml:id="rcwy6pw" type="mscore-beam-none" dur="8" />
+                                 <rest xml:id="r1auexay" type="mscore-beam-none" dur="8" />
+                                 <rest xml:id="rbjzbq5" type="mscore-beam-none" dur="8" />
+                                 <rest xml:id="r10ip6pg" type="mscore-beam-none" dur="8" />
+                                 <rest xml:id="rstoug5" type="mscore-beam-none" dur="8" />
+                                 <rest xml:id="rkk9kik" type="mscore-beam-none" dur="8" />
+                                 <rest xml:id="r8mu65n" type="mscore-beam-none" dur="8" />
+                              </tuplet>
+                              <tuplet xml:id="t1iry220" num="9" numbase="8">
+                                 <rest xml:id="rh4qdu9" type="mscore-beam-none" dur="16" />
+                                 <rest xml:id="r1dpo6cw" type="mscore-beam-none" dur="16" />
+                                 <rest xml:id="rlgdrnw" type="mscore-beam-none" dur="16" />
+                                 <rest xml:id="r6rwvnk" type="mscore-beam-none" dur="16" />
+                                 <rest xml:id="ryjjrqs" type="mscore-beam-none" dur="16" />
+                                 <rest xml:id="r1rmhp8j" type="mscore-beam-none" dur="16" />
+                                 <rest xml:id="r15vlaxd" type="mscore-beam-none" dur="16" />
+                                 <rest xml:id="r46b64n" type="mscore-beam-none" dur="16" />
+                                 <rest xml:id="r18yrd7h" type="mscore-beam-none" dur="16" />
+                              </tuplet>
+                           </tuplet>
+                        </layer>
+                     </staff>
+                  </measure>
+               </section>
+            </score>
+         </mdiv>
+      </body>
+   </music>
+</mei>
