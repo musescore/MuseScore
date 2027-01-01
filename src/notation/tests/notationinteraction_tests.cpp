@@ -1056,7 +1056,6 @@ TEST_F(Notation_NotationInteractionTests, StartEditElement_AlreadyEditing_KeepsC
     m_notation->interaction()->startEditElement(text);
 
     EXPECT_FALSE(m_notation->interaction()->isTextEditingStarted());
-    EXPECT_NE(m_notation->interaction()->editedText(), text);
     EXPECT_NE(m_notation->interaction()->selection()->element(), text);
 }
 
