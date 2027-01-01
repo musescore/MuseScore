@@ -140,16 +140,22 @@ void UndoStack::remove(size_t idx)
         UndoableTransaction* transaction = muse::takeLast(m_transactions);
         m_states.pop_back();
         transaction->cleanup(false); // delete elements for which UndoableCommand() holds ownership
-        delete transaction;
+        deleteTransaction(transaction);
 //            --curIdx;
     }
     while (m_transactions.size() > idx) {
         UndoableTransaction* transaction = muse::takeLast(m_transactions);
         m_states.pop_back();
         transaction->cleanup(true);
-        delete transaction;
+        deleteTransaction(transaction);
     }
     m_currentIndex = idx;
+}
+
+void UndoStack::deleteTransaction(UndoableTransaction* transaction)
+{
+    m_transactionAboutToBeDeletedChannel.send(transaction);
+    delete transaction;
 }
 
 void UndoStack::mergeTransactions(size_t startIdx)
@@ -180,20 +186,24 @@ void UndoStack::endTransaction(bool rollback)
     }
 
     if (rollback) {
-        delete m_activeTransaction;
+        deleteTransaction(m_activeTransaction);
     } else {
         // remove redo stack
         while (m_transactions.size() > m_currentIndex) {
             UndoableTransaction* transaction = muse::takeLast(m_transactions);
             m_states.pop_back();
             transaction->cleanup(false); // delete elements for which UndoableCommand() holds ownership
-            delete transaction;
+            deleteTransaction(transaction);
         }
         m_transactions.push_back(m_activeTransaction);
         m_states.push_back(m_nextState++);
         ++m_currentIndex;
     }
     m_activeTransaction = nullptr;
+
+    if (!rollback) {
+        m_transactionCommittedChannel.send(last());
+    }
 }
 
 void UndoStack::reopen()
@@ -225,6 +235,7 @@ void UndoStack::undo(EditData* ed)
         }
     }
     if (m_currentIndex) {
+        m_transactionAboutToUndoRedoChannel.send(last());
         --m_currentIndex;
         assert(m_currentIndex < m_transactions.size());
         m_transactions[m_currentIndex]->undo();
@@ -235,8 +246,24 @@ void UndoStack::redo()
 {
     LOG_UNDO() << "called";
     if (canRedo()) {
+        m_transactionAboutToUndoRedoChannel.send(next());
         m_transactions[m_currentIndex++]->redo();
     }
+}
+
+muse::async::Channel<const UndoableTransaction*> UndoStack::transactionCommittedChannel() const
+{
+    return m_transactionCommittedChannel;
+}
+
+muse::async::Channel<const UndoableTransaction*> UndoStack::transactionAboutToUndoRedoChannel() const
+{
+    return m_transactionAboutToUndoRedoChannel;
+}
+
+muse::async::Channel<const UndoableTransaction*> UndoStack::transactionAboutToBeDeletedChannel() const
+{
+    return m_transactionAboutToBeDeletedChannel;
 }
 
 //---------------------------------------------------------

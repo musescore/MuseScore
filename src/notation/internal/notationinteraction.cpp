@@ -141,6 +141,7 @@
 #include "notationselection.h"
 #include "notationselectionfilter.h"
 #include "scorecallbacks.h"
+#include "inotationautomation.h"
 #include "inotationelements.h"
 
 #include "utilities/scorerangeutilities.h"
@@ -2210,6 +2211,12 @@ bool NotationInteraction::applyPaletteElement(mu::engraving::EngravingItem* elem
 
     mu::engraving::Score* score = this->score();
     if (!score) {
+        return false;
+    }
+
+    const IMasterNotationPtr masterNotation = m_notation->masterNotation();
+    const INotationAutomationPtr automation = masterNotation ? masterNotation->automation() : nullptr;
+    if (automation && automation->isAutomationModeEnabled()) {
         return false;
     }
 

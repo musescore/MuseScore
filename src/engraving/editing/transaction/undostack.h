@@ -24,6 +24,7 @@
 
 #include <map>
 
+#include "global/async/channel.h"
 #include "global/containers.h"
 #include "global/types/translatablestring.h"
 
@@ -154,8 +155,13 @@ public:
     void mergeTransactions(size_t startIdx);
     void cleanRedoStack() { remove(m_currentIndex); }
 
+    muse::async::Channel<const UndoableTransaction*> transactionCommittedChannel() const;
+    muse::async::Channel<const UndoableTransaction*> transactionAboutToUndoRedoChannel() const;
+    muse::async::Channel<const UndoableTransaction*> transactionAboutToBeDeletedChannel() const;
+
 private:
     void remove(size_t idx);
+    void deleteTransaction(UndoableTransaction* transaction);
 
     UndoableTransaction* m_activeTransaction = nullptr;
     std::vector<UndoableTransaction*> m_transactions;
@@ -164,5 +170,9 @@ private:
     int m_cleanState = 0;
     size_t m_currentIndex = 0;
     bool m_isLocked = false;
+
+    muse::async::Channel<const UndoableTransaction*> m_transactionCommittedChannel;
+    muse::async::Channel<const UndoableTransaction*> m_transactionAboutToUndoRedoChannel;
+    muse::async::Channel<const UndoableTransaction*> m_transactionAboutToBeDeletedChannel;
 };
 }

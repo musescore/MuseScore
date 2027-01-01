@@ -24,6 +24,7 @@
 
 #include "engraving/dom/masterscore.h"
 #include "engraving/editing/transaction/transaction.h"
+#include "engraving/editing/transaction/undostack.h"
 
 #include "translation.h"
 #include "log.h"
@@ -33,6 +34,20 @@ using namespace mu::notation;
 NotationAutomation::NotationAutomation(INotationUndoStackPtr undoStack)
     : m_undoStack(std::move(undoStack))
 {
+}
+
+void NotationAutomation::onTransactionCommitted(const engraving::UndoableTransaction* transaction)
+{
+    if (m_isAutomationModeEnabled) {
+        m_automationModeTransactions.insert(transaction);
+    }
+}
+
+void NotationAutomation::onTransactionAboutToUndoRedo(const engraving::UndoableTransaction* transaction)
+{
+    // Edits made in automation mode should enable automation mode when undone/redone, edits made
+    // outside automation mode should disable automation mode when undone/redone...
+    setAutomationModeEnabled(muse::contains(m_automationModeTransactions, transaction));
 }
 
 bool NotationAutomation::isAutomationModeEnabled() const
@@ -124,4 +139,22 @@ void NotationAutomation::setDeleteSelectedFunc(const std::function<void(MoveDire
 void NotationAutomation::setMasterScore(engraving::MasterScore* masterScore)
 {
     m_masterScore = masterScore;
+    m_automationModeTransactions.clear();
+
+    engraving::UndoStack* undo = m_masterScore ? m_masterScore->undoStack() : nullptr;
+    IF_ASSERT_FAILED(undo) {
+        return;
+    }
+
+    undo->transactionCommittedChannel().onReceive(this, [this](const engraving::UndoableTransaction* transaction) {
+        onTransactionCommitted(transaction);
+    });
+
+    undo->transactionAboutToUndoRedoChannel().onReceive(this, [this](const engraving::UndoableTransaction* transaction) {
+        onTransactionAboutToUndoRedo(transaction);
+    });
+
+    undo->transactionAboutToBeDeletedChannel().onReceive(this, [this](const engraving::UndoableTransaction* transaction) {
+        m_automationModeTransactions.erase(transaction);
+    });
 }

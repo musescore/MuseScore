@@ -50,6 +50,15 @@ void PaletteRootModel::init()
     commandsController()->applyCurrentPaletteElementRequested().onNotify(this, [this]() {
         emit applyCurrentPaletteElementRequested();
     });
+
+    notationCommandsController()->automationModeEnabledChanged().onNotify(this, [this]() {
+        emit enabledChanged();
+    });
+}
+
+bool PaletteRootModel::enabled() const
+{
+    return !notationCommandsController()->isAutomationModeEnabled();
 }
 
 PaletteProvider* PaletteRootModel::paletteProvider_property() const

@@ -370,6 +370,7 @@ void NotationCommandController::init()
         m_currentNotationStyleChanged.notify();
         m_viewModeChanged.notify();
         m_hasNotationChanged.send(hasNotation());
+        m_automationModeEnabledChanged.notify();
     });
 
     playbackController()->isPlayingChanged().onReceive(this, [this](bool) {
