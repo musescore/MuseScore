@@ -61,6 +61,12 @@ void ModelWithStaveCenteringOptions::updateStaveCenteringFlags()
     bool isAvailable = true;
 
     for (EngravingItem* item : m_elementList) {
+        if (!item->centerBetweenStavesApplies()) {
+            isApplicable = false;
+            isAvailable = false;
+            break;
+        }
+
         const bool otherStaffAbove = item->staffToCenterAgainst(true) != nullptr;
         const bool otherStaffBelow = item->staffToCenterAgainst(false) != nullptr;
         if (!otherStaffAbove && !otherStaffBelow) {

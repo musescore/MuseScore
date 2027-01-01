@@ -802,12 +802,11 @@ void Read400::pasteStaff(Transaction& tx, XmlReader& e, Segment* dst, staff_idx_
         for (Spanner* sp : score->unmanagedSpanners()) {
             if (sp->isLyricsLine() && toLyricsLine(sp)->isDash()) {
                 LyricsLine* line = toLyricsLine(sp);
-                line->setNextLyrics(searchNextLyrics(line->lyrics()->segment(),
-                                                     line->staffIdx(),
-                                                     line->lyrics()->verse(),
-                                                     line->lyrics()->placement()
-                                                     ));
-                line->setTrack2(line->nextLyrics() ? line->nextLyrics()->track() : line->track());
+                const Lyrics* nextLyrics = searchNextLyrics(line->lyrics()->segment(),
+                                                            line->staffIdx(),
+                                                            line->lyrics()->verse(),
+                                                            line->lyrics()->placement());
+                line->setTrack2(nextLyrics ? nextLyrics->track() : line->track());
             }
         }
     }

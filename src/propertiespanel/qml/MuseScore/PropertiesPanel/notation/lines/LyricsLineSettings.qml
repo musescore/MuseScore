@@ -79,7 +79,7 @@ Column {
     CenterBetweenStavesSection {
         id: centerStavesSection
 
-        isApplicable: root.model && root.model.isPartialLyricsLine && root.model.isStaveCenteringApplicable
+        isApplicable: root.model && root.model.isStaveCenteringApplicable
         isAvailable: root.model && root.model.isStaveCenteringAvailable
 
         propertyItem: root.model ? root.model.centerBetweenStaves : null

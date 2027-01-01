@@ -33,7 +33,7 @@ Column {
     property alias offset: offsets.propertyItem
 
     property bool isSnappedToGrid: false
-    property bool isAutoplaceEnabled: true
+    property bool isFreezePlacementAvailable: true
     property string freezePlacementShortcut: ""
     property alias isVerticalOffsetAvailable: offsets.isVerticalOffsetAvailable
     property alias measurementUnits: offsets.measurementUnits
@@ -63,7 +63,7 @@ Column {
         id: freezePlacementButton
         width: parent.width
 
-        enabled: root.isAutoplaceEnabled
+        enabled: root.isFreezePlacementAvailable
 
         navigation.name: "Freeze current placement"
         navigation.panel: root.navigationPanel

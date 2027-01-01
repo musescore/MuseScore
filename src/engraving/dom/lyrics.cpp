@@ -519,7 +519,7 @@ void Lyrics::triggerLayout() const
 double Lyrics::yRelativeToStaff() const
 {
     const double yOff = staffOffsetY();
-    return pos().y() + chordRest()->pos().y() + yOff;
+    return ldata()->pos().y() + chordRest()->pos().y() + yOff;
 }
 
 void Lyrics::setYRelativeToStaff(double y)

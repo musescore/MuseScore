@@ -70,7 +70,7 @@ Column {
 
         offset: root.model?.offset ?? null
         isSnappedToGrid: root.model?.isSnappedToGrid ?? false
-        isAutoplaceEnabled: root.model?.isAutoplaceEnabled ?? true
+        isFreezePlacementAvailable: root.model?.isFreezePlacementAvailable ?? true
         freezePlacementShortcut: root.model?.freezeCurrentPlacementShortcut ?? ""
         isVerticalOffsetAvailable: root.model?.isVerticalOffsetAvailable ?? false
         measurementUnits: root.model?.measurementUnits ?? CommonTypes.UNITS_UNKNOWN
