@@ -1137,6 +1137,11 @@ void CompatUtils::migrateOffset480(EngravingItem* item, PropertyValue& offset)
         return;
     }
 
+    // The placement of a trill depends on its ornament, which is read later. Migrate in EngravingCompat after layout
+    if (item->isTrill() || item->isTrillSegment()) {
+        return;
+    }
+
     offset = getAdjustedOffset(item, offset.value<PointF>());
 }
 

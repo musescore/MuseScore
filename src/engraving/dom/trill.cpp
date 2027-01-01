@@ -318,6 +318,21 @@ void Trill::setTrillType(TrillType tt)
     m_ornament->setSymId(Ornament::fromTrillType(tt));
 }
 
+void Trill::setPlacementBasedOnOrnament()
+{
+    if (!m_ornament) {
+        return;
+    }
+
+    ArticulationAnchor anchor = m_ornament->anchor();
+    if (anchor == ArticulationAnchor::AUTO) {
+        setPlacement(track() % 2 ? PlacementV::BELOW : PlacementV::ABOVE);
+    } else {
+        setPlacement(anchor == ArticulationAnchor::TOP ? PlacementV::ABOVE : PlacementV::BELOW);
+    }
+    setPropertyFlags(Pid::PLACEMENT, PropertyFlags::STYLED); // Ensures that the property isn't written (it is written by the ornament)
+}
+
 //---------------------------------------------------------
 //   createLineSegment
 //---------------------------------------------------------

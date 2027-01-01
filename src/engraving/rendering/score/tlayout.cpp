@@ -6741,13 +6741,6 @@ void TLayout::layoutTrillSegment(TrillSegment* item, LayoutContext& ctx)
         }
         trill->setAccidental(accidentalGoesBelow ? ornament->accidentalBelow() : ornament->accidentalAbove());
         trill->setCueNoteChord(ornament->cueNoteChord());
-        ArticulationAnchor anchor = ornament->anchor();
-        if (anchor == ArticulationAnchor::AUTO) {
-            trill->setPlacement(trill->track() % 2 ? PlacementV::BELOW : PlacementV::ABOVE);
-        } else {
-            trill->setPlacement(anchor == ArticulationAnchor::TOP ? PlacementV::ABOVE : PlacementV::BELOW);
-        }
-        trill->setPropertyFlags(Pid::PLACEMENT, PropertyFlags::STYLED); // Ensures that the property isn't written (it is written by the ornamnent)
     }
 
     if (item->isSingleType() || item->isBeginType()) {
@@ -7055,6 +7048,8 @@ SpannerSegment* TLayout::layoutSystemSLine(SLine* line, System* system, LayoutCo
         }
         if (line->hasVoiceAssignmentProperties()) {
             line->setPlacementBasedOnVoiceAssignment(ctx.conf().styleV(Sid::dynamicsHairpinVoiceBasedPlacement).value<DirectionV>());
+        } else if (line->isTrill()) {
+            toTrill(line)->setPlacementBasedOnOrnament();
         }
     } else if (line->tick() < stick
                && (line->tick2() > etick || (line->tick2() == etick && line->isPedal() && toPedal(line)->connect45HookToNext()))) {

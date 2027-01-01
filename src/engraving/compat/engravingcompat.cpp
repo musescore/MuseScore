@@ -42,6 +42,7 @@
 #include "dom/staff.h"
 #include "dom/system.h"
 #include "dom/tapping.h"
+#include "dom/trill.h"
 #include "editing/editchord.h"
 #include "editing/reset.h"
 #include "editing/transaction/transaction.h"
@@ -417,10 +418,30 @@ static void doMigrateOffset480(EngravingItem* item)
     }
 }
 
+static void doMigrateTrillOffset480(Trill* trill)
+{
+    trill->setPlacementBasedOnOrnament();
+
+    if (!trill->offset().isNull()) {
+        trill->setProperty(Pid::OFFSET, CompatUtils::getAdjustedOffset(trill, trill->offset()));
+    }
+
+    for (SpannerSegment* seg : trill->spannerSegments()) {
+        if (!seg->offset().isNull()) {
+            seg->setProperty(Pid::OFFSET, CompatUtils::getAdjustedOffset(seg, seg->offset()));
+        }
+    }
+}
+
 void EngravingCompat::migrateOffset480(MasterScore* masterScore)
 {
     for (Score* score : masterScore->scoreList()) {
         for (Spanner* sp : score->spannerList()) {
+            if (sp->isTrill()) {
+                doMigrateTrillOffset480(toTrill(sp));
+                continue;
+            }
+
             if (!sp->hasVoiceAssignmentProperties()) {
                 continue;
             }

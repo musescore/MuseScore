@@ -1900,13 +1900,7 @@ void SingleLayout::layout(TrillSegment* item, const Context& ctx)
         }
         trill->setAccidental(accidentalGoesBelow ? ornament->accidentalBelow() : ornament->accidentalAbove());
         trill->setCueNoteChord(ornament->cueNoteChord());
-        ArticulationAnchor anchor = ornament->anchor();
-        if (anchor == ArticulationAnchor::AUTO) {
-            trill->setPlacement(trill->track() % 2 ? PlacementV::BELOW : PlacementV::ABOVE);
-        } else {
-            trill->setPlacement(anchor == ArticulationAnchor::TOP ? PlacementV::ABOVE : PlacementV::BELOW);
-        }
-        trill->setPropertyFlags(Pid::PLACEMENT, PropertyFlags::STYLED); // Ensures that the property isn't written (it is written by the ornamnent)
+        trill->setPlacementBasedOnOrnament();
     }
 
     if (item->isSingleType() || item->isBeginType()) {

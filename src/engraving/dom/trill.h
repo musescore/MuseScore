@@ -113,6 +113,7 @@ public:
 
     Ornament* ornament() const { return m_ornament; }
     void setOrnament(Ornament* o) { m_ornament = o; }
+    void setPlacementBasedOnOrnament();
 
     Sid defaultPosSid() const override;
 
