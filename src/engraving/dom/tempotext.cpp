@@ -150,7 +150,7 @@ int TempoText::findTempoDuration(const String& s, int& len, TDuration& dur)
         if (!match.empty()) {
             len = static_cast<int>(String::fromStdString(match[0].str()).size());
             dur = i.d;
-            return std::distance(su8.cbegin(), match[0].first);
+            return static_cast<int>(String::fromStdString(match.prefix().str()).size());
         }
     }
     return -1;
