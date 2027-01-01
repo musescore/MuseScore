@@ -207,6 +207,9 @@ ByteArray MscReader::readChordListFile() const
 
 ByteArray MscReader::readThumbnailFile() const
 {
+    if (!fileExists(u"Thumbnails/thumbnail.png")) {
+        return ByteArray();
+    }
     return fileData(u"Thumbnails/thumbnail.png");
 }
 
@@ -234,12 +237,22 @@ std::vector<String> MscReader::imageFileNames() const
 
 ByteArray MscReader::readAudioSettingsJsonFile(const muse::io::path_t& pathPrefix) const
 {
-    return fileData(pathPrefix.toString() + u"audiosettings.json");
+    const String fileName = pathPrefix.toString() + u"audiosettings.json";
+    if (!fileExists(fileName)) {
+        return ByteArray();
+    }
+
+    return fileData(fileName);
 }
 
 ByteArray MscReader::readViewSettingsJsonFile(const muse::io::path_t& pathPrefix) const
 {
-    return fileData(pathPrefix.toString() + u"viewsettings.json");
+    const String fileName = pathPrefix.toString() + u"viewsettings.json";
+    if (!fileExists(fileName)) {
+        return ByteArray();
+    }
+
+    return fileData(fileName);
 }
 
 muse::ByteArray MscReader::readAutomationJsonFile() const

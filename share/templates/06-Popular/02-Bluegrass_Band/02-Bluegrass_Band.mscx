@@ -1,35 +1,46 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <museScore version="4.80">
+  <programVersion>4.8.0</programVersion>
+  <programRevision>07445eb</programRevision>
   <Score>
-    <LayerTag id="0" tag="default"></LayerTag>
-    <currentLayer>0</currentLayer>
+    <eid>tKkyTY0xmQC_ID5rC4E3fPB</eid>
     <Division>480</Division>
     <showInvisible>1</showInvisible>
     <showUnprintable>1</showUnprintable>
     <showFrames>1</showFrames>
     <showMargins>0</showMargins>
+    <open>1</open>
     <metaTag name="arranger"></metaTag>
+    <metaTag name="audioComUrl"></metaTag>
     <metaTag name="composer"></metaTag>
     <metaTag name="copyright"></metaTag>
     <metaTag name="lyricist"></metaTag>
     <metaTag name="movementNumber"></metaTag>
     <metaTag name="movementTitle"></metaTag>
     <metaTag name="source"></metaTag>
+    <metaTag name="sourceRevisionId"></metaTag>
     <metaTag name="translator"></metaTag>
     <metaTag name="workNumber"></metaTag>
     <metaTag name="workTitle"></metaTag>
-    <Part>
-      <Staff id="1">
+    <Part id="1">
+      <eid>oLrcjB+hwhH_GrJ/xLP558I</eid>
+      <Staff>
+        <eid>5M2vO7KgwJN_PUwXR0kABD</eid>
         <StaffType group="pitched">
           <name>stdNormal</name>
           </StaffType>
-        <bracket type="0" span="7" col="0"/>
-        <barLineSpan>6</barLineSpan>
+        <BracketItem>
+          <type>Normal</type>
+          <bracketSpan>7</bracketSpan>
+          <level>0</level>
+          </BracketItem>
+        <barLineSpan>1</barLineSpan>
         </Staff>
-      <trackName>Lead Vocals</trackName>
       <Instrument id="voice">
-        <longName>Lead Vocals</longName>
-        <shortName>L. Voc.</shortName>
+        <InstrumentLabel>
+          <longName>Lead Vocals</longName>
+          <shortName>L. Voc.</shortName>
+          </InstrumentLabel>
         <trackName>Voice</trackName>
         <minPitchP>36</minPitchP>
         <maxPitchP>94</maxPitchP>
@@ -85,17 +96,20 @@
           </Channel>
         </Instrument>
       </Part>
-    <Part>
-      <Staff id="2">
+    <Part id="2">
+      <eid>mW9zIMEa/TM_dekb+eiNddO</eid>
+      <Staff>
+        <eid>si8Pa4zBGTI_iaO12L7thpM</eid>
         <StaffType group="pitched">
           <name>stdNormal</name>
           </StaffType>
-        <barLineSpan>5</barLineSpan>
+        <barLineSpan>1</barLineSpan>
         </Staff>
-      <trackName>Backing Vocals</trackName>
       <Instrument id="voice">
-        <longName>Backing Vocals</longName>
-        <shortName>Bk. Voc.</shortName>
+        <InstrumentLabel>
+          <longName>Backing Vocals</longName>
+          <shortName>Bk. Voc.</shortName>
+          </InstrumentLabel>
         <trackName>Voice</trackName>
         <minPitchP>36</minPitchP>
         <maxPitchP>94</maxPitchP>
@@ -151,17 +165,20 @@
           </Channel>
         </Instrument>
       </Part>
-    <Part>
-      <Staff id="3">
+    <Part id="3">
+      <eid>TMvWk806eGG_0JJn6780S2J</eid>
+      <Staff>
+        <eid>JMopY8P/pTL_zztOmdgc81</eid>
         <StaffType group="pitched">
           <name>stdNormal</name>
           </StaffType>
-        <barLineSpan>4</barLineSpan>
+        <barLineSpan>1</barLineSpan>
         </Staff>
-      <trackName>Fiddle</trackName>
       <Instrument id="violin">
-        <longName>Fiddle</longName>
-        <shortName>Fiddle</shortName>
+        <InstrumentLabel>
+          <longName>Fiddle</longName>
+          <shortName>Fiddle</shortName>
+          </InstrumentLabel>
         <trackName>Violin</trackName>
         <minPitchP>55</minPitchP>
         <maxPitchP>103</maxPitchP>
@@ -227,17 +244,20 @@
           </Channel>
         </Instrument>
       </Part>
-    <Part>
-      <Staff id="4">
+    <Part id="4">
+      <eid>lU2IjWg2QBL_u30dj0wsCXO</eid>
+      <Staff>
+        <eid>KsuiqxJiLa_6T5XTj8XOPJ</eid>
         <StaffType group="pitched">
           <name>stdNormal</name>
           </StaffType>
-        <barLineSpan>3</barLineSpan>
+        <barLineSpan>1</barLineSpan>
         </Staff>
-      <trackName>Mandolin</trackName>
       <Instrument id="mandolin">
-        <longName>Mandolin</longName>
-        <shortName>Mdn.</shortName>
+        <InstrumentLabel>
+          <longName>Mandolin</longName>
+          <shortName>Mdn.</shortName>
+          </InstrumentLabel>
         <trackName>Mandolin</trackName>
         <minPitchP>55</minPitchP>
         <maxPitchP>100</maxPitchP>
@@ -297,18 +317,21 @@
           </Channel>
         </Instrument>
       </Part>
-    <Part>
-      <Staff id="5">
+    <Part id="5">
+      <eid>PuH0DioHLWL_hmmBO7UsoKL</eid>
+      <Staff>
+        <eid>BKjoeqlROUO_rMVqZ8N5H7O</eid>
         <StaffType group="pitched">
           <name>stdNormal</name>
           </StaffType>
         <defaultClef>G8vb</defaultClef>
-        <barLineSpan>2</barLineSpan>
+        <barLineSpan>1</barLineSpan>
         </Staff>
-      <trackName>Banjo</trackName>
       <Instrument id="banjo">
-        <longName>Banjo</longName>
-        <shortName>Bj.</shortName>
+        <InstrumentLabel>
+          <longName>Banjo</longName>
+          <shortName>Bj.</shortName>
+          </InstrumentLabel>
         <trackName>Banjo</trackName>
         <minPitchP>48</minPitchP>
         <maxPitchP>87</maxPitchP>
@@ -317,7 +340,7 @@
         <instrumentId>pluck.banjo</instrumentId>
         <clef>G8vb</clef>
         <StringData>
-          <frets>19</frets>
+          <frets>24</frets>
           <string>67</string>
           <string>50</string>
           <string>55</string>
@@ -370,18 +393,21 @@
           </Channel>
         </Instrument>
       </Part>
-    <Part>
-      <Staff id="6">
+    <Part id="6">
+      <eid>r+sNqwnYwWO_8oHrPHAjZYP</eid>
+      <Staff>
+        <eid>YHNXUQkmSeO_sGD/NiKGR/E</eid>
         <StaffType group="pitched">
           <name>stdNormal</name>
           </StaffType>
         <defaultClef>G8vb</defaultClef>
         <barLineSpan>1</barLineSpan>
         </Staff>
-      <trackName>Guitar</trackName>
       <Instrument id="guitar-steel">
-        <longName>Guitar</longName>
-        <shortName>Guit.</shortName>
+        <InstrumentLabel>
+          <longName>Guitar</longName>
+          <shortName>Guit.</shortName>
+          </InstrumentLabel>
         <trackName>Acoustic Guitar</trackName>
         <minPitchP>40</minPitchP>
         <maxPitchP>83</maxPitchP>
@@ -444,18 +470,21 @@
           </Channel>
         </Instrument>
       </Part>
-    <Part>
-      <Staff id="7">
+    <Part id="7">
+      <eid>UXKdyVSFleK_2St1KekZ5RN</eid>
+      <Staff>
+        <eid>v27elGMl0BK_SmU6ryXDtAD</eid>
         <StaffType group="pitched">
           <name>stdNormal</name>
           </StaffType>
         <defaultConcertClef>F8vb</defaultConcertClef>
         <defaultTransposingClef>F</defaultTransposingClef>
         </Staff>
-      <trackName>Double Bass (plucked)</trackName>
       <Instrument id="double-bass-plucked">
-        <longName>Double Bass</longName>
-        <shortName>D. B.</shortName>
+        <InstrumentLabel>
+          <longName>Double Bass</longName>
+          <shortName>D. B.</shortName>
+          </InstrumentLabel>
         <trackName>Double Bass (plucked)</trackName>
         <minPitchP>28</minPitchP>
         <maxPitchP>67</maxPitchP>
@@ -538,154 +567,183 @@
     <Staff id="1">
       <VBox>
         <height>10</height>
+        <eid>TBr4hGQCp3G_ofY6XHQyuE</eid>
         <Text>
           <style>title</style>
+          <eid>kabgg1Wkw5L_9A+BUfBZn6C</eid>
           <text>Bluegrass Band</text>
           </Text>
         </VBox>
       <Measure>
+        <eid>6y4PPB2hTvL_DKfpe9s4usB</eid>
         <voice>
           <BarLine>
-            <span>1</span>
+            <eid>WKhM01hehI_o3E0+91cLcN</eid>
             </BarLine>
           <KeySig>
-            <accidental>2</accidental>
+            <eid>Ir9i+fqMOoM_82j1GoGQQLC</eid>
+            <concertKey>0</concertKey>
             </KeySig>
           <TimeSig>
+            <eid>DtUUHeFBa0G_ST2qyoLPvWG</eid>
             <sigN>4</sigN>
             <sigD>4</sigD>
             </TimeSig>
           <Rest>
+            <eid>UjseHYuwW1D_fhpDLsJb80H</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
-            <span>1</span>
+            <eid>EQq+zhys6aH_jdZ/unmH7qL</eid>
             </BarLine>
           </voice>
         </Measure>
       <Measure>
+        <eid>nXo2cgNYqI_+gMmHTZz5MP</eid>
         <voice>
           <Rest>
+            <eid>LOvSoJRhQKN_709HOkZ1BtG</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
-            <span>1</span>
+            <eid>g1s9FH2hjoI_db1RqerAcdL</eid>
             </BarLine>
           </voice>
         </Measure>
       <Measure>
+        <eid>cID+hTXZiKO_v1LYSdKDeNN</eid>
         <voice>
           <Rest>
+            <eid>HlXbtmaGNyK_p9grNm7G1XG</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
-            <span>1</span>
+            <eid>HFNH9nBbOfE_RJ2ScOiz/YF</eid>
             </BarLine>
           </voice>
         </Measure>
       <Measure>
+        <eid>hFmxa1CRuFN_bxtO2yL/gUN</eid>
         <voice>
           <Rest>
+            <eid>oOzOexvl34N_auNXBbeCaVI</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
-            <span>1</span>
+            <eid>put31Gi8KcM_hPuZK3smhiJ</eid>
             </BarLine>
           </voice>
         </Measure>
       <Measure>
+        <eid>sP+VirEuTlM_dItT4TwOlQE</eid>
         <voice>
           <Rest>
+            <eid>8z92X8iFqdC_DmHBMWhwmC</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
-            <span>1</span>
+            <eid>Eqx3GG9UI/H_t8TW5uxgLSI</eid>
             </BarLine>
           </voice>
         </Measure>
       <Measure>
+        <eid>WQfaE56WZ/G_LOYP/fIVQYN</eid>
         <LayoutBreak>
+          <eid>Ici/w6CT+lM_rHKA72ePQxK</eid>
           <subtype>line</subtype>
           </LayoutBreak>
         <voice>
           <Rest>
+            <eid>qazYh1vEMRM_sQfiXDv9yoF</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
-            <span>1</span>
+            <eid>kZhBRblEBMF_QOQkt+IK/+N</eid>
             </BarLine>
           </voice>
         </Measure>
       <Measure>
+        <eid>VqCDN91GqMI_1/3YmQyP64H</eid>
         <voice>
           <Rest>
+            <eid>8crnm5mF0dD_EdSLOm/jInG</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
-            <span>1</span>
+            <eid>tMaZZcFdEqH_sxl8J3U2EjG</eid>
             </BarLine>
           </voice>
         </Measure>
       <Measure>
+        <eid>qNAptxlBIHP_LW0KFpysIaL</eid>
         <voice>
           <Rest>
+            <eid>hwqFDGuoMVN_NJ5hCsePfbI</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
-            <span>1</span>
+            <eid>XCI5ICHNm4H_c3qQhl0sllJ</eid>
             </BarLine>
           </voice>
         </Measure>
       <Measure>
+        <eid>ONhIvVLTZ9I_XMASfYvWjQK</eid>
         <voice>
           <Rest>
+            <eid>OINT2QDgryJ_/c55bXmX4LF</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
-            <span>1</span>
+            <eid>h/PaKaOEuYE_x4IoKjrN/rF</eid>
             </BarLine>
           </voice>
         </Measure>
       <Measure>
+        <eid>VreSk/GT7yK_8AFoIz87igJ</eid>
         <voice>
           <Rest>
+            <eid>ayUBKOLiTTN_8PjAvq+dFAG</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
-            <span>1</span>
+            <eid>7dZFN8qjUrO_cBBmGI1yLjE</eid>
             </BarLine>
           </voice>
         </Measure>
       <Measure>
+        <eid>C+QuNb2BCmK_sTpGQibmsP</eid>
         <voice>
           <Rest>
+            <eid>xQ1eblW/n6I_myApj0WMifG</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
-            <span>1</span>
+            <eid>cGkRCTTVDDI_ePw9+7KCpGE</eid>
             </BarLine>
           </voice>
         </Measure>
       <Measure>
+        <eid>Eq3g/9qLcgB_Bg8ixJfuNlK</eid>
         <voice>
           <Rest>
+            <eid>r6Mv893k4wL_EUtFJ93fDw</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
             <subtype>end</subtype>
-            <span>1</span>
+            <eid>EL6+Pt5xslB_lOgLHv4In7B</eid>
             </BarLine>
           </voice>
         </Measure>
@@ -694,143 +752,157 @@
       <Measure>
         <voice>
           <BarLine>
-            <span>1</span>
+            <eid>RZSxYDWwrGM_1zkzA1B6h1H</eid>
             </BarLine>
           <KeySig>
-            <accidental>2</accidental>
+            <eid>mUoiJtcrb5K_Qwb5abXXIk</eid>
+            <concertKey>0</concertKey>
             </KeySig>
           <TimeSig>
+            <eid>0tUinPUekBP_nlQDI0B+IcE</eid>
             <sigN>4</sigN>
             <sigD>4</sigD>
             </TimeSig>
           <Rest>
+            <eid>v8CJNupxDUM_LIde98nSUBC</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
-            <span>1</span>
+            <eid>tQL5NplHRBE_m72YOvPhFcN</eid>
             </BarLine>
           </voice>
         </Measure>
       <Measure>
         <voice>
           <Rest>
+            <eid>t/kbAaqCC4N_Y8GmulmeRb</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
-            <span>1</span>
+            <eid>qEE6YAPYKLD_mDIMGJ4TRuP</eid>
             </BarLine>
           </voice>
         </Measure>
       <Measure>
         <voice>
           <Rest>
+            <eid>40zs+hFbWRE_V1qcZ2Vv1RP</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
-            <span>1</span>
+            <eid>PA1z9wPr9LN_3p19tEUV68M</eid>
             </BarLine>
           </voice>
         </Measure>
       <Measure>
         <voice>
           <Rest>
+            <eid>N52TYRZal1M_2a1ZjZOZtBN</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
-            <span>1</span>
+            <eid>qKcDiuztRSG_3HTBals3edC</eid>
             </BarLine>
           </voice>
         </Measure>
       <Measure>
         <voice>
           <Rest>
+            <eid>GrgVUhbrQhH_YN7eO++7eXD</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
-            <span>1</span>
+            <eid>lSk3VutEPe_c6wJ15FyAkJ</eid>
             </BarLine>
           </voice>
         </Measure>
       <Measure>
         <voice>
           <Rest>
+            <eid>ux05jry3x/G_OmmJmI2YidH</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
-            <span>1</span>
+            <eid>uGZzcsFQzOK_9IeE1EYYXbL</eid>
             </BarLine>
           </voice>
         </Measure>
       <Measure>
         <voice>
           <Rest>
+            <eid>sjbNkvTA94C_xf+NTqluoUE</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
-            <span>1</span>
+            <eid>xPchnPtaLiL_CuBdDym5YMD</eid>
             </BarLine>
           </voice>
         </Measure>
       <Measure>
         <voice>
           <Rest>
+            <eid>6qP4hq74etH_b14yT0vz+hG</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
-            <span>1</span>
+            <eid>fytl799yVnC_+tAxFc84EmC</eid>
             </BarLine>
           </voice>
         </Measure>
       <Measure>
         <voice>
           <Rest>
+            <eid>W8PpwTsoHAD_05PL8tn7JBI</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
-            <span>1</span>
+            <eid>PDEalH8Y10L_aphGOXWqUDL</eid>
             </BarLine>
           </voice>
         </Measure>
       <Measure>
         <voice>
           <Rest>
+            <eid>sfaJrpAiXbB_HSkWgvkt8l</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
-            <span>1</span>
+            <eid>CObPRnxV/DD_pIJEu8FDsWN</eid>
             </BarLine>
           </voice>
         </Measure>
       <Measure>
         <voice>
           <Rest>
+            <eid>BJ2oMdkO/5H_/5XHnhW6i1</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
-            <span>1</span>
+            <eid>F5ko7LTlpS_4xrlHX4RlNM</eid>
             </BarLine>
           </voice>
         </Measure>
       <Measure>
         <voice>
           <Rest>
+            <eid>KkLinpO4VBC_zY27mBYfVnP</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
             <subtype>end</subtype>
-            <span>1</span>
+            <eid>If0Z24FZ/eF_VR8eNC5aUJH</eid>
             </BarLine>
           </voice>
         </Measure>
@@ -839,143 +911,157 @@
       <Measure>
         <voice>
           <BarLine>
-            <span>1</span>
+            <eid>Tm6jEru02HL_yWhBXgZm6O</eid>
             </BarLine>
           <KeySig>
-            <accidental>2</accidental>
+            <eid>8VKovocGEIG_o47PhL2zwxG</eid>
+            <concertKey>0</concertKey>
             </KeySig>
           <TimeSig>
+            <eid>E6Sk0GHObVK_r6xRvW4UtoI</eid>
             <sigN>4</sigN>
             <sigD>4</sigD>
             </TimeSig>
           <Rest>
+            <eid>bJ0BuMnCbeI_H93BX01ai6</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
-            <span>1</span>
+            <eid>Vc1FzK5R3xL_1PH6+/+aMnC</eid>
             </BarLine>
           </voice>
         </Measure>
       <Measure>
         <voice>
           <Rest>
+            <eid>9xpIt+q6QTF_Z+aD1bxgbHO</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
-            <span>1</span>
+            <eid>cfrAVD/CO8H_PEfFRvydyCK</eid>
             </BarLine>
           </voice>
         </Measure>
       <Measure>
         <voice>
           <Rest>
+            <eid>kE6p7PGclbP_OU80XjdGVvM</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
-            <span>1</span>
+            <eid>ycGfvzH+ZhP_mnFHumj3ZyJ</eid>
             </BarLine>
           </voice>
         </Measure>
       <Measure>
         <voice>
           <Rest>
+            <eid>EoZgevkatDJ_/qfMJedLoS</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
-            <span>1</span>
+            <eid>67Qf5xIyvEM_bX2Maz0t9aF</eid>
             </BarLine>
           </voice>
         </Measure>
       <Measure>
         <voice>
           <Rest>
+            <eid>njO6lG6XePI_Frc7YnQERGE</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
-            <span>1</span>
+            <eid>X3cXV8Sy50D_qsos0PFKjiN</eid>
             </BarLine>
           </voice>
         </Measure>
       <Measure>
         <voice>
           <Rest>
+            <eid>boc4vkeArkF_h+Wnfi9eDBG</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
-            <span>1</span>
+            <eid>KmCKPK1moDG_kp6Pg7swjGC</eid>
             </BarLine>
           </voice>
         </Measure>
       <Measure>
         <voice>
           <Rest>
+            <eid>iohwvuJTp7B_+wYqehwFe5K</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
-            <span>1</span>
+            <eid>I9CAcSupTGF_q2aHKxTYcNF</eid>
             </BarLine>
           </voice>
         </Measure>
       <Measure>
         <voice>
           <Rest>
+            <eid>pdq72FShZID_CsqfcbOQiRO</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
-            <span>1</span>
+            <eid>nDvFX4zPmdK_sHrJourlJYH</eid>
             </BarLine>
           </voice>
         </Measure>
       <Measure>
         <voice>
           <Rest>
+            <eid>e1DJd7CvFsO_nkQQjTpjD4F</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
-            <span>1</span>
+            <eid>lH2SKUnZkSK_qjdWHuKNgcJ</eid>
             </BarLine>
           </voice>
         </Measure>
       <Measure>
         <voice>
           <Rest>
+            <eid>NKhcl6ee0SD_kS5nvztTzRP</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
-            <span>1</span>
+            <eid>7iIk0OtZApJ_EQ/ea0himMJ</eid>
             </BarLine>
           </voice>
         </Measure>
       <Measure>
         <voice>
           <Rest>
+            <eid>kb7bHZE9DCB_062lqfFI9nN</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
-            <span>1</span>
+            <eid>n9d1o3/zhhI_Td2ZxLA8/JM</eid>
             </BarLine>
           </voice>
         </Measure>
       <Measure>
         <voice>
           <Rest>
+            <eid>4eX4WnVgZSJ_rXFkb+mCMfJ</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
             <subtype>end</subtype>
-            <span>1</span>
+            <eid>Mggop7iS9ZP_XM0ZAg1/DZB</eid>
             </BarLine>
           </voice>
         </Measure>
@@ -984,143 +1070,157 @@
       <Measure>
         <voice>
           <BarLine>
-            <span>1</span>
+            <eid>yAeXw0misdK_JWBlRbd4Il</eid>
             </BarLine>
           <KeySig>
-            <accidental>2</accidental>
+            <eid>AStOCHafwGP_Wo2YVWEmWgK</eid>
+            <concertKey>0</concertKey>
             </KeySig>
           <TimeSig>
+            <eid>cmtOQhk0CbE_RTAbM80zO5N</eid>
             <sigN>4</sigN>
             <sigD>4</sigD>
             </TimeSig>
           <Rest>
+            <eid>9w4kGSQ/TBO_0jtmLy2x4rB</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
-            <span>1</span>
+            <eid>rsT91lRL+oC_9mt1UyTNcaO</eid>
             </BarLine>
           </voice>
         </Measure>
       <Measure>
         <voice>
           <Rest>
+            <eid>acJbHSwmxwP_nPGGf4uoFzD</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
-            <span>1</span>
+            <eid>h9eiD93dn5M_knvC2ljm//K</eid>
             </BarLine>
           </voice>
         </Measure>
       <Measure>
         <voice>
           <Rest>
+            <eid>a+PcuYSXfdK_LTFpAQcCjm</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
-            <span>1</span>
+            <eid>0VLgXCiRcsB_u3b7Im0yhsK</eid>
             </BarLine>
           </voice>
         </Measure>
       <Measure>
         <voice>
           <Rest>
+            <eid>NFomb+22PiM_z3hHr6ub/AP</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
-            <span>1</span>
+            <eid>3+re0o/BDFO_k5yp/TpGXiE</eid>
             </BarLine>
           </voice>
         </Measure>
       <Measure>
         <voice>
           <Rest>
+            <eid>szGwG+nO/0E_4ZVIKHjibTL</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
-            <span>1</span>
+            <eid>NKrdYg5Hua_o+f1WMABMvJ</eid>
             </BarLine>
           </voice>
         </Measure>
       <Measure>
         <voice>
           <Rest>
+            <eid>LWmAXOla64C_0EYBLGuf1XE</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
-            <span>1</span>
+            <eid>SEy34NJjanI_krYgsSA/j3F</eid>
             </BarLine>
           </voice>
         </Measure>
       <Measure>
         <voice>
           <Rest>
+            <eid>qouMj+KF2lC_sHqptqrajdK</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
-            <span>1</span>
+            <eid>6VTy9iQSrhN_clcDZPI2TkM</eid>
             </BarLine>
           </voice>
         </Measure>
       <Measure>
         <voice>
           <Rest>
+            <eid>oT7BufY2IgE_BCyCWPEe73C</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
-            <span>1</span>
+            <eid>Pc5sDeAGdgI_YnBIgVJyHiJ</eid>
             </BarLine>
           </voice>
         </Measure>
       <Measure>
         <voice>
           <Rest>
+            <eid>MoHg/upPnDG_KGFRmhvVRpJ</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
-            <span>1</span>
+            <eid>ZvAfUPzhuZP_2U+Jr/V8SEO</eid>
             </BarLine>
           </voice>
         </Measure>
       <Measure>
         <voice>
           <Rest>
+            <eid>De5BlwCK53I_ZSGIwDa6ZzP</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
-            <span>1</span>
+            <eid>JQimvK8U9BH_4Ct+ftekcjI</eid>
             </BarLine>
           </voice>
         </Measure>
       <Measure>
         <voice>
           <Rest>
+            <eid>tt6yx6m4TaP_hkZEQjaBG9B</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
-            <span>1</span>
+            <eid>LHKqPUXo7eB_Kj8w3juui+F</eid>
             </BarLine>
           </voice>
         </Measure>
       <Measure>
         <voice>
           <Rest>
+            <eid>TxEtsfQxkOC_NZDHeuHNpGO</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
             <subtype>end</subtype>
-            <span>1</span>
+            <eid>bqPHwhs9H4I_o+GAr8aT1VD</eid>
             </BarLine>
           </voice>
         </Measure>
@@ -1129,143 +1229,157 @@
       <Measure>
         <voice>
           <BarLine>
-            <span>1</span>
+            <eid>BpxjZ87V5gB_4VPNkkRWzW</eid>
             </BarLine>
           <KeySig>
-            <accidental>2</accidental>
+            <eid>f+3ke3mEHX_q36txPQ56yO</eid>
+            <concertKey>0</concertKey>
             </KeySig>
           <TimeSig>
+            <eid>1j7kQh6K9JB_5Pn6jc2g9ZM</eid>
             <sigN>4</sigN>
             <sigD>4</sigD>
             </TimeSig>
           <Rest>
+            <eid>+JXt3WIU3YM_4tpcur7aCxB</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
-            <span>1</span>
+            <eid>Za42iWwKvEE_qP+Ei48SYxO</eid>
             </BarLine>
           </voice>
         </Measure>
       <Measure>
         <voice>
           <Rest>
+            <eid>5vKzIc5AJCH_5wwyVid+uPJ</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
-            <span>1</span>
+            <eid>J1XepIvlE_Vl+ovEBsfEH</eid>
             </BarLine>
           </voice>
         </Measure>
       <Measure>
         <voice>
           <Rest>
+            <eid>l6B53qe7sAE_l0uX0xXksTK</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
-            <span>1</span>
+            <eid>5SmMEualmOO_8pOfCJybFUC</eid>
             </BarLine>
           </voice>
         </Measure>
       <Measure>
         <voice>
           <Rest>
+            <eid>RrcNXcYj9hD_MyrsWa4C9EF</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
-            <span>1</span>
+            <eid>NWiMcGbH0sO_f8NpvnooMxD</eid>
             </BarLine>
           </voice>
         </Measure>
       <Measure>
         <voice>
           <Rest>
+            <eid>6IVcZSgWhTI_E4a4+jyt8pH</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
-            <span>1</span>
+            <eid>zFgU51sBvzP_6QajhMRkoKE</eid>
             </BarLine>
           </voice>
         </Measure>
       <Measure>
         <voice>
           <Rest>
+            <eid>sOLs4aAAscP_UmaOWRxduOL</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
-            <span>1</span>
+            <eid>1B2UEMg1XaJ_hA3cyCeI3+L</eid>
             </BarLine>
           </voice>
         </Measure>
       <Measure>
         <voice>
           <Rest>
+            <eid>XMZzsJ6dwbK_+9x+w75PLWE</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
-            <span>1</span>
+            <eid>aau/zDyFZoC_8L3EIXKUWYE</eid>
             </BarLine>
           </voice>
         </Measure>
       <Measure>
         <voice>
           <Rest>
+            <eid>8DvPLxS5kwK_knBoHwws6XF</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
-            <span>1</span>
+            <eid>w3FF8oy2BoD_3WJV5rQllq</eid>
             </BarLine>
           </voice>
         </Measure>
       <Measure>
         <voice>
           <Rest>
+            <eid>2PiSORQGF5N_FRnUlnrv2tE</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
-            <span>1</span>
+            <eid>J7d7oNpiG/P_Iv8uJRqI5gG</eid>
             </BarLine>
           </voice>
         </Measure>
       <Measure>
         <voice>
           <Rest>
+            <eid>yNe4fDyFlhO_FW8XU90a6B</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
-            <span>1</span>
+            <eid>TA7nSL/Kn4E_Caj+1JucTUH</eid>
             </BarLine>
           </voice>
         </Measure>
       <Measure>
         <voice>
           <Rest>
+            <eid>zX3qHaGXiSP_+DFVovjyGSF</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
-            <span>1</span>
+            <eid>HO6DpnoXUUP_RjtqkDi0WxP</eid>
             </BarLine>
           </voice>
         </Measure>
       <Measure>
         <voice>
           <Rest>
+            <eid>ZUC6doToIH_VrV2lTlqFCF</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
             <subtype>end</subtype>
-            <span>1</span>
+            <eid>mXX1FoL59k_kQALoEFlgAF</eid>
             </BarLine>
           </voice>
         </Measure>
@@ -1274,130 +1388,157 @@
       <Measure>
         <voice>
           <BarLine>
+            <eid>+lT2ke/qgMP_K2qNNoRdRkD</eid>
             </BarLine>
           <KeySig>
-            <accidental>2</accidental>
+            <eid>Xoki9d+h8qN_0QUt/32oLlI</eid>
+            <concertKey>0</concertKey>
             </KeySig>
           <TimeSig>
+            <eid>UrZkQDwgZBP_QKbe2bpINjC</eid>
             <sigN>4</sigN>
             <sigD>4</sigD>
             </TimeSig>
           <Rest>
+            <eid>ZOHJkS7uaNM_gIIhYjrwLMK</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
+            <eid>/+OfMfGSqRJ_dWP0CqnwvDI</eid>
             </BarLine>
           </voice>
         </Measure>
       <Measure>
         <voice>
           <Rest>
+            <eid>0M6SF+6aShP_HcBioLLKGQM</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
+            <eid>ll1nW2EmN2B_c/KEQgR1yfF</eid>
             </BarLine>
           </voice>
         </Measure>
       <Measure>
         <voice>
           <Rest>
+            <eid>x/CgeYJK4pG_tRDLWAB9JZG</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
+            <eid>9MygiWRlSrE_gATHsutIQSB</eid>
             </BarLine>
           </voice>
         </Measure>
       <Measure>
         <voice>
           <Rest>
+            <eid>O1XiTBMkAnE_50lhDUi/+KD</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
+            <eid>lL7ukBbcb/H_f62S6a2KXLE</eid>
             </BarLine>
           </voice>
         </Measure>
       <Measure>
         <voice>
           <Rest>
+            <eid>q5BF7x/PekE_gAP1Cba7KxG</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
+            <eid>t5v6YbSnraH_/aeeK+Ja0CH</eid>
             </BarLine>
           </voice>
         </Measure>
       <Measure>
         <voice>
           <Rest>
+            <eid>P2ynggQU1IG_8PiTUR4JD8</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
+            <eid>MLzvSF+whmF_VbA4L7hXR2B</eid>
             </BarLine>
           </voice>
         </Measure>
       <Measure>
         <voice>
           <Rest>
+            <eid>cHfyJA35IIF_PW0bG6eE5DO</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
+            <eid>iMBkq/eeStO_FBcnuZakjcH</eid>
             </BarLine>
           </voice>
         </Measure>
       <Measure>
         <voice>
           <Rest>
+            <eid>+1Q4AGAlsgD_rLNGJwA4NUP</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
+            <eid>xaRr9YUSBHI_tNr67+o3F+L</eid>
             </BarLine>
           </voice>
         </Measure>
       <Measure>
         <voice>
           <Rest>
+            <eid>pjXTiVT4KHD_dky5t5SllrK</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
+            <eid>HI5FrOuVinJ_U3i9cYKFABL</eid>
             </BarLine>
           </voice>
         </Measure>
       <Measure>
         <voice>
           <Rest>
+            <eid>78eu1cwiCpG_Rf1ei4AaXBF</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
+            <eid>Vdv00ESIJL_5usvf4JmtOH</eid>
             </BarLine>
           </voice>
         </Measure>
       <Measure>
         <voice>
           <Rest>
+            <eid>Pdt3EViPHMF_8xH0tlUmSKC</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
+            <eid>xz8KuLFlUtK_5iGZfKp8YUN</eid>
             </BarLine>
           </voice>
         </Measure>
       <Measure>
         <voice>
           <Rest>
+            <eid>gVjwFTemB7F_mmGFNIgYidB</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
             <subtype>end</subtype>
+            <eid>3iPVK67J4NH_5kNUc0EHajM</eid>
             </BarLine>
           </voice>
         </Measure>
@@ -1407,130 +1548,157 @@
         <voice>
           <BarLine>
             <span>1</span>
+            <eid>86o+gnP9tMK_I2575vc6muD</eid>
             </BarLine>
           <KeySig>
-            <accidental>2</accidental>
+            <eid>F0GuvdvzenL_FElhs7KbXfB</eid>
+            <concertKey>0</concertKey>
             </KeySig>
           <TimeSig>
+            <eid>CwzGMPFjQ3E_1QxlHSwlbLB</eid>
             <sigN>4</sigN>
             <sigD>4</sigD>
             </TimeSig>
           <Rest>
+            <eid>kGRVAqzOvUO_DyrdzU0IItF</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
+            <eid>Azl2uWqwXiM_BsS7H3ViMSL</eid>
             </BarLine>
           </voice>
         </Measure>
       <Measure>
         <voice>
           <Rest>
+            <eid>scw5D2EcZGB_NUVkRsY/p8O</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
+            <eid>fSzs9oEEvRG_fE3LIgXigED</eid>
             </BarLine>
           </voice>
         </Measure>
       <Measure>
         <voice>
           <Rest>
+            <eid>ZDkepUe6NjB_9u2xpwpN1I</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
+            <eid>m5mUz63a/LC_ropRMzTsQzI</eid>
             </BarLine>
           </voice>
         </Measure>
       <Measure>
         <voice>
           <Rest>
+            <eid>TYP3XwJ1kxI_2PU22eNOeoF</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
+            <eid>oH+/EdLxcJH_uq3SCMj1qND</eid>
             </BarLine>
           </voice>
         </Measure>
       <Measure>
         <voice>
           <Rest>
+            <eid>jF7skPyHWt_5sxIbY0hTSO</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
+            <eid>L/p8vfJfbHO_NtlBocezZaF</eid>
             </BarLine>
           </voice>
         </Measure>
       <Measure>
         <voice>
           <Rest>
+            <eid>tE6PljwZ5VI_sVsO7txrbcM</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
+            <eid>BbAMoPOaKeE_PO9XlTHuf2K</eid>
             </BarLine>
           </voice>
         </Measure>
       <Measure>
         <voice>
           <Rest>
+            <eid>P9GgQw6jZ7_PLfCldjRY9D</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
+            <eid>ITgexG8od3I_fio4WUmZRiG</eid>
             </BarLine>
           </voice>
         </Measure>
       <Measure>
         <voice>
           <Rest>
+            <eid>h/1teSQ5OTC_PStRVqRgtcM</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
+            <eid>3I4tQ35S/vK_q72KFcTglpF</eid>
             </BarLine>
           </voice>
         </Measure>
       <Measure>
         <voice>
           <Rest>
+            <eid>Z3Q3Uvo6rTE_p7SEuTQgEJK</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
+            <eid>tYuO6rpRwKP_6aDpgoSLp3H</eid>
             </BarLine>
           </voice>
         </Measure>
       <Measure>
         <voice>
           <Rest>
+            <eid>xGOWOeKJgz_FBkFEQA3BGL</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
+            <eid>I0VWmzyjgiH_Pyxf24Txi+M</eid>
             </BarLine>
           </voice>
         </Measure>
       <Measure>
         <voice>
           <Rest>
+            <eid>rcJw8oM6jaF_WHOY6Sh1dyJ</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
+            <eid>RFGgbB5Y6BG_K+wzBuEfYnF</eid>
             </BarLine>
           </voice>
         </Measure>
       <Measure>
         <voice>
           <Rest>
+            <eid>OjwAqYzc8OO_ftWeyEp6ACN</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           <BarLine>
             <subtype>end</subtype>
+            <eid>LT8t/1j5ZuD_JW1Do8mUcZH</eid>
             </BarLine>
           </voice>
         </Measure>

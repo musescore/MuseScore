@@ -1,20 +1,24 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <museScore version="4.80">
+  <programVersion>4.8.0</programVersion>
+  <programRevision>07445eb</programRevision>
   <Score>
-    <LayerTag id="0" tag="default"></LayerTag>
-    <currentLayer>0</currentLayer>
+    <eid>bYiyXwczWDB_hP5TAd0FYjK</eid>
     <Division>480</Division>
     <showInvisible>1</showInvisible>
     <showUnprintable>1</showUnprintable>
     <showFrames>1</showFrames>
     <showMargins>0</showMargins>
+    <open>1</open>
     <metaTag name="arranger"></metaTag>
+    <metaTag name="audioComUrl"></metaTag>
     <metaTag name="composer"></metaTag>
     <metaTag name="copyright"></metaTag>
     <metaTag name="lyricist"></metaTag>
     <metaTag name="movementNumber"></metaTag>
     <metaTag name="movementTitle"></metaTag>
     <metaTag name="source"></metaTag>
+    <metaTag name="sourceRevisionId"></metaTag>
     <metaTag name="translator"></metaTag>
     <metaTag name="workNumber"></metaTag>
     <metaTag name="workTitle"></metaTag>
@@ -22,6 +26,9 @@
       <name>Rock Band</name>
       <instrument id="bass-guitar">
         <family id="bass-guitars">Bass Guitars</family>
+        </instrument>
+      <instrument id="drum-kit-5">
+        <family id="drums">Drums</family>
         </instrument>
       <instrument id="drumset">
         <family id="drums">Drums</family>
@@ -32,27 +39,34 @@
       <instrument id="voice">
         <family id="voices">Voices</family>
         </instrument>
-      <section id="vocals" barLineSpan="false" thinBrackets="false">
+      <section id="vocals" brackets="true" barLineSpan="false" thinBrackets="false">
         <family>voices</family>
         <family>voice-groups</family>
         </section>
-      <section id="guitars" thinBrackets="false">
+      <section id="guitars" brackets="true" barLineSpan="true" thinBrackets="false">
         <family>plucked-strings</family>
         </section>
       <family>drums</family>
       <unsorted/>
       </Order>
-    <Part>
-      <Staff id="1">
+    <Part id="1">
+      <eid>fMtFhJQAJ9_J8+6dk5osxP</eid>
+      <Staff>
+        <eid>p2BGHwnVfjP_Rp31WdufjX</eid>
         <StaffType group="pitched">
           <name>stdNormal</name>
           </StaffType>
-        <bracket type="0" span="2" col="0"/>
+        <BracketItem>
+          <type>Normal</type>
+          <bracketSpan>2</bracketSpan>
+          <level>0</level>
+          </BracketItem>
         </Staff>
-      <trackName>Lead Vocals</trackName>
       <Instrument id="voice">
-        <longName>Lead Vocals</longName>
-        <shortName>L. Voc.</shortName>
+        <InstrumentLabel>
+          <longName>Lead Vocals</longName>
+          <shortName>L. Voc.</shortName>
+          </InstrumentLabel>
         <trackName>Voice</trackName>
         <minPitchP>36</minPitchP>
         <maxPitchP>94</maxPitchP>
@@ -108,16 +122,19 @@
           </Channel>
         </Instrument>
       </Part>
-    <Part>
-      <Staff id="2">
+    <Part id="2">
+      <eid>k+8IIARdwKB_QKfL/W+80uL</eid>
+      <Staff>
+        <eid>MR86YFWSgeC_kJEaJLyq15J</eid>
         <StaffType group="pitched">
           <name>stdNormal</name>
           </StaffType>
         </Staff>
-      <trackName>Backing Vocals</trackName>
       <Instrument id="voice">
-        <longName>Backing Vocals</longName>
-        <shortName>Bk. Voc.</shortName>
+        <InstrumentLabel>
+          <longName>Backing Vocals</longName>
+          <shortName>Bk. Voc.</shortName>
+          </InstrumentLabel>
         <trackName>Voice</trackName>
         <minPitchP>36</minPitchP>
         <maxPitchP>94</maxPitchP>
@@ -173,18 +190,21 @@
           </Channel>
         </Instrument>
       </Part>
-    <Part>
-      <Staff id="3">
+    <Part id="3">
+      <eid>eyFZc99k5UG_1mqcxxmbi+O</eid>
+      <Staff>
+        <eid>ZtiFExAh3jH_ckJhd+Uod0J</eid>
         <StaffType group="pitched">
           <name>stdNormal</name>
           </StaffType>
         <defaultClef>G8vb</defaultClef>
         <distOffset>1.5</distOffset>
         </Staff>
-      <trackName>Lead Guitar</trackName>
       <Instrument id="electric-guitar">
-        <longName>Lead Guitar</longName>
-        <shortName>L. Gtr.</shortName>
+        <InstrumentLabel>
+          <longName>Lead Guitar</longName>
+          <shortName>L. Gtr.</shortName>
+          </InstrumentLabel>
         <trackName>Electric Guitar</trackName>
         <minPitchP>40</minPitchP>
         <maxPitchP>86</maxPitchP>
@@ -192,6 +212,7 @@
         <maxPitchA>86</maxPitchA>
         <instrumentId>pluck.guitar.electric</instrumentId>
         <clef>G8vb</clef>
+        <glissandoStyle>portamento</glissandoStyle>
         <StringData>
           <frets>24</frets>
           <string>40</string>
@@ -201,8 +222,6 @@
           <string>59</string>
           <string>64</string>
           </StringData>
-        <singleNoteDynamics>0</singleNoteDynamics>
-        <glissandoStyle>portamento</glissandoStyle>
         <Articulation>
           <velocity>100</velocity>
           <gateTime>100</gateTime>
@@ -269,17 +288,20 @@
           </Channel>
         </Instrument>
       </Part>
-    <Part>
-      <Staff id="4">
+    <Part id="4">
+      <eid>7hyoOStRqHI_O+iE++bJERI</eid>
+      <Staff>
+        <eid>L7EEzNRSC/D_w+O6dYC8lgM</eid>
         <StaffType group="pitched">
           <name>stdNormal</name>
           </StaffType>
         <defaultClef>G8vb</defaultClef>
         </Staff>
-      <trackName>Rhythm Guitar</trackName>
       <Instrument id="electric-guitar">
-        <longName>Rhythm Guitar</longName>
-        <shortName>R. Gtr.</shortName>
+        <InstrumentLabel>
+          <longName>Rhythm Guitar</longName>
+          <shortName>R. Gtr.</shortName>
+          </InstrumentLabel>
         <trackName>Electric Guitar</trackName>
         <minPitchP>40</minPitchP>
         <maxPitchP>86</maxPitchP>
@@ -287,6 +309,7 @@
         <maxPitchA>86</maxPitchA>
         <instrumentId>pluck.guitar.electric</instrumentId>
         <clef>G8vb</clef>
+        <glissandoStyle>portamento</glissandoStyle>
         <StringData>
           <frets>24</frets>
           <string>40</string>
@@ -296,8 +319,6 @@
           <string>59</string>
           <string>64</string>
           </StringData>
-        <singleNoteDynamics>0</singleNoteDynamics>
-        <glissandoStyle>portamento</glissandoStyle>
         <Articulation>
           <velocity>100</velocity>
           <gateTime>100</gateTime>
@@ -364,18 +385,21 @@
           </Channel>
         </Instrument>
       </Part>
-    <Part>
-      <Staff id="5">
+    <Part id="5">
+      <eid>Vw8n8sAiMjN_lXFerm6ydpC</eid>
+      <Staff>
+        <eid>/JNf9tEhZ0O_LPjsonOtDSL</eid>
         <StaffType group="pitched">
           <name>stdNormal</name>
           </StaffType>
         <defaultConcertClef>F8vb</defaultConcertClef>
         <defaultTransposingClef>F</defaultTransposingClef>
         </Staff>
-      <trackName>Bass Guitar</trackName>
       <Instrument id="bass-guitar">
-        <longName>Bass Guitar</longName>
-        <shortName>B. Guit.</shortName>
+        <InstrumentLabel>
+          <longName>Bass Guitar</longName>
+          <shortName>B. Guit.</shortName>
+          </InstrumentLabel>
         <trackName>Bass Guitar</trackName>
         <minPitchP>28</minPitchP>
         <maxPitchP>65</maxPitchP>
@@ -439,8 +463,10 @@
           </Channel>
         </Instrument>
       </Part>
-    <Part>
-      <Staff id="6">
+    <Part id="6">
+      <eid>myRb/lmmi8L_+MXxRJflUjN</eid>
+      <Staff>
+        <eid>YOH7fN0ecWM_zwVO3E2qk+F</eid>
         <StaffType group="percussion">
           <name>perc5Line</name>
           <keysig>0</keysig>
@@ -448,171 +474,174 @@
         <defaultClef>PERC</defaultClef>
         <distOffset>1.5</distOffset>
         </Staff>
-            <Instrument id="drum-kit-5">
-            <trackName>Drum Kit</trackName>
-            <longName>Drum Kit</longName>
-            <shortName>D. Kit</shortName>
-            <instrumentId>drum.group.set</instrumentId>
-            <useDrumset>1</useDrumset>
-            <singleNoteDynamics>0</singleNoteDynamics>
-            <Drum pitch="35">
-              <head>normal</head>
-              <line>8</line>
-              <voice>1</voice>
-              <name>Bass Drum 2</name>
-              <stem>2</stem>
-              <panelRow>1</panelRow>
-              <panelColumn>0</panelColumn>
-            </Drum>
-            <Drum pitch="36">
-              <head>normal</head>
-              <line>7</line>
-              <voice>1</voice>
-              <name>Bass Drum</name>
-              <stem>2</stem>
-              <shortcut>A</shortcut>
-              <panelRow>0</panelRow>
-              <panelColumn>0</panelColumn>
-            </Drum>
-            <Drum pitch="37">
-              <head>slashed1</head>
-              <line>3</line>
-              <voice>0</voice>
-              <name>Cross-stick</name>
-              <stem>1</stem>
-              <panelRow>1</panelRow>
-              <panelColumn>1</panelColumn>
-            </Drum>
-            <Drum pitch="38">
-              <head>normal</head>
-              <line>3</line>
-              <voice>0</voice>
-              <name>Snare</name>
-              <stem>1</stem>
-              <shortcut>B</shortcut>
-              <panelRow>0</panelRow>
-              <panelColumn>1</panelColumn>
-            </Drum>
-            <Drum pitch="41">
-              <head>normal</head>
-              <line>5</line>
-              <voice>0</voice>
-              <name>Floor Tom</name>
-              <stem>1</stem>
-              <shortcut>H</shortcut>
-              <panelRow>0</panelRow>
-              <panelColumn>7</panelColumn>
-            </Drum>
-            <Drum pitch="42">
-              <head>cross</head>
-              <line>-1</line>
-              <voice>0</voice>
-              <name>Closed Hi-Hat</name>
-              <stem>1</stem>
-              <shortcut>C</shortcut>
-              <panelRow>0</panelRow>
-              <panelColumn>2</panelColumn>
-            </Drum>
-            <Drum pitch="44">
-              <head>cross</head>
-              <line>9</line>
-              <voice>1</voice>
-              <name>Pedal Hi-Hat</name>
-              <stem>2</stem>
-              <panelRow>1</panelRow>
-              <panelColumn>3</panelColumn>
-            </Drum>
-            <Drum pitch="46">
-              <head>xcircle</head>
-              <line>-1</line>
-              <voice>0</voice>
-              <name>Open Hi-Hat</name>
-              <stem>1</stem>
-              <shortcut>D</shortcut>
-              <panelRow>0</panelRow>
-              <panelColumn>3</panelColumn>
-            </Drum>
-            <Drum pitch="47">
-              <head>normal</head>
-              <line>2</line>
-              <voice>0</voice>
-              <name>Low Tom</name>
-              <stem>1</stem>
-              <panelRow>1</panelRow>
-              <panelColumn>6</panelColumn>
-            </Drum>
-            <Drum pitch="49">
-              <head>cross</head>
-              <line>-2</line>
-              <voice>0</voice>
-              <name>Crash Cymbal</name>
-              <stem>1</stem>
-              <shortcut>E</shortcut>
-              <panelRow>0</panelRow>
-              <panelColumn>4</panelColumn>
-            </Drum>
-            <Drum pitch="50">
-              <head>normal</head>
-              <line>1</line>
-              <voice>0</voice>
-              <name>High Tom</name>
-              <stem>1</stem>
-              <shortcut>G</shortcut>
-              <panelRow>0</panelRow>
-              <panelColumn>6</panelColumn>
-            </Drum>
-            <Drum pitch="51">
-              <head>cross</head>
-              <line>0</line>
-              <voice>0</voice>
-              <name>Ride Cymbal</name>
-              <stem>1</stem>
-              <shortcut>F</shortcut>
-              <panelRow>0</panelRow>
-              <panelColumn>5</panelColumn>
-            </Drum>
-            <Drum pitch="52">
-              <head>normal</head>
-              <noteheads>
-                    <quarter>noteheadHeavyXHat</quarter>
-                    <half>noteheadHeavyXHat</half>
-                    <whole>noteheadHeavyXHat</whole>
-                    <breve>noteheadHeavyXHat</breve>
-              </noteheads>
-              <line>-3</line>
-              <voice>0</voice>
-              <name>China Cymbal</name>
-              <stem>1</stem>
-              <panelRow>1</panelRow>
-              <panelColumn>7</panelColumn>
-            </Drum>
-            <Drum pitch="53">
-              <head>diamond</head>
-              <line>0</line>
-              <voice>0</voice>
-              <name>Ride Bell</name>
-              <stem>1</stem>
-              <panelRow>1</panelRow>
-              <panelColumn>5</panelColumn>
-            </Drum>
-            <Drum pitch="55">
-              <head>cross</head>
-              <line>-4</line>
-              <voice>0</voice>
-              <name>Splash Cymbal</name>
-              <stem>1</stem>
-              <panelRow>1</panelRow>
-              <panelColumn>2</panelColumn>
-            </Drum>
-            <Drum pitch="57">
-              <head>cross</head>
-              <line>-3</line>
-              <voice>0</voice>
-              <name>Crash Cymbal 2</name>
-              <stem>1</stem>
-              <panelRow>1</panelRow>
-              <panelColumn>4</panelColumn>
-            </Drum>
+      <Instrument id="drum-kit-5">
+        <InstrumentLabel>
+          <longName>Drum Kit</longName>
+          <shortName>D. Kit</shortName>
+          </InstrumentLabel>
+        <trackName>Drum Kit</trackName>
+        <instrumentId>drum.group.set</instrumentId>
+        <useDrumset>1</useDrumset>
+        <percussionPanelColumns>8</percussionPanelColumns>
+        <Drum pitch="35">
+          <head>normal</head>
+          <line>8</line>
+          <voice>1</voice>
+          <name>Bass Drum 2</name>
+          <stem>2</stem>
+          <panelRow>1</panelRow>
+          <panelColumn>0</panelColumn>
+          </Drum>
+        <Drum pitch="36">
+          <head>normal</head>
+          <line>7</line>
+          <voice>1</voice>
+          <name>Bass Drum</name>
+          <stem>2</stem>
+          <shortcut>A</shortcut>
+          <panelRow>0</panelRow>
+          <panelColumn>0</panelColumn>
+          </Drum>
+        <Drum pitch="37">
+          <head>slashed1</head>
+          <line>3</line>
+          <voice>0</voice>
+          <name>Cross-stick</name>
+          <stem>1</stem>
+          <panelRow>1</panelRow>
+          <panelColumn>1</panelColumn>
+          </Drum>
+        <Drum pitch="38">
+          <head>normal</head>
+          <line>3</line>
+          <voice>0</voice>
+          <name>Snare</name>
+          <stem>1</stem>
+          <shortcut>B</shortcut>
+          <panelRow>0</panelRow>
+          <panelColumn>1</panelColumn>
+          </Drum>
+        <Drum pitch="41">
+          <head>normal</head>
+          <line>5</line>
+          <voice>0</voice>
+          <name>Floor Tom</name>
+          <stem>1</stem>
+          <shortcut>H</shortcut>
+          <panelRow>0</panelRow>
+          <panelColumn>7</panelColumn>
+          </Drum>
+        <Drum pitch="42">
+          <head>cross</head>
+          <line>-1</line>
+          <voice>0</voice>
+          <name>Closed Hi-Hat</name>
+          <stem>1</stem>
+          <shortcut>C</shortcut>
+          <panelRow>0</panelRow>
+          <panelColumn>2</panelColumn>
+          </Drum>
+        <Drum pitch="44">
+          <head>cross</head>
+          <line>9</line>
+          <voice>1</voice>
+          <name>Pedal Hi-Hat</name>
+          <stem>2</stem>
+          <panelRow>1</panelRow>
+          <panelColumn>3</panelColumn>
+          </Drum>
+        <Drum pitch="46">
+          <head>xcircle</head>
+          <line>-1</line>
+          <voice>0</voice>
+          <name>Open Hi-Hat</name>
+          <stem>1</stem>
+          <shortcut>D</shortcut>
+          <panelRow>0</panelRow>
+          <panelColumn>3</panelColumn>
+          </Drum>
+        <Drum pitch="47">
+          <head>normal</head>
+          <line>2</line>
+          <voice>0</voice>
+          <name>Low Tom</name>
+          <stem>1</stem>
+          <panelRow>1</panelRow>
+          <panelColumn>6</panelColumn>
+          </Drum>
+        <Drum pitch="49">
+          <head>cross</head>
+          <line>-2</line>
+          <voice>0</voice>
+          <name>Crash Cymbal</name>
+          <stem>1</stem>
+          <shortcut>E</shortcut>
+          <panelRow>0</panelRow>
+          <panelColumn>4</panelColumn>
+          </Drum>
+        <Drum pitch="50">
+          <head>normal</head>
+          <line>1</line>
+          <voice>0</voice>
+          <name>High Tom</name>
+          <stem>1</stem>
+          <shortcut>G</shortcut>
+          <panelRow>0</panelRow>
+          <panelColumn>6</panelColumn>
+          </Drum>
+        <Drum pitch="51">
+          <head>cross</head>
+          <line>0</line>
+          <voice>0</voice>
+          <name>Ride Cymbal</name>
+          <stem>1</stem>
+          <shortcut>F</shortcut>
+          <panelRow>0</panelRow>
+          <panelColumn>5</panelColumn>
+          </Drum>
+        <Drum pitch="52">
+          <head>normal</head>
+          <noteheads>
+            <whole>noteheadHeavyXHat</whole>
+            <half>noteheadHeavyXHat</half>
+            <quarter>noteheadHeavyXHat</quarter>
+            <breve>noteheadHeavyXHat</breve>
+            </noteheads>
+          <line>-3</line>
+          <voice>0</voice>
+          <name>China Cymbal</name>
+          <stem>1</stem>
+          <panelRow>1</panelRow>
+          <panelColumn>7</panelColumn>
+          </Drum>
+        <Drum pitch="53">
+          <head>diamond</head>
+          <line>0</line>
+          <voice>0</voice>
+          <name>Ride Bell</name>
+          <stem>1</stem>
+          <panelRow>1</panelRow>
+          <panelColumn>5</panelColumn>
+          </Drum>
+        <Drum pitch="55">
+          <head>cross</head>
+          <line>-4</line>
+          <voice>0</voice>
+          <name>Splash Cymbal</name>
+          <stem>1</stem>
+          <panelRow>1</panelRow>
+          <panelColumn>2</panelColumn>
+          </Drum>
+        <Drum pitch="57">
+          <head>cross</head>
+          <line>-3</line>
+          <voice>0</voice>
+          <name>Crash Cymbal 2</name>
+          <stem>1</stem>
+          <panelRow>1</panelRow>
+          <panelColumn>4</panelColumn>
+          </Drum>
+        <singleNoteDynamics>0</singleNoteDynamics>
         <Articulation>
           <velocity>100</velocity>
           <gateTime>100</gateTime>
@@ -664,109 +693,137 @@
     <Staff id="1">
       <VBox>
         <height>10</height>
+        <eid>C8rJIMb0lhK_E2XuZXLfkAI</eid>
         <Text>
           <style>title</style>
+          <eid>CkTC1WzKUTO_Y9Og1x27AFB</eid>
           <text>Rock Band</text>
           </Text>
         </VBox>
       <Measure>
+        <eid>fsiOmSXiIcN_GBIYjI64zRM</eid>
         <voice>
           <TimeSig>
+            <eid>U/44rNEGet_Kb/ALSrZdkG</eid>
             <sigN>4</sigN>
             <sigD>4</sigD>
             </TimeSig>
           <Rest>
+            <eid>KBPmZGAr83I_ivjb0B2D5dD</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           </voice>
         </Measure>
       <Measure>
+        <eid>1yHkEH/Ii0D_H9oRwf+toHB</eid>
         <voice>
           <Rest>
+            <eid>6Tzl6JL9kxF_KzSb5oAMY/I</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           </voice>
         </Measure>
       <Measure>
+        <eid>PK880UEg3jJ_921GW59XERN</eid>
         <voice>
           <Rest>
+            <eid>R6kqKu9HX2D_gF8I7X+RZ0</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           </voice>
         </Measure>
       <Measure>
+        <eid>lKQ1rpP+65P_5F3LPncmeDJ</eid>
         <voice>
           <Rest>
+            <eid>QnBAVZYEE8F_v1arL2wnDiL</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           </voice>
         </Measure>
       <Measure>
+        <eid>4ngI21oB6GJ_H5XVOIqzsiM</eid>
         <voice>
           <Rest>
+            <eid>2Q+wThR1oYC_05GYFlgTJ4B</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           </voice>
         </Measure>
       <Measure>
+        <eid>QzFHazo+6fC_oRWc2abuTED</eid>
         <LayoutBreak>
+          <eid>pNpEKkTY56C_V1/HfvaxW4F</eid>
           <subtype>line</subtype>
           </LayoutBreak>
         <voice>
           <Rest>
+            <eid>r8pO0M9tHT_Tl9ymOQTShC</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           </voice>
         </Measure>
       <Measure>
+        <eid>QTnf2E2ab3O_1cOjUQFXAn</eid>
         <voice>
           <Rest>
+            <eid>ITQ5i0KAqwI_5v4y1OKleIG</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           </voice>
         </Measure>
       <Measure>
+        <eid>T23bilL4HXM_g6SMElUhnLE</eid>
         <voice>
           <Rest>
+            <eid>nqMHWxM4UHG_KO6nOunQTCM</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           </voice>
         </Measure>
       <Measure>
+        <eid>9DPIxSLBUID_DACtDs+a5gM</eid>
         <voice>
           <Rest>
+            <eid>AamKDe12AgJ_KKgThMjNtvL</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           </voice>
         </Measure>
       <Measure>
+        <eid>y4hKbMv1lyC_U2/Y3Xo5CHO</eid>
         <voice>
           <Rest>
+            <eid>oniLyYsBwbF_lJvZfkRrtgO</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           </voice>
         </Measure>
       <Measure>
+        <eid>+gEJMGk/Z0H_kQemMATSAgG</eid>
         <voice>
           <Rest>
+            <eid>fAOZACGCbRF_aVqWocNnLqO</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           </voice>
         </Measure>
       <Measure>
+        <eid>hpJB0RFU1RP_b5tEjOsjxPG</eid>
         <voice>
           <Rest>
+            <eid>WeHN5TLcLtK_rgAlyeD1RsO</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -777,10 +834,12 @@
       <Measure>
         <voice>
           <TimeSig>
+            <eid>C4Yw5M4h7zE_Jy0KbQG86/F</eid>
             <sigN>4</sigN>
             <sigD>4</sigD>
             </TimeSig>
           <Rest>
+            <eid>/hnvF/6CpPG_yvJgciyLexJ</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -789,6 +848,7 @@
       <Measure>
         <voice>
           <Rest>
+            <eid>lv0w+sWM71J_jAw331esBzB</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -797,6 +857,7 @@
       <Measure>
         <voice>
           <Rest>
+            <eid>dKw+Spt0NRI_NDQeNn9/7bH</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -805,6 +866,7 @@
       <Measure>
         <voice>
           <Rest>
+            <eid>NYyImhpfmTG_Am2f/n3FUpE</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -813,6 +875,7 @@
       <Measure>
         <voice>
           <Rest>
+            <eid>Gqb43Cd+dSI_JyhLqjn+QjI</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -821,6 +884,7 @@
       <Measure>
         <voice>
           <Rest>
+            <eid>IyiDxDTchGI_YfmwCxsVOz</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -829,6 +893,7 @@
       <Measure>
         <voice>
           <Rest>
+            <eid>tzkAq7CpG0C_RO2bhO8TWS</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -837,6 +902,7 @@
       <Measure>
         <voice>
           <Rest>
+            <eid>yhcBERMO4qI_xQruJl7SRXL</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -845,6 +911,7 @@
       <Measure>
         <voice>
           <Rest>
+            <eid>ZgICOtlqUOM_dPZ4XN1LXxN</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -853,6 +920,7 @@
       <Measure>
         <voice>
           <Rest>
+            <eid>10sTkQ2ntQB_8/OmjDmz46O</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -861,6 +929,7 @@
       <Measure>
         <voice>
           <Rest>
+            <eid>2sxq01N3mCK_6Qv48yR4wu</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -869,6 +938,7 @@
       <Measure>
         <voice>
           <Rest>
+            <eid>XzXoBLrUf5L_cGy9jSEb6/K</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -879,10 +949,12 @@
       <Measure>
         <voice>
           <TimeSig>
+            <eid>22m8QZKct8M_7QYcTNF/GzL</eid>
             <sigN>4</sigN>
             <sigD>4</sigD>
             </TimeSig>
           <Rest>
+            <eid>oqlQ78bXTi_ZJLbgWS7vTE</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -891,6 +963,7 @@
       <Measure>
         <voice>
           <Rest>
+            <eid>ATZWKO6r/hB_I5PehJOkQtF</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -899,6 +972,7 @@
       <Measure>
         <voice>
           <Rest>
+            <eid>zYiYPsVlCVO_7RoKlHQUH9D</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -907,6 +981,7 @@
       <Measure>
         <voice>
           <Rest>
+            <eid>9MlzgCRG4qP_lfrs1Jqdr+F</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -915,6 +990,7 @@
       <Measure>
         <voice>
           <Rest>
+            <eid>sOs1wd+hFVD_7vjSVgr2mHC</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -923,6 +999,7 @@
       <Measure>
         <voice>
           <Rest>
+            <eid>QrXVHliYpFN_MvANBb9sS1M</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -931,6 +1008,7 @@
       <Measure>
         <voice>
           <Rest>
+            <eid>damHNO2ZNB_BSRJPjZ5a5G</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -939,6 +1017,7 @@
       <Measure>
         <voice>
           <Rest>
+            <eid>JAov5h0gStE_6bYuoPTJEhP</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -947,6 +1026,7 @@
       <Measure>
         <voice>
           <Rest>
+            <eid>J8coRgMsDyF_H1dQIB7oECN</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -955,6 +1035,7 @@
       <Measure>
         <voice>
           <Rest>
+            <eid>NeYvfrd3EhN_Ru1thRQpeIF</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -963,6 +1044,7 @@
       <Measure>
         <voice>
           <Rest>
+            <eid>OvGhnIIQvhF_SJ6IBCYg+kP</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -971,6 +1053,7 @@
       <Measure>
         <voice>
           <Rest>
+            <eid>aQxwswpABFD_/JhkRgCuZPM</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -981,10 +1064,12 @@
       <Measure>
         <voice>
           <TimeSig>
+            <eid>CUnIYct2pLI_y4ALGMFiuxP</eid>
             <sigN>4</sigN>
             <sigD>4</sigD>
             </TimeSig>
           <Rest>
+            <eid>Xxbzs2UfMAF_fcOLn3ihWGF</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -993,6 +1078,7 @@
       <Measure>
         <voice>
           <Rest>
+            <eid>TeXMpOQ0RIC_IUBtEIO/HBB</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -1001,6 +1087,7 @@
       <Measure>
         <voice>
           <Rest>
+            <eid>yW6HY5gDtMK_VroBktbCFPI</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -1009,6 +1096,7 @@
       <Measure>
         <voice>
           <Rest>
+            <eid>kxgP+fnKfvM_iaQEuHaaL1M</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -1017,6 +1105,7 @@
       <Measure>
         <voice>
           <Rest>
+            <eid>9fslnx7P9lB_Vu2YjHq2VBI</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -1025,6 +1114,7 @@
       <Measure>
         <voice>
           <Rest>
+            <eid>nhyy+0KnqFH_IxG81B6QdTG</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -1033,6 +1123,7 @@
       <Measure>
         <voice>
           <Rest>
+            <eid>eyZD/xvVRmC_wYL8XsIUP2D</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -1041,6 +1132,7 @@
       <Measure>
         <voice>
           <Rest>
+            <eid>s8Aq4xbd9eN_A1s0JjA2Z8K</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -1049,6 +1141,7 @@
       <Measure>
         <voice>
           <Rest>
+            <eid>CDweaoWKug_ojRa6xMIDVN</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -1057,6 +1150,7 @@
       <Measure>
         <voice>
           <Rest>
+            <eid>iCnOcWUBM3B_vX4YkU3rVXH</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -1065,6 +1159,7 @@
       <Measure>
         <voice>
           <Rest>
+            <eid>ddJgQ6f5vAG_zWEsGEmLx0K</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -1073,6 +1168,7 @@
       <Measure>
         <voice>
           <Rest>
+            <eid>ImXL33Nz5EK_2rMAZNCRjK</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -1083,10 +1179,12 @@
       <Measure>
         <voice>
           <TimeSig>
+            <eid>hcuYbENCAaB_HA160tmjDlI</eid>
             <sigN>4</sigN>
             <sigD>4</sigD>
             </TimeSig>
           <Rest>
+            <eid>pA/zaNwJo8J_Feo1ljiYSLB</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -1095,6 +1193,7 @@
       <Measure>
         <voice>
           <Rest>
+            <eid>j5yBIy3Q/AH_pJKdCs7UJJN</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -1103,6 +1202,7 @@
       <Measure>
         <voice>
           <Rest>
+            <eid>nT0BxkE2k5_q2mqgzMPglO</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -1111,6 +1211,7 @@
       <Measure>
         <voice>
           <Rest>
+            <eid>d5i2htCTJwG_EOdnO4P1rVJ</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -1119,6 +1220,7 @@
       <Measure>
         <voice>
           <Rest>
+            <eid>XM+HXCfu+CJ_cFWetpeq0xG</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -1127,6 +1229,7 @@
       <Measure>
         <voice>
           <Rest>
+            <eid>rQGqPaHknJN_No7FrDy6hs</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -1135,6 +1238,7 @@
       <Measure>
         <voice>
           <Rest>
+            <eid>/soRh5T0edG_5Y2erv7g4bB</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -1143,6 +1247,7 @@
       <Measure>
         <voice>
           <Rest>
+            <eid>bxEih59pzTK_f+Y8Q1nvj2K</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -1151,6 +1256,7 @@
       <Measure>
         <voice>
           <Rest>
+            <eid>pLaZcwqYOI_zQ2In/I9oeP</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -1159,6 +1265,7 @@
       <Measure>
         <voice>
           <Rest>
+            <eid>hDIFpmUIo+E_Zefj9FMHvxE</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -1167,6 +1274,7 @@
       <Measure>
         <voice>
           <Rest>
+            <eid>XU0K6SyJyGD_gsP8y7B7vjP</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -1175,6 +1283,7 @@
       <Measure>
         <voice>
           <Rest>
+            <eid>4s/vwE6Z3yN_pqu5N/sgofF</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -1185,10 +1294,12 @@
       <Measure>
         <voice>
           <TimeSig>
+            <eid>PbL7mPFr9yG_Bw89Cz747PK</eid>
             <sigN>4</sigN>
             <sigD>4</sigD>
             </TimeSig>
           <Rest>
+            <eid>DF9GDjXWUpD_lt8BeiPGydK</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -1197,6 +1308,7 @@
       <Measure>
         <voice>
           <Rest>
+            <eid>FTCEDhSBWVF_4IzMXLXYr3H</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -1205,6 +1317,7 @@
       <Measure>
         <voice>
           <Rest>
+            <eid>VTmolyptckH_KEHk2WXN3DC</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -1213,6 +1326,7 @@
       <Measure>
         <voice>
           <Rest>
+            <eid>kB4kszjpZsK_UByvtHwdBTH</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -1221,6 +1335,7 @@
       <Measure>
         <voice>
           <Rest>
+            <eid>9nZeIuWHdYB_kLRTBHOK7lB</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -1229,6 +1344,7 @@
       <Measure>
         <voice>
           <Rest>
+            <eid>V21aWnr2k5N_/ZbJRB53a7G</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -1237,6 +1353,7 @@
       <Measure>
         <voice>
           <Rest>
+            <eid>OkuJRUQIHYD_VpYM4YMAZwP</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -1245,6 +1362,7 @@
       <Measure>
         <voice>
           <Rest>
+            <eid>mvYEnjam6hC_qWgstFbR6JK</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -1253,6 +1371,7 @@
       <Measure>
         <voice>
           <Rest>
+            <eid>eU4XKy3THUG_33cPQ2a3y0J</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -1261,6 +1380,7 @@
       <Measure>
         <voice>
           <Rest>
+            <eid>vqT1gC0Nb+J_xVwJWaXnuuN</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -1269,6 +1389,7 @@
       <Measure>
         <voice>
           <Rest>
+            <eid>cLEHB/98CYC_qJ6BRy9EBUH</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -1277,6 +1398,7 @@
       <Measure>
         <voice>
           <Rest>
+            <eid>eh0Tx7WSTKB_0m0xQ1pZqwJ</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>

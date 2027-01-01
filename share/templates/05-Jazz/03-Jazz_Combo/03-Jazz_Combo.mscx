@@ -1,28 +1,29 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <museScore version="4.80">
+  <programVersion>4.8.0</programVersion>
+  <programRevision>07445eb</programRevision>
   <Score>
-    <LayerTag id="0" tag="default"></LayerTag>
-    <currentLayer>0</currentLayer>
+    <eid>4VCgGGRqrAH_uB2LF5erjlC</eid>
     <Division>480</Division>
     <showInvisible>1</showInvisible>
     <showUnprintable>1</showUnprintable>
     <showFrames>1</showFrames>
     <showMargins>0</showMargins>
+    <open>1</open>
     <metaTag name="arranger"></metaTag>
+    <metaTag name="audioComUrl"></metaTag>
     <metaTag name="composer"></metaTag>
     <metaTag name="copyright"></metaTag>
     <metaTag name="lyricist"></metaTag>
     <metaTag name="movementNumber"></metaTag>
     <metaTag name="movementTitle"></metaTag>
     <metaTag name="source"></metaTag>
+    <metaTag name="sourceRevisionId"></metaTag>
     <metaTag name="translator"></metaTag>
     <metaTag name="workNumber"></metaTag>
     <metaTag name="workTitle">Jazz Combo</metaTag>
     <Order id="jazz-combo">
       <name>Jazz Combo</name>
-      <instrument id="double-bass-plucked">
-        <family id="bass-guitars">Bass Guitars</family>
-        </instrument>
       <instrument id="alto-saxophone">
         <family id="saxophones">Saxophones</family>
         </instrument>
@@ -34,6 +35,12 @@
         </instrument>
       <instrument id="double-bass">
         <family id="contrabasses">Basses</family>
+        </instrument>
+      <instrument id="double-bass-plucked">
+        <family id="bass-guitars">Bass Guitars</family>
+        </instrument>
+      <instrument id="drum-kit-4">
+        <family id="drums">Drums</family>
         </instrument>
       <instrument id="drumset">
         <family id="drums">Drums</family>
@@ -68,16 +75,19 @@
       <unsorted group="pitched-percussion"/>
       <unsorted group="unpitched-percussion"/>
       </Order>
-    <Part>
-      <Staff id="1">
+    <Part id="1">
+      <eid>V43JhWu9mh_6x7ZWhN7d5J</eid>
+      <Staff>
+        <eid>VvDzLfJEL6G_XFCy2sgccoJ</eid>
         <StaffType group="pitched">
           <name>stdNormal</name>
           </StaffType>
         </Staff>
-      <trackName>Trumpet in B♭</trackName>
       <Instrument id="bb-trumpet">
-        <longName>Trumpet in B♭</longName>
-        <shortName>Tpt. in B♭</shortName>
+        <InstrumentLabel>
+          <longName>Trumpet in B♭</longName>
+          <shortName>Tpt. in B♭</shortName>
+          </InstrumentLabel>
         <trackName>Trumpet</trackName>
         <minPitchP>52</minPitchP>
         <maxPitchP>85</maxPitchP>
@@ -144,16 +154,19 @@
           </Channel>
         </Instrument>
       </Part>
-    <Part>
-      <Staff id="2">
+    <Part id="2">
+      <eid>AIwjnGjlrYJ_TGf2Ze9Twk</eid>
+      <Staff>
+        <eid>M6z97nxvgNC_3aimmEJhw6F</eid>
         <StaffType group="pitched">
           <name>stdNormal</name>
           </StaffType>
         </Staff>
-      <trackName>Alto Sax</trackName>
       <Instrument id="alto-saxophone">
-        <longName>Alto Sax</longName>
-        <shortName>A. Sax</shortName>
+        <InstrumentLabel>
+          <longName>Alto Sax</longName>
+          <shortName>A. Sax</shortName>
+          </InstrumentLabel>
         <trackName>Alto Saxophone</trackName>
         <minPitchP>49</minPitchP>
         <maxPitchP>92</maxPitchP>
@@ -212,18 +225,21 @@
           </Channel>
         </Instrument>
       </Part>
-    <Part>
-      <Staff id="3">
+    <Part id="3">
+      <eid>Qx5pJOc2Rb_SRbD2qLunIB</eid>
+      <Staff>
+        <eid>AyrJIu8Ee/O_OHeqN3xKwMN</eid>
         <StaffType group="pitched">
           <name>stdNormal</name>
           </StaffType>
         <defaultConcertClef>G8vb</defaultConcertClef>
         <defaultTransposingClef>G</defaultTransposingClef>
         </Staff>
-      <trackName>Tenor Sax</trackName>
       <Instrument id="tenor-saxophone">
-        <longName>Tenor Sax</longName>
-        <shortName>T. Sax</shortName>
+        <InstrumentLabel>
+          <longName>Tenor Sax</longName>
+          <shortName>T. Sax</shortName>
+          </InstrumentLabel>
         <trackName>Tenor Saxophone</trackName>
         <minPitchP>44</minPitchP>
         <maxPitchP>87</maxPitchP>
@@ -284,17 +300,20 @@
           </Channel>
         </Instrument>
       </Part>
-    <Part>
-      <Staff id="4">
+    <Part id="4">
+      <eid>HbPlYw5n7oK_tKNg7n3uB8O</eid>
+      <Staff>
+        <eid>OatMzZn933D_Rg76cNZQDUL</eid>
         <StaffType group="pitched">
           <name>stdNormal</name>
           </StaffType>
         <defaultClef>F</defaultClef>
         </Staff>
-      <trackName>Trombone</trackName>
       <Instrument id="trombone">
-        <longName>Trombone</longName>
-        <shortName>Tbn.</shortName>
+        <InstrumentLabel>
+          <longName>Trombone</longName>
+          <shortName>Tbn.</shortName>
+          </InstrumentLabel>
         <trackName>Trombone</trackName>
         <minPitchP>36</minPitchP>
         <maxPitchP>74</maxPitchP>
@@ -344,6 +363,7 @@
           <gateTime>100</gateTime>
           </Articulation>
         <Channel name="open">
+          <controller ctrl="0" value="0"/>
           <controller ctrl="32" value="17"/>
           <program value="57"/>
           <synti>Fluid</synti>
@@ -351,6 +371,7 @@
           <midiChannel>4</midiChannel>
           </Channel>
         <Channel name="mute">
+          <controller ctrl="0" value="0"/>
           <controller ctrl="32" value="17"/>
           <program value="59"/>
           <synti>Fluid</synti>
@@ -359,17 +380,20 @@
           </Channel>
         </Instrument>
       </Part>
-    <Part>
-      <Staff id="5">
+    <Part id="5">
+      <eid>8Zk3ImDdvCJ_gNM2p5DqmZM</eid>
+      <Staff>
+        <eid>VZyxt+Pb2oM_yg/FdlVC8rI</eid>
         <StaffType group="pitched">
           <name>stdNormal</name>
           </StaffType>
         <defaultClef>G8vb</defaultClef>
         </Staff>
-      <trackName>Guitar</trackName>
       <Instrument id="electric-guitar">
-        <longName>Guitar</longName>
-        <shortName>Gtr.</shortName>
+        <InstrumentLabel>
+          <longName>Guitar</longName>
+          <shortName>Gtr.</shortName>
+          </InstrumentLabel>
         <trackName>Electric Guitar</trackName>
         <minPitchP>40</minPitchP>
         <maxPitchP>88</maxPitchP>
@@ -377,6 +401,7 @@
         <maxPitchA>86</maxPitchA>
         <instrumentId>pluck.guitar.electric</instrumentId>
         <clef>G8vb</clef>
+        <glissandoStyle>portamento</glissandoStyle>
         <StringData>
           <frets>24</frets>
           <string>40</string>
@@ -386,8 +411,6 @@
           <string>59</string>
           <string>64</string>
           </StringData>
-        <singleNoteDynamics>0</singleNoteDynamics>
-        <glissandoStyle>portamento</glissandoStyle>
         <Articulation>
           <velocity>100</velocity>
           <gateTime>100</gateTime>
@@ -466,24 +489,32 @@
           </Channel>
         </Instrument>
       </Part>
-    <Part>
-      <Staff id="6">
+    <Part id="6">
+      <eid>ZdQ+wvw1jvH_YMTBTmV74vE</eid>
+      <Staff>
+        <eid>Kgt/dggIToC_Nsjh3bzN/dP</eid>
         <StaffType group="pitched">
           <name>stdNormal</name>
           </StaffType>
-        <bracket type="1" span="2" col="2"/>
+        <BracketItem>
+          <type>Brace</type>
+          <bracketSpan>2</bracketSpan>
+          <level>2</level>
+          </BracketItem>
         <barLineSpan>1</barLineSpan>
         </Staff>
-      <Staff id="7">
+      <Staff>
+        <eid>XAQk5+JsQMF_Gi7j7XiS3xG</eid>
         <StaffType group="pitched">
           <name>stdNormal</name>
           </StaffType>
         <defaultClef>F</defaultClef>
         </Staff>
-      <trackName>Piano</trackName>
       <Instrument id="piano">
-        <longName>Piano</longName>
-        <shortName>Piano</shortName>
+        <InstrumentLabel>
+          <longName>Piano</longName>
+          <shortName>Piano</shortName>
+          </InstrumentLabel>
         <trackName>Piano</trackName>
         <minPitchP>21</minPitchP>
         <maxPitchP>108</maxPitchP>
@@ -491,7 +522,6 @@
         <maxPitchA>108</maxPitchA>
         <instrumentId>keyboard.piano</instrumentId>
         <clef staff="2">F</clef>
-        <singleNoteDynamics>0</singleNoteDynamics>
         <Articulation>
           <velocity>100</velocity>
           <gateTime>95</gateTime>
@@ -540,18 +570,21 @@
           </Channel>
         </Instrument>
       </Part>
-    <Part>
-      <Staff id="8">
+    <Part id="7">
+      <eid>fHLbafmVKkI_DDZjNYgxH9H</eid>
+      <Staff>
+        <eid>Z/RJzz0V0CK_DKv3xnJzwfB</eid>
         <StaffType group="pitched">
           <name>stdNormal</name>
           </StaffType>
         <defaultConcertClef>F8vb</defaultConcertClef>
         <defaultTransposingClef>F</defaultTransposingClef>
         </Staff>
-      <trackName>Double Bass (plucked)</trackName>
       <Instrument id="double-bass-plucked">
-        <longName>Double Bass</longName>
-        <shortName>D. B.</shortName>
+        <InstrumentLabel>
+          <longName>Double Bass</longName>
+          <shortName>D. B.</shortName>
+          </InstrumentLabel>
         <trackName>Double Bass (plucked)</trackName>
         <minPitchP>28</minPitchP>
         <maxPitchP>67</maxPitchP>
@@ -641,8 +674,10 @@
           </Channel>
         </Instrument>
       </Part>
-    <Part>
-      <Staff id="9">
+    <Part id="8">
+      <eid>rV1I68VVjGN_E9MlKRVmHKP</eid>
+      <Staff>
+        <eid>FWZ7U2OggQL_SG61eRQHwCP</eid>
         <StaffType group="percussion">
           <name>perc5Line</name>
           <keysig>0</keysig>
@@ -650,12 +685,14 @@
         <defaultClef>PERC</defaultClef>
         </Staff>
       <Instrument id="drum-kit-4">
-      <longName>Drum Kit</longName>
-      <shortName>D. Kit</shortName>
-      <trackName>Drum Kit</trackName>
-      <instrumentId>drum.group.set</instrumentId>
-      <useDrumset>1</useDrumset>
-      <singleNoteDynamics>0</singleNoteDynamics>
+        <InstrumentLabel>
+          <longName>Drum Kit</longName>
+          <shortName>D. Kit</shortName>
+          </InstrumentLabel>
+        <trackName>Drum Kit</trackName>
+        <instrumentId>drum.group.set</instrumentId>
+        <useDrumset>1</useDrumset>
+        <percussionPanelColumns>8</percussionPanelColumns>
         <Drum pitch="36">
           <head>normal</head>
           <line>7</line>
@@ -734,7 +771,7 @@
           <panelRow>0</panelRow>
           <panelColumn>4</panelColumn>
           </Drum>
-        <Drum pitch="50"> 
+        <Drum pitch="50">
           <head>normal</head>
           <line>1</line>
           <voice>0</voice>
@@ -744,7 +781,7 @@
           <panelRow>0</panelRow>
           <panelColumn>6</panelColumn>
           </Drum>
-        <Drum pitch="51"> 
+        <Drum pitch="51">
           <head>cross</head>
           <line>0</line>
           <voice>0</voice>
@@ -764,6 +801,7 @@
           <panelColumn>2</panelColumn>
           </Drum>
         <clef>PERC</clef>
+        <singleNoteDynamics>0</singleNoteDynamics>
         <Articulation>
           <velocity>100</velocity>
           <gateTime>100</gateTime>
@@ -817,48 +855,61 @@
     <Staff id="1">
       <VBox>
         <height>10</height>
+        <eid>TIPPHtB56nC_LSZluyvlGpM</eid>
         <Text>
           <style>title</style>
+          <eid>4v+1XzPAAuP_e2i/uNqCuSF</eid>
           <text>Jazz Combo</text>
           </Text>
         </VBox>
       <Measure>
+        <eid>UXka27yQa1K_0JskhhLJwEM</eid>
         <voice>
           <KeySig>
-            <accidental>2</accidental>
+            <eid>UTH9DGSw7+C_uloyzk4yClO</eid>
+            <concertKey>0</concertKey>
             </KeySig>
           <TimeSig>
+            <eid>LRPADlGNPHP_pfp3hUitFGO</eid>
             <sigN>4</sigN>
             <sigD>4</sigD>
             </TimeSig>
           <Rest>
+            <eid>pbV66wrQsEB_piJfkswCP0C</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           </voice>
         </Measure>
       <Measure>
+        <eid>FtimoTfy68_KyZv3SHGpiH</eid>
         <voice>
           <Rest>
+            <eid>tEnneGo3vSJ_Ymx1OlxnhxG</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           </voice>
         </Measure>
       <Measure>
+        <eid>kfsuXVB1Q2L_MS9G/lwqQYF</eid>
         <voice>
           <Rest>
+            <eid>zu3Zk88Id8D_aEVHFT6PbAD</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
           </voice>
         </Measure>
       <Measure>
+        <eid>8IDUVG3LOXI_dRWJYhcuUgF</eid>
         <LayoutBreak>
+          <eid>+adayYjlEeK_yOuFEwcmsVM</eid>
           <subtype>line</subtype>
           </LayoutBreak>
         <voice>
           <Rest>
+            <eid>x4I2bNnQMwG_fQhqy3XUXDP</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -869,13 +920,16 @@
       <Measure>
         <voice>
           <KeySig>
-            <accidental>3</accidental>
+            <eid>8gjHUUew6RL_BTxQpY9cXnD</eid>
+            <concertKey>0</concertKey>
             </KeySig>
           <TimeSig>
+            <eid>MW0UWdOdkf_/ke8DPLnQwB</eid>
             <sigN>4</sigN>
             <sigD>4</sigD>
             </TimeSig>
           <Rest>
+            <eid>Rde61ISDfPP_FszPEaJbFzO</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -884,6 +938,7 @@
       <Measure>
         <voice>
           <Rest>
+            <eid>3Xe7f0bBdeI_Kchz5qqXJlH</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -892,6 +947,7 @@
       <Measure>
         <voice>
           <Rest>
+            <eid>ZSMinN+vqZH_aW3V7htICqD</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -900,6 +956,7 @@
       <Measure>
         <voice>
           <Rest>
+            <eid>IWTxfdu1u9H_2AqBh5vKq+F</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -910,13 +967,16 @@
       <Measure>
         <voice>
           <KeySig>
-            <accidental>2</accidental>
+            <eid>fBFDB8tz5FG_Z+x86tp1IYB</eid>
+            <concertKey>0</concertKey>
             </KeySig>
           <TimeSig>
+            <eid>qD84BEs90qH_2FROzfAgUzI</eid>
             <sigN>4</sigN>
             <sigD>4</sigD>
             </TimeSig>
           <Rest>
+            <eid>zHQVlo+AEcL_r3aQQ8VM5vB</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -925,6 +985,7 @@
       <Measure>
         <voice>
           <Rest>
+            <eid>eWEJWyYRE3I_aRXssghhhSN</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -933,6 +994,7 @@
       <Measure>
         <voice>
           <Rest>
+            <eid>QpvqCoUgYjJ_Nhff8cwSiBH</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -941,6 +1003,7 @@
       <Measure>
         <voice>
           <Rest>
+            <eid>6jFqNiks2wJ_JiR0pX7QhiO</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -951,10 +1014,12 @@
       <Measure>
         <voice>
           <TimeSig>
+            <eid>9aqC/2jnf3C_GMSDIOQvaeJ</eid>
             <sigN>4</sigN>
             <sigD>4</sigD>
             </TimeSig>
           <Rest>
+            <eid>CTLq07ZeYgC_32SCP09ncTB</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -963,6 +1028,7 @@
       <Measure>
         <voice>
           <Rest>
+            <eid>v96kKQ/5N3C_DuZxsVik5xB</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -971,6 +1037,7 @@
       <Measure>
         <voice>
           <Rest>
+            <eid>UtTNnA39sFI_NwBU9GRKEcH</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -979,6 +1046,7 @@
       <Measure>
         <voice>
           <Rest>
+            <eid>Uv4WI5GZXTI_5gS4OAuU9DB</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -989,10 +1057,12 @@
       <Measure>
         <voice>
           <TimeSig>
+            <eid>RyTP+N3U+YP_JZOXzTzoNlL</eid>
             <sigN>4</sigN>
             <sigD>4</sigD>
             </TimeSig>
           <Rest>
+            <eid>xinb7LW+m1O_URGBxdIXYoJ</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -1001,6 +1071,7 @@
       <Measure>
         <voice>
           <Rest>
+            <eid>k+LjEwZkCeD_nD0TNawuxjL</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -1009,6 +1080,7 @@
       <Measure>
         <voice>
           <Rest>
+            <eid>xBXqHgBOsbM_36sS6Ht4v7C</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -1017,6 +1089,7 @@
       <Measure>
         <voice>
           <Rest>
+            <eid>zhVbo16oBdB_pLSoyBhJfZK</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -1027,10 +1100,12 @@
       <Measure>
         <voice>
           <TimeSig>
+            <eid>Rw0LPHf/BoB_W9pso3bBO1L</eid>
             <sigN>4</sigN>
             <sigD>4</sigD>
             </TimeSig>
           <Rest>
+            <eid>sbkAlQWpu/_BVbEpFABcnP</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -1039,6 +1114,7 @@
       <Measure>
         <voice>
           <Rest>
+            <eid>o5c77ap43WD_GdZMiJtmKmH</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -1047,6 +1123,7 @@
       <Measure>
         <voice>
           <Rest>
+            <eid>nH6QfXn2Z8D_ZArlgCt7VcK</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -1055,6 +1132,7 @@
       <Measure>
         <voice>
           <Rest>
+            <eid>ad1gNcrxGuF_yx0aRDvZMVO</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -1065,10 +1143,12 @@
       <Measure>
         <voice>
           <TimeSig>
+            <eid>e4CHEIsIlXJ_Gi9CCWdI0fF</eid>
             <sigN>4</sigN>
             <sigD>4</sigD>
             </TimeSig>
           <Rest>
+            <eid>1pnhS9+RqTE_n5WHLs6ngTK</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -1077,6 +1157,7 @@
       <Measure>
         <voice>
           <Rest>
+            <eid>id0TPdhSKNN_8G4W3DvD/0G</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -1085,6 +1166,7 @@
       <Measure>
         <voice>
           <Rest>
+            <eid>Km/HKhQcRdC_aVBfgyAeTxH</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -1093,6 +1175,7 @@
       <Measure>
         <voice>
           <Rest>
+            <eid>terqbyOKuFM_/jWwNHwxVBN</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -1103,10 +1186,12 @@
       <Measure>
         <voice>
           <TimeSig>
+            <eid>lHH/EhqlNME_Erfz6Yu94lF</eid>
             <sigN>4</sigN>
             <sigD>4</sigD>
             </TimeSig>
           <Rest>
+            <eid>YCoQ6Nb2OjC_hGdIND5doMN</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -1115,6 +1200,7 @@
       <Measure>
         <voice>
           <Rest>
+            <eid>uc28qAcj10P_Pe5HWezy4EJ</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -1123,6 +1209,7 @@
       <Measure>
         <voice>
           <Rest>
+            <eid>Gib6L8sthBM_FurDf7c2XXB</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -1131,6 +1218,7 @@
       <Measure>
         <voice>
           <Rest>
+            <eid>LSCMA9mpX3L_C7Q4jOSZSqL</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -1141,10 +1229,12 @@
       <Measure>
         <voice>
           <TimeSig>
+            <eid>1f8C+zGqJoK_ZYn4dfRM3hL</eid>
             <sigN>4</sigN>
             <sigD>4</sigD>
             </TimeSig>
           <Rest>
+            <eid>CRW1/zPHsKD_xicKXOIvFS</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -1153,6 +1243,7 @@
       <Measure>
         <voice>
           <Rest>
+            <eid>58GuZA32kfG_uhODQSXQuPI</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -1161,6 +1252,7 @@
       <Measure>
         <voice>
           <Rest>
+            <eid>iyyfn/o61LH_YBfBNOamM6F</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>
@@ -1169,6 +1261,7 @@
       <Measure>
         <voice>
           <Rest>
+            <eid>+qmZwzkXBgI_f8PXl0JLg2I</eid>
             <durationType>measure</durationType>
             <duration>4/4</duration>
             </Rest>

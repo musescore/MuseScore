@@ -1,0 +1,520 @@
+{
+  "style": [
+    {
+      "templates": [
+        "02-Big_Band",
+        "01-Rock_Band",
+        "02-Bluegrass_Band",
+        "01-Concert_Band",
+        "02-Small_Concert_Band",
+        "03-Brass_Band",
+        "04-Marching_Band",
+        "05-Small_Marching_Band",
+        "07-Large_Pit_Percussion",
+        "08-Small_Pit_Percussion",
+        "09-European_Concert_Band",
+        "02-Symphony_Orchestra"
+      ],
+      "styles": [
+        "spatium"
+      ],
+      "reason": "Smaller staves, so that the systems fit in the height of the page."
+    },
+    {
+      "templates": [
+        "01-Jazz_Lead_Sheet"
+      ],
+      "styles": [
+        "spatium"
+      ],
+      "reason": "Slightly larger staves, common for single-staff and/or handwritten music."
+    },
+    {
+      "templates": [
+        "01-Jazz_Lead_Sheet"
+      ],
+      "styles": [
+        "enableIndentationOnFirstSystem"
+      ],
+      "reason": "All systems (including the first) usually start at the margin for lead sheets."
+    },
+    {
+      "templates": [
+        "04-SATB_Closed_Score",
+        "05-SATB_Closed_Score_+_Organ",
+        "06-SATB_Closed_Score_+_Piano",
+        "08-Barbershop_Ensemble_(TTBB)",
+        "09-Barbershop_Ensemble_(SSAA)",
+        "10-Barbershop_Ensemble_(SATB)",
+        "11-Liturgical_Unmetrical",
+        "12-Liturgical_Unmetrical_+_Organ",
+        "01-String_Quartet",
+        "02-Wind_Quartet",
+        "03-Wind_Quintet",
+        "04-Saxophone_Quartet",
+        "05-Brass_Quartet",
+        "06-Brass_Quintet"
+      ],
+      "styles": [
+        "subsSystemInstNameVisibility"
+      ],
+      "reason": "Choral and chamber music often shows names only on the first system."
+    },
+    {
+      "templates": [
+        "07-Voice_+_Piano"
+      ],
+      "styles": [
+        "firstSystemInstNameVisibility",
+        "subsSystemInstNameVisibility"
+      ],
+      "reason": "Songs for voice and piano are usually printed without instrument names."
+    },
+    {
+      "templates": [
+        "11-Liturgical_Unmetrical"
+      ],
+      "styles": [
+        "hideInstrumentNameIfOneInstrument"
+      ],
+      "reason": "The name is shown even though there is only one instrument."
+    },
+    {
+      "templates": [
+        "01-Jazz_Lead_Sheet",
+        "02-Big_Band",
+        "03-Jazz_Combo"
+      ],
+      "styleFiles": [
+        "MuseJazz.mss"
+      ],
+      "styles": [
+        "articulationFontFace",
+        "bendFontFace",
+        "chordSymbolAFontFace",
+        "chordSymbolBFontFace",
+        "composerFontFace",
+        "copyrightFontFace",
+        "defaultFontFace",
+        "expressionFontFace",
+        "fingeringFontFace",
+        "footerFontFace",
+        "frameFontFace",
+        "glissandoFontFace",
+        "groupBracketFontFace",
+        "hairpinFontFace",
+        "hammerOnPullOffTappingFontFace",
+        "harpPedalTextDiagramFontFace",
+        "headerFontFace",
+        "instrumentChangeFontFace",
+        "letRingFontFace",
+        "lhGuitarFingeringFontFace",
+        "longInstrumentFontFace",
+        "lyricistFontFace",
+        "lyricsEvenFontFace",
+        "lyricsOddFontFace",
+        "measureNumberAlternateFontFace",
+        "measureNumberFontFace",
+        "metronomeFontFace",
+        "mmRestRangeFontFace",
+        "musicalSymbolFont",
+        "musicalTextFont",
+        "nashvilleNumberFontFace",
+        "noteLineFontFace",
+        "ottavaFontFace",
+        "pageNumberFontFace",
+        "palmMuteFontFace",
+        "partInstrumentFontFace",
+        "pedalFontFace",
+        "rehearsalMarkFontFace",
+        "repeatLeftFontFace",
+        "repeatPlayCountFontFace",
+        "repeatRightFontFace",
+        "rhGuitarFingeringFontFace",
+        "shortInstrumentFontFace",
+        "staffTextFontFace",
+        "staveSharingLabelFontFace",
+        "stickingFontFace",
+        "stringNumberFontFace",
+        "subTitleFontFace",
+        "systemTextFontFace",
+        "systemTextLineFontFace",
+        "tempoChangeFontFace",
+        "tempoFontFace",
+        "textLineFontFace",
+        "titleFontFace",
+        "translatorFontFace",
+        "tupletFontFace",
+        "user1FontFace",
+        "user2FontFace",
+        "user3FontFace",
+        "user4FontFace",
+        "user5FontFace",
+        "user6FontFace",
+        "user7FontFace",
+        "user8FontFace",
+        "user9FontFace",
+        "user10FontFace",
+        "user11FontFace",
+        "user12FontFace",
+        "voltaFontFace",
+        "whammyBarFontFace"
+      ],
+      "reason": "Handwritten look: MuseJazz fonts for music and text."
+    },
+    {
+      "templates": [
+        "01-Jazz_Lead_Sheet",
+        "02-Big_Band",
+        "03-Jazz_Combo"
+      ],
+      "styleFiles": [
+        "MuseJazz.mss"
+      ],
+      "styles": [
+        "chordSymbolBFontStyle",
+        "expressionFontStyle",
+        "glissandoFontStyle",
+        "hairpinFontStyle",
+        "measureNumberAlternateFontStyle",
+        "measureNumberFontStyle",
+        "mmRestRangeFontStyle",
+        "rhGuitarFingeringFontStyle",
+        "tupletFontStyle"
+      ],
+      "reason": "No italics: the MuseJazz Text font has none, and its letters already lean a little."
+    },
+    {
+      "templates": [
+        "01-Jazz_Lead_Sheet",
+        "02-Big_Band",
+        "03-Jazz_Combo"
+      ],
+      "styleFiles": [
+        "MuseJazz.mss"
+      ],
+      "styles": [
+        "barWidth",
+        "dashBarWidth",
+        "doubleBarDistance",
+        "doubleBarWidth",
+        "endBarDistance",
+        "endBarWidth",
+        "glissandoLineWidth",
+        "hairpinLineWidth",
+        "ledgerLineLength",
+        "ledgerLineWidth",
+        "letRingLineWidth",
+        "lyricsLineThickness",
+        "noteLineWidth",
+        "ottavaLineWidth",
+        "palmMuteLineWidth",
+        "pedalLineWidth",
+        "repeatBarTips",
+        "repeatBarlineDotSeparation",
+        "slurEndWidth",
+        "slurMidWidth",
+        "staffLineWidth",
+        "stemWidth",
+        "systemTextLineLineWidth",
+        "tempoChangeLineWidth",
+        "textLineLineWidth",
+        "tieEndWidth",
+        "tieMidWidth",
+        "tupletBracketWidth",
+        "voltaLineWidth",
+        "whammyBarLineWidth"
+      ],
+      "reason": "Handwritten look: line thicknesses, barlines, ledger lines, slurs, ties and text lines that suit the MuseJazz font."
+    },
+    {
+      "templates": [
+        "01-Jazz_Lead_Sheet",
+        "02-Big_Band",
+        "03-Jazz_Combo"
+      ],
+      "styleFiles": [
+        "MuseJazz.mss"
+      ],
+      "styles": [
+        "tempoMusicalSymbolSize"
+      ],
+      "reason": "Smaller notes in metronome marks, as they are larger in MuseJazz Text than in the default font."
+    },
+    {
+      "templates": [
+        "01-Jazz_Lead_Sheet",
+        "02-Big_Band",
+        "03-Jazz_Combo"
+      ],
+      "styleFiles": [
+        "MuseJazz.mss"
+      ],
+      "styles": [
+        "chordDescriptionFile",
+        "chordStyle",
+        "chordSymbolAFontSize",
+        "chordSymbolBFontSize",
+        "harmonyParenUseSmuflSym"
+      ],
+      "reason": "Jazz chord symbols: the jazz chord style, larger symbols, and parentheses from the music font."
+    },
+    {
+      "styleFiles": [
+        "MSN/16mm_MSN.mss",
+        "MSN/18mm_MSN.mss",
+        "MSN/20mm_MSN.mss",
+        "MSN/22mm_MSN.mss",
+        "MSN/25mm_MSN.mss"
+      ],
+      "styles": [
+        "pageWidth",
+        "pageHeight",
+        "pagePrintableWidth",
+        "pageEvenLeftMargin",
+        "pageOddLeftMargin",
+        "pageEvenTopMargin",
+        "pageEvenBottomMargin",
+        "pageOddTopMargin",
+        "pageOddBottomMargin",
+        "staffUpperBorder",
+        "staffLowerBorder",
+        "systemFrameDistance",
+        "frameSystemDistance"
+      ],
+      "reason": "Landscape pages, so that there are fewer line changes to follow (A4 up to 18 mm, A3 above), with small margins and less space around the systems."
+    },
+    {
+      "styleFiles": [
+        "MSN/16mm_MSN.mss",
+        "MSN/18mm_MSN.mss",
+        "MSN/20mm_MSN.mss",
+        "MSN/22mm_MSN.mss",
+        "MSN/25mm_MSN.mss"
+      ],
+      "styles": [
+        "staffHeaderFooterPadding"
+      ],
+      "reason": "Space between the page number and the first measure number, as both are large."
+    },
+    {
+      "styleFiles": [
+        "MSN/16mm_MSN.mss",
+        "MSN/18mm_MSN.mss",
+        "MSN/20mm_MSN.mss",
+        "MSN/22mm_MSN.mss",
+        "MSN/25mm_MSN.mss"
+      ],
+      "styles": [
+        "spatium"
+      ],
+      "reason": "Large staves: the file name gives the height of the staff."
+    },
+    {
+      "styleFiles": [
+        "MSN/16mm_MSN.mss",
+        "MSN/18mm_MSN.mss",
+        "MSN/20mm_MSN.mss",
+        "MSN/22mm_MSN.mss",
+        "MSN/25mm_MSN.mss"
+      ],
+      "styles": [
+        "articulationFontFace",
+        "bendFontFace",
+        "chordSymbolAFontFace",
+        "chordSymbolBFontFace",
+        "composerFontFace",
+        "copyrightFontFace",
+        "defaultFontFace",
+        "expressionFontFace",
+        "fingeringFontFace",
+        "footerFontFace",
+        "frameFontFace",
+        "glissandoFontFace",
+        "groupBracketFontFace",
+        "hairpinFontFace",
+        "hammerOnPullOffTappingFontFace",
+        "harpPedalTextDiagramFontFace",
+        "headerFontFace",
+        "instrumentChangeFontFace",
+        "letRingFontFace",
+        "lhGuitarFingeringFontFace",
+        "longInstrumentFontFace",
+        "lyricistFontFace",
+        "lyricsEvenFontFace",
+        "lyricsOddFontFace",
+        "measureNumberAlternateFontFace",
+        "measureNumberFontFace",
+        "metronomeFontFace",
+        "mmRestRangeFontFace",
+        "nashvilleNumberFontFace",
+        "noteLineFontFace",
+        "ottavaFontFace",
+        "pageNumberFontFace",
+        "palmMuteFontFace",
+        "partInstrumentFontFace",
+        "pedalFontFace",
+        "rehearsalMarkFontFace",
+        "repeatLeftFontFace",
+        "repeatPlayCountFontFace",
+        "repeatRightFontFace",
+        "rhGuitarFingeringFontFace",
+        "shortInstrumentFontFace",
+        "staffTextFontFace",
+        "staveSharingLabelFontFace",
+        "stickingFontFace",
+        "stringNumberFontFace",
+        "subTitleFontFace",
+        "systemTextFontFace",
+        "systemTextLineFontFace",
+        "tempoChangeFontFace",
+        "tempoFontFace",
+        "textLineFontFace",
+        "titleFontFace",
+        "translatorFontFace",
+        "tupletFontFace",
+        "user1FontFace",
+        "user2FontFace",
+        "user3FontFace",
+        "user4FontFace",
+        "user5FontFace",
+        "user6FontFace",
+        "user7FontFace",
+        "user8FontFace",
+        "user9FontFace",
+        "user10FontFace",
+        "user11FontFace",
+        "user12FontFace",
+        "voltaFontFace",
+        "whammyBarFontFace"
+      ],
+      "reason": "A sans serif font for all text, which is easier to read with low vision."
+    },
+    {
+      "styleFiles": [
+        "MSN/16mm_MSN.mss",
+        "MSN/18mm_MSN.mss",
+        "MSN/20mm_MSN.mss",
+        "MSN/22mm_MSN.mss",
+        "MSN/25mm_MSN.mss"
+      ],
+      "styles": [
+        "composerFontSize",
+        "composerFontStyle",
+        "composerMusicalSymbolSize",
+        "copyrightFontSize",
+        "copyrightMusicalSymbolSize",
+        "dynamicsMusicalSymbolSize",
+        "expressionFontSize",
+        "expressionMusicalSymbolSize",
+        "fingeringFontSize",
+        "fingeringFontStyle",
+        "fingeringMusicalSymbolSize",
+        "footerFontSize",
+        "footerMusicalSymbolSize",
+        "footerOffset",
+        "frameFontSize",
+        "frameMusicalSymbolSize",
+        "headerFontSize",
+        "headerMusicalSymbolSize",
+        "lyricistFontSize",
+        "lyricistMusicalSymbolSize",
+        "lyricsMinBottomDistance",
+        "measureNumberAlternateFontSize",
+        "measureNumberAlternateMusicalSymbolSize",
+        "measureNumberFontSize",
+        "measureNumberMusicalSymbolSize",
+        "metronomeFontSize",
+        "metronomeMusicalSymbolSize",
+        "mmRestRangeFontSize",
+        "mmRestRangeMusicalSymbolSize",
+        "ottavaFontSize",
+        "pageNumberFontSize",
+        "pageNumberMusicalSymbolSize",
+        "partInstrumentFontSize",
+        "partInstrumentMusicalSymbolSize",
+        "staffTextFontSize",
+        "staffTextFontStyle",
+        "staffTextMusicalSymbolSize",
+        "staffTextPosAbove",
+        "subTitleFontSize",
+        "subTitleMusicalSymbolSize",
+        "subTitleOffset",
+        "systemTextFontSize",
+        "systemTextMusicalSymbolSize",
+        "titleFontSize",
+        "titleFontStyle",
+        "titleMusicalSymbolSize",
+        "translatorFontSize",
+        "translatorMusicalSymbolSize",
+        "tupletFontStyle"
+      ],
+      "reason": "Text of at least 16 points, bolder where it matters most, with symbols of the same size, and distances that suit it."
+    },
+    {
+      "styleFiles": [
+        "MSN/16mm_MSN.mss",
+        "MSN/18mm_MSN.mss",
+        "MSN/20mm_MSN.mss",
+        "MSN/22mm_MSN.mss",
+        "MSN/25mm_MSN.mss"
+      ],
+      "styles": [
+        "chordSymbolBFontStyle",
+        "expressionFontStyle",
+        "glissandoFontStyle",
+        "hairpinFontStyle",
+        "measureNumberAlternateFontStyle",
+        "measureNumberFontStyle",
+        "mmRestRangeFontStyle",
+        "rhGuitarFingeringFontStyle"
+      ],
+      "reason": "No italics, which are harder to read with low vision."
+    },
+    {
+      "styleFiles": [
+        "MSN/16mm_MSN.mss",
+        "MSN/18mm_MSN.mss",
+        "MSN/20mm_MSN.mss",
+        "MSN/22mm_MSN.mss",
+        "MSN/25mm_MSN.mss"
+      ],
+      "styles": [
+        "articulationMag",
+        "barWidth",
+        "beamWidth",
+        "dashBarWidth",
+        "dotMag",
+        "doubleBarDistance",
+        "doubleBarWidth",
+        "endBarDistance",
+        "glissandoLineWidth",
+        "hairpinLineWidth",
+        "ledgerLineWidth",
+        "letRingLineWidth",
+        "lyricsDashLineThickness",
+        "lyricsLineThickness",
+        "minTieLength",
+        "noteLineWidth",
+        "ottavaLineWidth",
+        "palmMuteLineWidth",
+        "pedalLineWidth",
+        "slurDottedWidth",
+        "slurEndWidth",
+        "slurMidWidth",
+        "staffLineWidth",
+        "stemWidth",
+        "systemTextLineLineWidth",
+        "tempoChangeLineWidth",
+        "textLineLineWidth",
+        "tieDottedWidth",
+        "tieEndWidth",
+        "tieMidWidth",
+        "tupletBracketWidth",
+        "voltaLineWidth",
+        "whammyBarLineWidth"
+      ],
+      "reason": "Thicker lines, larger dots and articulations, and longer ties, which are easier to see."
+    }
+  ]
+}
