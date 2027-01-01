@@ -28,14 +28,27 @@
 
 #include "engraving/tests/utils/scorerw.h"
 
+#include "async/asyncable.h"
+
+#include "engraving/dom/box.h"
+#include "engraving/dom/bracket.h"
+#include "engraving/dom/bracketitem.h"
 #include "engraving/dom/dummyparent.h"
 #include "engraving/dom/factory.h"
+#include "engraving/dom/harmony.h"
 #include "engraving/dom/instrchange.h"
 #include "engraving/dom/instrtemplate.h"
 #include "engraving/dom/masterscore.h"
 #include "engraving/dom/measure.h"
+#include "engraving/dom/measurenumber.h"
 #include "engraving/dom/mscore.h"
 #include "engraving/dom/segment.h"
+#include "engraving/dom/slur.h"
+#include "engraving/dom/staff.h"
+#include "engraving/dom/stafftext.h"
+#include "engraving/dom/stem.h"
+#include "engraving/dom/system.h"
+#include "engraving/editing/transaction/undostack.h"
 
 #include "notation/inotationinteraction.h"
 #include "notation/inotationselection.h"
@@ -43,6 +56,7 @@
 #include "notation/internal/notation.h"
 #include "notation/tests/mocks/notationconfigurationmock.h"
 #include "notation/tests/mocks/selectinstrumentsscenariomock.h"
+#include "notation/types/editinputtypes.h"
 
 using namespace ::testing;
 using namespace muse;
@@ -53,6 +67,23 @@ namespace {
 const muse::io::path_t TEST_SCORE_PATH("data/test.mscx");
 const std::string TEST_MODULE("notation_utests");
 const modularity::IoCID TEST_CONTEXT_ID = 1;
+
+int signOf(double value)
+{
+    return (value > 0.0 ? 1 : 0) - (value < 0.0 ? 1 : 0);
+}
+
+struct ArrowMoveParam {
+    KeyboardKey key;
+    int xSign;
+    int ySign;
+};
+
+struct QuoteParam {
+    String text;
+    int key;
+    String expected;
+};
 }
 
 class Notation_NotationInteractionTests : public ::testing::Test
@@ -105,6 +136,89 @@ protected:
     void selectFirstMeasure()
     {
         m_notation->interaction()->select({ score()->firstMeasure() }, SelectType::SINGLE);
+    }
+
+    StaffText* makeStaffText()
+    {
+        Segment* segment = score()->firstMeasure()->first(SegmentType::ChordRest);
+        if (!segment) {
+            return nullptr;
+        }
+        StaffText* text = Factory::createStaffText(segment);
+        text->setTrack(0);
+        text->setXmlText(u"Hello");
+        score()->startCmd(TranslatableString::untranslatable("NotationInteraction tests"));
+        score()->undoAddElement(text);
+        score()->endCmd();
+        score()->doLayout();
+        return text;
+    }
+
+    Harmony* makeHarmony()
+    {
+        Segment* segment = score()->firstMeasure()->first(SegmentType::ChordRest);
+        if (!segment) {
+            return nullptr;
+        }
+        Harmony* harmony = Factory::createHarmony(segment);
+        harmony->setTrack(0);
+        harmony->setXmlText(u"C");
+        score()->startCmd(TranslatableString::untranslatable("NotationInteraction tests"));
+        score()->undoAddElement(harmony);
+        score()->endCmd();
+        score()->doLayout();
+        return harmony;
+    }
+
+    EngravingItem* firstSpannerSegment(bool hairpin)
+    {
+        for (Spanner* spanner : score()->spannerList()) {
+            if ((hairpin && spanner->isHairpin()) || (!hairpin && spanner->isSlur())) {
+                return spanner->spannerSegments().empty() ? nullptr : spanner->spannerSegments().front();
+            }
+        }
+        return nullptr;
+    }
+
+    Bracket* firstBracket()
+    {
+        for (System* system : score()->systems()) {
+            if (!system->brackets().empty()) {
+                return system->brackets().front();
+            }
+        }
+        return nullptr;
+    }
+
+    Bracket* makeBracket()
+    {
+        if (Bracket* bracket = firstBracket()) {
+            return bracket;
+        }
+        BracketItem* bracketItem = Factory::createBracketItem(score()->staff(0), BracketType::BRACE, 1);
+        bracketItem->setStartStaffIdx(0);
+        bracketItem->setColumn(0);
+        score()->brackets(0).push_back(bracketItem);
+        score()->doLayout();
+        return firstBracket();
+    }
+
+    Note* firstNote()
+    {
+        Segment* segment = score()->firstMeasure()->first(SegmentType::ChordRest);
+        if (!segment || !segment->element(0)->isChord()) {
+            return nullptr;
+        }
+        return toChord(segment->element(0))->upNote();
+    }
+
+    Stem* firstStem()
+    {
+        Segment* segment = score()->firstMeasure()->first(SegmentType::ChordRest);
+        if (!segment || !segment->element(0)->isChord()) {
+            return nullptr;
+        }
+        return toChord(segment->element(0))->stem();
     }
 
     InstrumentChange* findInstrumentChange() const
@@ -411,4 +525,1287 @@ TEST_F(Notation_NotationInteractionTests, ChangeLeadingSpace_NothingSelected)
 
     EXPECT_FALSE(m_notation->interaction()->changeLeadingSpace(MoveDirection::Right, false));
     EXPECT_FALSE(m_notation->undoStack()->canUndo());
+}
+
+TEST_F(Notation_NotationInteractionTests, IsTextSelected_NothingSelected_IsFalse)
+{
+    m_notation->interaction()->clearSelection();
+    ASSERT_EQ(m_notation->interaction()->selection()->element(), nullptr);
+
+    EXPECT_FALSE(m_notation->interaction()->isTextSelected());
+}
+
+TEST_F(Notation_NotationInteractionTests, IsTextSelected_NoteSelected_IsFalse)
+{
+    m_notation->interaction()->select({ firstNote() }, SelectType::SINGLE);
+    ASSERT_TRUE(m_notation->interaction()->selection()->element()->isNote());
+
+    EXPECT_FALSE(m_notation->interaction()->isTextSelected());
+}
+
+TEST_F(Notation_NotationInteractionTests, IsTextSelected_TextSelected_IsTrue)
+{
+    StaffText* text = makeStaffText();
+    m_notation->interaction()->select({ text }, SelectType::SINGLE);
+    ASSERT_EQ(m_notation->interaction()->selection()->element(), text);
+
+    EXPECT_TRUE(m_notation->interaction()->isTextSelected());
+}
+
+TEST_F(Notation_NotationInteractionTests, IsTextEditingStarted_NoteBeingEdited_IsFalse)
+{
+    m_notation->interaction()->startEditElement(firstNote());
+    ASSERT_TRUE(m_notation->interaction()->isEditingElement());
+
+    EXPECT_FALSE(m_notation->interaction()->isTextEditingStarted());
+}
+
+TEST_F(Notation_NotationInteractionTests, IsTextEditingStarted_EditElementWithCursorNotEditing_IsFalse)
+{
+    StaffText* text = makeStaffText();
+    m_notation->interaction()->startEditText(text);
+    ASSERT_TRUE(m_notation->interaction()->isTextEditingStarted());
+    ASSERT_TRUE(text->cursor());
+    ASSERT_TRUE(text->cursor()->editing());
+
+    text->cursor()->endEdit();
+    ASSERT_FALSE(text->cursor()->editing());
+
+    EXPECT_TRUE(m_notation->interaction()->isEditingElement());
+    EXPECT_FALSE(m_notation->interaction()->isTextEditingStarted());
+}
+
+TEST_F(Notation_NotationInteractionTests, TextEditingAllowed_NullElement_IsFalse)
+{
+    EXPECT_FALSE(m_notation->interaction()->textEditingAllowed(nullptr));
+}
+
+TEST_F(Notation_NotationInteractionTests, TextEditingAllowed_NonEditableText_IsFalse)
+{
+    std::unique_ptr<MeasureNumber> measureNumber(new MeasureNumber(score()->firstMeasure()));
+    ASSERT_TRUE(measureNumber->isTextBase());
+    ASSERT_FALSE(measureNumber->isEditable());
+
+    EXPECT_FALSE(m_notation->interaction()->textEditingAllowed(measureNumber.get()));
+}
+
+TEST_F(Notation_NotationInteractionTests, TextEditingAllowed_TBox_IsTrue)
+{
+    std::unique_ptr<TBox> tbox(Factory::createTBox(score()));
+    ASSERT_TRUE(tbox->isTBox());
+    ASSERT_TRUE(tbox->isEditable());
+
+    EXPECT_TRUE(m_notation->interaction()->textEditingAllowed(tbox.get()));
+}
+
+TEST_F(Notation_NotationInteractionTests, TextEditingAllowed_Note_IsFalse)
+{
+    Note* note = firstNote();
+    ASSERT_TRUE(note->isEditable());
+    ASSERT_FALSE(note->isTextBase());
+    ASSERT_FALSE(note->isTBox());
+
+    EXPECT_FALSE(m_notation->interaction()->textEditingAllowed(note));
+}
+
+TEST_F(Notation_NotationInteractionTests, TextEditingAllowed_EditableText_IsTrue)
+{
+    StaffText* text = makeStaffText();
+    ASSERT_TRUE(text->isTextBase());
+    ASSERT_TRUE(text->isEditable());
+
+    EXPECT_TRUE(m_notation->interaction()->textEditingAllowed(text));
+}
+
+TEST_F(Notation_NotationInteractionTests, StartEditText_NullElement_DoesNothing)
+{
+    m_notation->interaction()->select({ firstNote() }, SelectType::SINGLE);
+
+    int editingElementChanged = 0;
+    int textEditingStarted = 0;
+    int textEditingChanged = 0;
+    async::Asyncable receiver;
+    m_notation->interaction()->isEditingElementChanged().onNotify(&receiver, [&editingElementChanged]() { ++editingElementChanged; });
+    m_notation->interaction()->textEditingStarted().onNotify(&receiver, [&textEditingStarted]() { ++textEditingStarted; });
+    m_notation->interaction()->textEditingChanged().onNotify(&receiver, [&textEditingChanged]() { ++textEditingChanged; });
+
+    m_notation->interaction()->startEditText(nullptr);
+
+    EXPECT_EQ(editingElementChanged, 0);
+    EXPECT_EQ(textEditingStarted, 0);
+    EXPECT_EQ(textEditingChanged, 0);
+    EXPECT_FALSE(m_notation->interaction()->isTextEditingStarted());
+    EXPECT_EQ(m_notation->interaction()->editedText(), nullptr);
+}
+
+TEST_F(Notation_NotationInteractionTests, StartEditText_TBox_EditsItsInnerText)
+{
+    std::unique_ptr<TBox> tbox(Factory::createTBox(score()));
+    tbox->text()->setPlainText(u"Frame");
+
+    m_notation->interaction()->startEditText(tbox.get());
+
+    EXPECT_EQ(m_notation->interaction()->editedText(), tbox->text());
+    EXPECT_TRUE(m_notation->interaction()->isTextEditingStarted());
+}
+
+TEST_F(Notation_NotationInteractionTests, StartEditText_UnselectedText_SelectsItFirst)
+{
+    StaffText* text = makeStaffText();
+    m_notation->interaction()->clearSelection();
+    ASSERT_NE(m_notation->interaction()->selection()->element(), text);
+
+    m_notation->interaction()->startEditText(text);
+
+    EXPECT_EQ(m_notation->interaction()->selection()->element(), text);
+    EXPECT_TRUE(m_notation->interaction()->selection()->isSingle());
+    EXPECT_TRUE(m_notation->interaction()->isTextEditingStarted());
+}
+
+TEST_F(Notation_NotationInteractionTests, StartEditText_TextAmongMultipleSelected_SelectsItSingleFirst)
+{
+    StaffText* text = makeStaffText();
+    m_notation->interaction()->select({ text }, SelectType::SINGLE);
+    m_notation->interaction()->select({ firstNote() }, SelectType::ADD);
+    ASSERT_EQ(m_notation->interaction()->selection()->elements().size(), 2u);
+    ASSERT_NE(m_notation->interaction()->selection()->element(), text);
+
+    int selectionChanged = 0;
+    async::Asyncable receiver;
+    m_notation->interaction()->selectionChanged().onNotify(&receiver, [&selectionChanged]() { ++selectionChanged; });
+
+    m_notation->interaction()->startEditText(text);
+
+    EXPECT_EQ(m_notation->interaction()->selection()->element(), text);
+    EXPECT_EQ(m_notation->interaction()->selection()->elements().size(), 1u);
+    EXPECT_TRUE(m_notation->interaction()->selection()->isSingle());
+    EXPECT_EQ(selectionChanged, 1);
+    EXPECT_TRUE(m_notation->interaction()->isTextEditingStarted());
+}
+
+TEST_F(Notation_NotationInteractionTests, StartEditText_Text_BindsCursorToClickAndNotifiesOnce)
+{
+    StaffText* text = makeStaffText();
+    const RectF bbox = text->canvasBoundingRect();
+    ASSERT_TRUE(bbox.isValid());
+    const PointF click(bbox.right() - 1.0, bbox.top() + 1.0);
+
+    int editingElementChanged = 0;
+    int textEditingStarted = 0;
+    int textEditingChanged = 0;
+    async::Asyncable receiver;
+    m_notation->interaction()->isEditingElementChanged().onNotify(&receiver, [&editingElementChanged]() { ++editingElementChanged; });
+    m_notation->interaction()->textEditingStarted().onNotify(&receiver, [&textEditingStarted]() { ++textEditingStarted; });
+    m_notation->interaction()->textEditingChanged().onNotify(&receiver, [&textEditingChanged]() { ++textEditingChanged; });
+
+    m_notation->interaction()->startEditText(text, click);
+
+    EXPECT_TRUE(m_notation->interaction()->isTextEditingStarted());
+    EXPECT_EQ(m_notation->interaction()->editedText(), text);
+    ASSERT_TRUE(text->cursor());
+    EXPECT_EQ(text->cursor()->row(), 0u);
+    EXPECT_GT(text->cursor()->column(), 0u);
+    EXPECT_EQ(editingElementChanged, 1);
+    EXPECT_EQ(textEditingStarted, 1);
+    EXPECT_EQ(textEditingChanged, 1);
+}
+
+TEST_F(Notation_NotationInteractionTests, StartEditText_RestartAfterPreedit_LeavesPreeditInText)
+{
+    StaffText* text = makeStaffText();
+    m_notation->interaction()->startEditText(text);
+    ASSERT_TRUE(m_notation->interaction()->isTextEditingStarted());
+
+    EditTextInput preedit;
+    preedit.preeditString = u"ab";
+    ASSERT_TRUE(m_notation->interaction()->editText(preedit));
+
+    const RectF bbox = text->canvasBoundingRect();
+    ASSERT_TRUE(bbox.isValid());
+    m_notation->interaction()->startEditText(text, PointF(bbox.right() - 1.0, bbox.top() + 1.0));
+    ASSERT_TRUE(m_notation->interaction()->isTextEditingStarted());
+    ASSERT_TRUE(text->cursor());
+    ASSERT_GT(text->cursor()->column(), 0u);
+
+    EditTextInput commit;
+    commit.commitString = u"X";
+    ASSERT_TRUE(m_notation->interaction()->editText(commit));
+    EXPECT_EQ(text->plainText(), u"abHelloX");
+}
+
+TEST_F(Notation_NotationInteractionTests, StartEditText_AlreadySelectedText_PreservesPendingSelectionChanged)
+{
+    StaffText* text = makeStaffText();
+    m_notation->interaction()->select({ text }, SelectType::SINGLE);
+    ASSERT_EQ(m_notation->interaction()->selection()->element(), text);
+    score()->setSelectionChanged(true);
+
+    int selectionChanged = 0;
+    async::Asyncable receiver;
+    m_notation->interaction()->selectionChanged().onNotify(&receiver, [&selectionChanged]() { ++selectionChanged; });
+
+    m_notation->interaction()->startEditText(text);
+
+    EXPECT_EQ(selectionChanged, 0);
+    EXPECT_TRUE(score()->selectionChanged());
+    EXPECT_EQ(m_notation->interaction()->selection()->element(), text);
+    EXPECT_TRUE(m_notation->interaction()->isTextEditingStarted());
+}
+
+TEST_F(Notation_NotationInteractionTests, EditText_NotEditing_ReturnsFalse)
+{
+    EditTextInput input;
+    input.commitString = u"X";
+
+    EXPECT_FALSE(m_notation->interaction()->editText(input));
+}
+
+TEST_F(Notation_NotationInteractionTests, EditText_CommitAndPreeditInSameInput_CommitWins)
+{
+    StaffText* text = makeStaffText();
+    m_notation->interaction()->startEditText(text);
+    ASSERT_TRUE(m_notation->interaction()->isTextEditingStarted());
+
+    EditTextInput input;
+    input.commitString = u"X";
+    input.preeditString = u"ab";
+
+    EXPECT_TRUE(m_notation->interaction()->editText(input));
+    EXPECT_EQ(text->plainText(), u"XHello");
+}
+
+TEST_F(Notation_NotationInteractionTests, EditText_SecondPreedit_ReplacesFirstPreedit)
+{
+    StaffText* text = makeStaffText();
+    m_notation->interaction()->startEditText(text);
+    ASSERT_TRUE(m_notation->interaction()->isTextEditingStarted());
+
+    EditTextInput firstPreedit;
+    firstPreedit.preeditString = u"ab";
+    EXPECT_TRUE(m_notation->interaction()->editText(firstPreedit));
+
+    EditTextInput secondPreedit;
+    secondPreedit.preeditString = u"c";
+    EXPECT_TRUE(m_notation->interaction()->editText(secondPreedit));
+
+    EXPECT_EQ(text->plainText(), u"cHello");
+}
+
+TEST_F(Notation_NotationInteractionTests, EditText_PreeditThenCursorMovedToStart_CommitKeepsPreedit)
+{
+    StaffText* text = makeStaffText();
+    m_notation->interaction()->startEditText(text);
+    ASSERT_TRUE(m_notation->interaction()->isTextEditingStarted());
+
+    EditTextInput preedit;
+    preedit.preeditString = u"ab";
+    ASSERT_TRUE(m_notation->interaction()->editText(preedit));
+    ASSERT_TRUE(text->cursor());
+    ASSERT_GT(text->cursor()->column(), 0u);
+
+    EditKeyInput home;
+    home.key = Key_Home;
+    ASSERT_TRUE(m_notation->interaction()->editElement(home));
+    ASSERT_EQ(text->cursor()->column(), 0u);
+
+    EditTextInput commit;
+    commit.commitString = u"X";
+
+    EXPECT_TRUE(m_notation->interaction()->editText(commit));
+    EXPECT_EQ(text->plainText(), u"XabHello");
+}
+
+TEST_F(Notation_NotationInteractionTests, EditText_Commit_IsOneUndoStep)
+{
+    StaffText* text = makeStaffText();
+    m_notation->interaction()->startEditText(text);
+    ASSERT_TRUE(m_notation->interaction()->isTextEditingStarted());
+    const size_t actionsBefore = m_notation->undoStack()->undoRedoActionCount();
+
+    EditTextInput input;
+    input.commitString = u"X";
+    ASSERT_TRUE(m_notation->interaction()->editText(input));
+    EXPECT_EQ(text->plainText(), u"XHello");
+    EXPECT_EQ(m_notation->undoStack()->undoRedoActionCount(), actionsBefore + 1);
+    EXPECT_FALSE(score()->undoStack()->hasActiveTransaction());
+
+    m_notation->undoStack()->undo(nullptr);
+    EXPECT_EQ(text->plainText(), u"Hello");
+}
+
+TEST_F(Notation_NotationInteractionTests, EditText_SecondCommitAfterPreedit_DoesNotRemovePreeditAgain)
+{
+    StaffText* text = makeStaffText();
+    m_notation->interaction()->startEditText(text);
+    ASSERT_TRUE(m_notation->interaction()->isTextEditingStarted());
+
+    EditTextInput preedit;
+    preedit.preeditString = u"ab";
+    ASSERT_TRUE(m_notation->interaction()->editText(preedit));
+
+    EditTextInput firstCommit;
+    firstCommit.commitString = u"X";
+    ASSERT_TRUE(m_notation->interaction()->editText(firstCommit));
+    EXPECT_EQ(text->plainText(), u"XHello");
+
+    EditTextInput secondCommit;
+    secondCommit.commitString = u"Y";
+    ASSERT_TRUE(m_notation->interaction()->editText(secondCommit));
+    EXPECT_EQ(text->plainText(), u"XYHello");
+}
+
+TEST_F(Notation_NotationInteractionTests, EditText_Preedit_NotifiesTextEditingChangedOnce)
+{
+    StaffText* text = makeStaffText();
+    m_notation->interaction()->startEditText(text);
+    ASSERT_TRUE(m_notation->interaction()->isTextEditingStarted());
+
+    int textEditingChanged = 0;
+    async::Asyncable receiver;
+    m_notation->interaction()->textEditingChanged().onNotify(&receiver, [&textEditingChanged]() { ++textEditingChanged; });
+
+    EditTextInput preedit;
+    preedit.preeditString = u"ab";
+    ASSERT_TRUE(m_notation->interaction()->editText(preedit));
+
+    EXPECT_EQ(textEditingChanged, 1);
+}
+
+TEST_F(Notation_NotationInteractionTests, EditText_WhileNoteIsBeingEdited_ReturnsFalseAndAddsNoUndoStep)
+{
+    m_notation->interaction()->startEditElement(firstNote());
+    ASSERT_TRUE(m_notation->interaction()->isEditingElement());
+    ASSERT_FALSE(m_notation->interaction()->isTextEditingStarted());
+    const size_t actionsBefore = m_notation->undoStack()->undoRedoActionCount();
+
+    EditTextInput input;
+    input.commitString = u"X";
+    input.preeditString = u"ab";
+
+    EXPECT_FALSE(m_notation->interaction()->editText(input));
+    EXPECT_EQ(m_notation->undoStack()->undoRedoActionCount(), actionsBefore);
+    EXPECT_FALSE(m_notation->interaction()->isTextEditingStarted());
+}
+
+TEST_F(Notation_NotationInteractionTests, EditText_Preedit_DoesNotCreateUndoStep)
+{
+    StaffText* text = makeStaffText();
+    m_notation->interaction()->startEditText(text);
+    ASSERT_TRUE(m_notation->interaction()->isTextEditingStarted());
+    const size_t actionsBefore = m_notation->undoStack()->undoRedoActionCount();
+
+    EditTextInput preedit;
+    preedit.preeditString = u"ab";
+
+    EXPECT_TRUE(m_notation->interaction()->editText(preedit));
+    EXPECT_EQ(text->plainText(), u"abHello");
+    EXPECT_EQ(m_notation->undoStack()->undoRedoActionCount(), actionsBefore);
+}
+
+TEST_F(Notation_NotationInteractionTests, EditText_PreeditOnSecondLine_SecondPreeditReplacesFirstPreedit)
+{
+    StaffText* text = makeStaffText();
+    m_notation->interaction()->startEditText(text);
+    ASSERT_TRUE(m_notation->interaction()->isTextEditingStarted());
+
+    EditKeyInput enter;
+    enter.key = Key_Enter;
+    ASSERT_TRUE(m_notation->interaction()->editElement(enter));
+    ASSERT_TRUE(text->cursor());
+    ASSERT_EQ(text->cursor()->row(), 1u);
+
+    EditKeyInput c;
+    c.key = 'c';
+    c.text = u"c";
+    ASSERT_TRUE(m_notation->interaction()->editElement(c));
+    ASSERT_EQ(text->cursor()->column(), 1u);
+
+    EditTextInput firstPreedit;
+    firstPreedit.preeditString = u"ab";
+    ASSERT_TRUE(m_notation->interaction()->editText(firstPreedit));
+    ASSERT_EQ(text->plainText(), u"\ncabHello");
+
+    EditTextInput secondPreedit;
+    secondPreedit.preeditString = u"x";
+
+    EXPECT_TRUE(m_notation->interaction()->editText(secondPreedit));
+    EXPECT_EQ(text->plainText(), u"\ncxHello");
+}
+
+TEST_F(Notation_NotationInteractionTests, EditText_CommitLongerThanPreedit_ReplacesPreedit)
+{
+    StaffText* text = makeStaffText();
+    m_notation->interaction()->startEditText(text);
+    ASSERT_TRUE(m_notation->interaction()->isTextEditingStarted());
+
+    EditKeyInput c;
+    c.key = 'c';
+    c.text = u"c";
+    ASSERT_TRUE(m_notation->interaction()->editElement(c));
+    ASSERT_EQ(text->plainText(), u"cHello");
+
+    EditTextInput preedit;
+    preedit.preeditString = u"a";
+    ASSERT_TRUE(m_notation->interaction()->editText(preedit));
+    ASSERT_EQ(text->plainText(), u"caHello");
+
+    EditTextInput commit;
+    commit.commitString = u"XYZ";
+
+    EXPECT_TRUE(m_notation->interaction()->editText(commit));
+    EXPECT_EQ(text->plainText(), u"cXYZHello");
+}
+
+TEST_F(Notation_NotationInteractionTests, EditText_CancelledAfterPreedit_XmlTextIsRebuiltWithoutPreedit)
+{
+    StaffText* text = makeStaffText();
+    m_notation->interaction()->startEditText(text);
+    ASSERT_TRUE(m_notation->interaction()->isTextEditingStarted());
+
+    EditTextInput preedit;
+    preedit.preeditString = u"ab";
+    ASSERT_TRUE(m_notation->interaction()->editText(preedit));
+    ASSERT_EQ(text->plainText(), u"abHello");
+
+    text->genText();
+    ASSERT_EQ(text->xmlText(), u"abHello");
+
+    EditTextInput cancelled;
+
+    EXPECT_TRUE(m_notation->interaction()->editText(cancelled));
+    EXPECT_EQ(text->plainText(), u"Hello");
+    EXPECT_EQ(text->xmlText(), u"Hello");
+    EXPECT_TRUE(m_notation->interaction()->isTextEditingStarted());
+}
+
+TEST_F(Notation_NotationInteractionTests, EditText_Preedit_ResetsCursorFormatToBlockFormat)
+{
+    StaffText* text = makeStaffText();
+    m_notation->interaction()->startEditText(text);
+    ASSERT_TRUE(m_notation->interaction()->isTextEditingStarted());
+    ASSERT_TRUE(text->cursor());
+
+    text->cursor()->format()->setFontSize(99.0);
+    ASSERT_EQ(text->cursor()->format()->fontSize(), 99.0);
+
+    EditTextInput preedit;
+    preedit.preeditString = u"ab";
+
+    EXPECT_TRUE(m_notation->interaction()->editText(preedit));
+    EXPECT_EQ(text->plainText(), u"abHello");
+    EXPECT_NE(text->cursor()->format()->fontSize(), 99.0);
+}
+
+TEST_F(Notation_NotationInteractionTests, EditText_EmptyPreedit_DoesNotResetCursorFormat)
+{
+    StaffText* text = makeStaffText();
+    m_notation->interaction()->startEditText(text);
+    ASSERT_TRUE(m_notation->interaction()->isTextEditingStarted());
+    ASSERT_TRUE(text->cursor());
+
+    text->cursor()->format()->setFontSize(99.0);
+    ASSERT_EQ(text->cursor()->format()->fontSize(), 99.0);
+
+    EditTextInput empty;
+
+    EXPECT_TRUE(m_notation->interaction()->editText(empty));
+    EXPECT_EQ(text->plainText(), u"Hello");
+    EXPECT_EQ(text->cursor()->format()->fontSize(), 99.0);
+    EXPECT_TRUE(m_notation->interaction()->isTextEditingStarted());
+}
+
+TEST_F(Notation_NotationInteractionTests, EditText_PreeditWithUpdatesLocked_LaysOutInsertedText)
+{
+    StaffText* text = makeStaffText();
+    const RectF bboxBefore = text->canvasBoundingRect();
+    ASSERT_TRUE(bboxBefore.isValid());
+
+    m_notation->interaction()->startEditText(text);
+    ASSERT_TRUE(m_notation->interaction()->isTextEditingStarted());
+
+    score()->lockUpdates(true);
+    EditTextInput preedit;
+    preedit.preeditString = u"ab";
+    const bool handled = m_notation->interaction()->editText(preedit);
+    score()->lockUpdates(false);
+
+    EXPECT_TRUE(handled);
+    EXPECT_EQ(text->plainText(), u"abHello");
+    EXPECT_GT(text->canvasBoundingRect().width(), bboxBefore.width());
+}
+
+TEST_F(Notation_NotationInteractionTests, StartEditElement_Text_StartsTextEditing)
+{
+    StaffText* text = makeStaffText();
+    ASSERT_TRUE(text);
+
+    m_notation->interaction()->startEditElement(text);
+
+    EXPECT_TRUE(m_notation->interaction()->isTextEditingStarted());
+    EXPECT_EQ(m_notation->interaction()->editedText(), text);
+}
+
+TEST_F(Notation_NotationInteractionTests, StartEditElement_AlreadyEditing_KeepsCurrentEdit)
+{
+    m_notation->interaction()->startEditElement(firstNote());
+    ASSERT_TRUE(m_notation->interaction()->isEditingElement());
+    ASSERT_FALSE(m_notation->interaction()->isTextEditingStarted());
+
+    StaffText* text = makeStaffText();
+    ASSERT_TRUE(text);
+    m_notation->interaction()->startEditElement(text);
+
+    EXPECT_FALSE(m_notation->interaction()->isTextEditingStarted());
+    EXPECT_NE(m_notation->interaction()->editedText(), text);
+    EXPECT_NE(m_notation->interaction()->selection()->element(), text);
+}
+
+TEST_F(Notation_NotationInteractionTests, EditElement_NoEditInProgress_ReturnsFalse)
+{
+    EditKeyInput input;
+    input.key = 'x';
+    input.text = u"x";
+
+    EXPECT_FALSE(m_notation->interaction()->editElement(input));
+}
+
+TEST_F(Notation_NotationInteractionTests, EditElement_KeyDuringDrag_ReturnsFalseAndLeavesTextUnchanged)
+{
+    StaffText* text = makeStaffText();
+    ASSERT_TRUE(text);
+    m_notation->interaction()->startEditText(text);
+    ASSERT_TRUE(m_notation->interaction()->isTextEditingStarted());
+    ASSERT_EQ(text->plainText(), u"Hello");
+
+    m_notation->interaction()->startDrag({ text }, PointF(), [](const EngravingItem*) { return true; });
+    ASSERT_TRUE(m_notation->interaction()->isDragStarted());
+
+    EditKeyInput input;
+    input.key = 'x';
+    input.text = u"x";
+
+    EXPECT_FALSE(m_notation->interaction()->editElement(input));
+    EXPECT_EQ(text->plainText(), u"Hello");
+}
+
+TEST_F(Notation_NotationInteractionTests, EditElement_EnterOnStaffText_InsertsNewLineAndKeepsEditing)
+{
+    StaffText* text = makeStaffText();
+    m_notation->interaction()->startEditText(text);
+    ASSERT_TRUE(m_notation->interaction()->isTextEditingStarted());
+
+    EditKeyInput input;
+    input.key = Key_Enter;
+
+    EXPECT_TRUE(m_notation->interaction()->editElement(input));
+    EXPECT_TRUE(m_notation->interaction()->isTextEditingStarted());
+    EXPECT_EQ(text->plainText(), u"\nHello");
+}
+
+TEST_F(Notation_NotationInteractionTests, EditElement_Character_IsOneUndoStep)
+{
+    StaffText* text = makeStaffText();
+    m_notation->interaction()->startEditText(text);
+    ASSERT_TRUE(m_notation->interaction()->isTextEditingStarted());
+    const size_t actionsBefore = m_notation->undoStack()->undoRedoActionCount();
+
+    EditKeyInput input;
+    input.key = 'x';
+    input.text = u"x";
+    ASSERT_TRUE(m_notation->interaction()->editElement(input));
+    EXPECT_EQ(text->plainText(), u"xHello");
+    EXPECT_EQ(m_notation->undoStack()->undoRedoActionCount(), actionsBefore + 1);
+    EXPECT_FALSE(score()->undoStack()->hasActiveTransaction());
+
+    m_notation->undoStack()->undo(nullptr);
+    EXPECT_EQ(text->plainText(), u"Hello");
+}
+
+TEST_F(Notation_NotationInteractionTests, EditElement_TabOnText_LeavesNoActiveTransaction)
+{
+    StaffText* text = makeStaffText();
+    m_notation->interaction()->startEditText(text);
+    ASSERT_TRUE(m_notation->interaction()->isTextEditingStarted());
+
+    EditKeyInput input;
+    input.key = Key_Tab;
+    EXPECT_FALSE(m_notation->interaction()->editElement(input));
+    EXPECT_FALSE(score()->undoStack()->hasActiveTransaction());
+    EXPECT_EQ(text->plainText(), u"Hello");
+}
+
+class Notation_NotationInteractionHarmonyKeyTests : public Notation_NotationInteractionTests, public ::testing::WithParamInterface<KeyboardKey>
+{
+};
+
+TEST_P(Notation_NotationInteractionHarmonyKeyTests, EditElement_ReturnOrEnterOnHarmony_EndsTextEditing)
+{
+    Harmony* harmony = makeHarmony();
+    ASSERT_TRUE(harmony);
+    ASSERT_EQ(harmony->plainText(), u"C");
+    m_notation->interaction()->startEditText(harmony);
+    ASSERT_TRUE(m_notation->interaction()->isTextEditingStarted());
+
+    EditKeyInput input;
+    input.key = GetParam();
+
+    EXPECT_FALSE(m_notation->interaction()->editElement(input));
+    EXPECT_FALSE(m_notation->interaction()->isTextEditingStarted());
+    EXPECT_FALSE(m_notation->interaction()->isEditingElement());
+    EXPECT_EQ(harmony->plainText(), u"C");
+}
+
+INSTANTIATE_TEST_SUITE_P(NotationInteraction, Notation_NotationInteractionHarmonyKeyTests,
+                         ::testing::Values(Key_Return, Key_Enter));
+
+TEST_F(Notation_NotationInteractionTests, EditElement_DoubleQuoteAtStart_ReplacesItWithOpenCurlyQuote)
+{
+    StaffText* text = makeStaffText();
+    m_notation->interaction()->startEditText(text);
+    ASSERT_TRUE(m_notation->interaction()->isTextEditingStarted());
+
+    EditKeyInput input;
+    input.key = '"';
+    input.text = u"\"";
+
+    EXPECT_TRUE(m_notation->interaction()->editElement(input));
+    EXPECT_EQ(text->plainText(), u"“Hello");
+}
+
+TEST_F(Notation_NotationInteractionTests, EditElement_SingleQuote_ReplacementIsSeparateUndoStep)
+{
+    StaffText* text = makeStaffText();
+    m_notation->interaction()->startEditText(text);
+    ASSERT_TRUE(m_notation->interaction()->isTextEditingStarted());
+    const size_t actionsBefore = m_notation->undoStack()->undoRedoActionCount();
+
+    EditKeyInput input;
+    input.key = '\'';
+    input.text = u"'";
+    ASSERT_TRUE(m_notation->interaction()->editElement(input));
+    EXPECT_EQ(text->plainText(), u"‘Hello");
+    EXPECT_EQ(m_notation->undoStack()->undoRedoActionCount(), actionsBefore + 2);
+    EXPECT_FALSE(score()->undoStack()->hasActiveTransaction());
+
+    m_notation->undoStack()->undo(nullptr);
+    EXPECT_EQ(text->plainText(), u"'Hello");
+
+    m_notation->undoStack()->undo(nullptr);
+    EXPECT_EQ(text->plainText(), u"Hello");
+}
+
+TEST_F(Notation_NotationInteractionTests, EditElement_SingleQuoteOnSecondLineAfterText_UsesCloseCurlyQuote)
+{
+    StaffText* text = makeStaffText();
+    ASSERT_EQ(text->plainText(), u"Hello");
+    m_notation->interaction()->startEditText(text);
+    ASSERT_TRUE(text->cursor());
+
+    EditKeyInput enter;
+    enter.key = Key_Enter;
+    ASSERT_TRUE(m_notation->interaction()->editElement(enter));
+    ASSERT_EQ(text->cursor()->row(), 1u);
+
+    EditKeyInput c;
+    c.key = 'c';
+    c.text = u"c";
+    ASSERT_TRUE(m_notation->interaction()->editElement(c));
+    EditKeyInput d;
+    d.key = 'd';
+    d.text = u"d";
+    ASSERT_TRUE(m_notation->interaction()->editElement(d));
+    ASSERT_EQ(text->cursor()->row(), 1u);
+    ASSERT_EQ(text->cursor()->column(), 2u);
+
+    EditKeyInput input;
+    input.key = '\'';
+    input.text = u"'";
+
+    EXPECT_TRUE(m_notation->interaction()->editElement(input));
+    EXPECT_EQ(text->plainText(), u"\ncd’Hello");
+}
+
+class Notation_NotationInteractionQuoteTests : public Notation_NotationInteractionTests, public ::testing::WithParamInterface<QuoteParam>
+{
+};
+
+TEST_P(Notation_NotationInteractionQuoteTests, EditElement_QuoteAfterTypedLetter_UsesCloseCurlyQuote)
+{
+    StaffText* text = makeStaffText();
+    m_notation->interaction()->startEditText(text);
+    ASSERT_TRUE(m_notation->interaction()->isTextEditingStarted());
+
+    EditKeyInput letter;
+    letter.key = 'a';
+    letter.text = u"a";
+    ASSERT_TRUE(m_notation->interaction()->editElement(letter));
+
+    EditKeyInput quote;
+    quote.key = GetParam().key;
+    quote.text = GetParam().text;
+
+    EXPECT_TRUE(m_notation->interaction()->editElement(quote));
+    EXPECT_EQ(text->plainText(), GetParam().expected);
+}
+
+INSTANTIATE_TEST_SUITE_P(NotationInteraction, Notation_NotationInteractionQuoteTests,
+                         ::testing::Values(QuoteParam { String(u"'"), '\'', String(u"a’Hello") },
+                                           QuoteParam { String(u"\""), '"', String(u"a”Hello") }));
+
+class Notation_NotationInteractionQuoteAfterSpaceTests : public Notation_NotationInteractionTests, public ::testing::WithParamInterface<QuoteParam>
+{
+};
+
+TEST_P(Notation_NotationInteractionQuoteAfterSpaceTests, EditElement_QuoteAfterSpace_UsesOpenCurlyQuote)
+{
+    StaffText* text = makeStaffText();
+    m_notation->interaction()->startEditText(text);
+    ASSERT_TRUE(m_notation->interaction()->isTextEditingStarted());
+
+    EditKeyInput letter;
+    letter.key = 'a';
+    letter.text = u"a";
+    ASSERT_TRUE(m_notation->interaction()->editElement(letter));
+
+    EditKeyInput space;
+    space.key = ' ';
+    space.text = u" ";
+    ASSERT_TRUE(m_notation->interaction()->editElement(space));
+
+    EditKeyInput quote;
+    quote.key = GetParam().key;
+    quote.text = GetParam().text;
+
+    EXPECT_TRUE(m_notation->interaction()->editElement(quote));
+    EXPECT_EQ(text->plainText(), GetParam().expected);
+}
+
+INSTANTIATE_TEST_SUITE_P(NotationInteractionQuoteAfterSpace, Notation_NotationInteractionQuoteAfterSpaceTests,
+                         ::testing::Values(QuoteParam { String(u"'"), '\'', String(u"a ‘Hello") },
+                                           QuoteParam { String(u"\""), '"', String(u"a “Hello") }));
+
+TEST_F(Notation_NotationInteractionTests, EditElement_BacktabOnNoteWithoutGrips_ReturnsFalse)
+{
+    Note* note = firstNote();
+    ASSERT_TRUE(note);
+    ASSERT_FALSE(note->hasGrips());
+    m_notation->interaction()->startEditElement(note);
+    ASSERT_TRUE(m_notation->interaction()->isEditingElement());
+
+    EditKeyInput input;
+    input.key = Key_Backtab;
+
+    EXPECT_FALSE(m_notation->interaction()->editElement(input));
+}
+
+class Notation_NotationInteractionArrowTests : public Notation_NotationInteractionTests, public ::testing::WithParamInterface<ArrowMoveParam>
+{
+};
+
+TEST_P(Notation_NotationInteractionArrowTests, EditElement_ArrowOnNote_MovesChordInKeyDirection)
+{
+    Note* note = firstNote();
+    ASSERT_TRUE(note);
+    Chord* chord = note->chord();
+    ASSERT_TRUE(chord);
+    ASSERT_EQ(chord->offset(), PointF());
+    m_notation->interaction()->startEditElement(note);
+    ASSERT_TRUE(m_notation->interaction()->isEditingElement());
+
+    EditKeyInput input;
+    input.key = GetParam().key;
+
+    EXPECT_TRUE(m_notation->interaction()->editElement(input));
+    EXPECT_EQ(signOf(chord->offset().x()), GetParam().xSign);
+    EXPECT_EQ(signOf(chord->offset().y()), GetParam().ySign);
+}
+
+INSTANTIATE_TEST_SUITE_P(NotationInteraction, Notation_NotationInteractionArrowTests,
+                         ::testing::Values(ArrowMoveParam { Key_Left, -1, 0 },
+                                           ArrowMoveParam { Key_Up, 0, -1 },
+                                           ArrowMoveParam { Key_Down, 0, 1 }));
+
+TEST_F(Notation_NotationInteractionTests, EditElement_UnknownKeyOnNote_ReturnsFalse)
+{
+    Note* note = firstNote();
+    ASSERT_TRUE(note);
+    m_notation->interaction()->startEditElement(note);
+    ASSERT_TRUE(m_notation->interaction()->isEditingElement());
+
+    EditKeyInput input;
+    input.key = 0;
+
+    EXPECT_FALSE(m_notation->interaction()->editElement(input));
+}
+
+TEST_F(Notation_NotationInteractionTests, EditElement_RightWhileTransactionIsActive_ReturnsFalse)
+{
+    m_notation->interaction()->startEditElement(firstNote());
+    ASSERT_TRUE(m_notation->interaction()->isEditingElement());
+
+    score()->startCmd(TranslatableString::untranslatable("NotationInteraction tests"));
+    EditKeyInput input;
+    input.key = Key_Right;
+
+    const bool handled = m_notation->interaction()->editElement(input);
+    score()->endCmd();
+
+    EXPECT_FALSE(handled);
+}
+
+TEST_F(Notation_NotationInteractionTests, EditElement_HomeOnNote_ResetsNoteOffsetAndNotifies)
+{
+    Note* note = firstNote();
+    ASSERT_TRUE(note);
+    note->setOffset(PointF(1.0, 0.0));
+    ASSERT_NE(note->offset(), PointF());
+    m_notation->interaction()->startEditElement(note);
+    ASSERT_TRUE(m_notation->interaction()->isEditingElement());
+
+    int notationChanged = 0;
+    async::Asyncable receiver;
+    m_notation->notationChanged().onReceive(&receiver, [&notationChanged](const muse::RectF&) { ++notationChanged; });
+
+    EditKeyInput home;
+    home.key = Key_Home;
+
+    EXPECT_TRUE(m_notation->interaction()->editElement(home));
+    EXPECT_TRUE(m_notation->interaction()->isEditingElement());
+    EXPECT_EQ(note->offset(), PointF());
+    EXPECT_EQ(notationChanged, 1);
+}
+
+TEST_F(Notation_NotationInteractionTests, EditElement_AltRightOnNote_ReturnsFalse)
+{
+    m_notation->interaction()->startEditElement(firstNote());
+    ASSERT_TRUE(m_notation->interaction()->isEditingElement());
+
+    EditKeyInput input;
+    input.key = Key_Right;
+    input.modifiers = AltModifier;
+
+    EXPECT_FALSE(m_notation->interaction()->editElement(input));
+}
+
+TEST_F(Notation_NotationInteractionTests, EditElement_TabOnNote_LeavesNoActiveTransaction)
+{
+    m_notation->interaction()->startEditElement(firstNote());
+    ASSERT_TRUE(m_notation->interaction()->isEditingElement());
+
+    EditKeyInput input;
+    input.key = Key_Tab;
+    EXPECT_FALSE(m_notation->interaction()->editElement(input));
+    EXPECT_FALSE(score()->undoStack()->hasActiveTransaction());
+}
+
+TEST_F(Notation_NotationInteractionTests, EditElement_ArrowRightOnNote_MovesChordAndIsOneUndoStep)
+{
+    Note* note = firstNote();
+    ASSERT_TRUE(note);
+    Chord* chord = note->chord();
+    ASSERT_TRUE(chord);
+    ASSERT_EQ(chord->offset(), PointF());
+    m_notation->interaction()->startEditElement(note);
+    ASSERT_TRUE(m_notation->interaction()->isEditingElement());
+    const size_t actionsBefore = m_notation->undoStack()->undoRedoActionCount();
+
+    EditKeyInput input;
+    input.key = Key_Right;
+    ASSERT_TRUE(m_notation->interaction()->editElement(input));
+
+    EXPECT_GT(chord->offset().x(), 0.0);
+    EXPECT_EQ(chord->offset().y(), 0.0);
+    EXPECT_EQ(m_notation->undoStack()->undoRedoActionCount(), actionsBefore + 1);
+    EXPECT_FALSE(score()->undoStack()->hasActiveTransaction());
+
+    m_notation->undoStack()->undo(nullptr);
+    EXPECT_EQ(chord->offset(), PointF());
+}
+
+TEST_F(Notation_NotationInteractionTests, EditElement_TabOnHairpin_MovesGripToStartEndGrip)
+{
+    EngravingItem* element = firstSpannerSegment(true);
+    ASSERT_TRUE(element);
+    ASSERT_TRUE(element->hasGrips());
+    m_notation->interaction()->startEditElement(element);
+    ASSERT_TRUE(m_notation->interaction()->isGripEditStarted());
+    ASSERT_FALSE(m_notation->interaction()->isStartEndGripSelected());
+
+    EditKeyInput input;
+    input.key = Key_Tab;
+
+    EXPECT_TRUE(m_notation->interaction()->editElement(input));
+    EXPECT_TRUE(m_notation->interaction()->isGripEditStarted());
+    EXPECT_TRUE(m_notation->interaction()->isStartEndGripSelected());
+}
+
+TEST_F(Notation_NotationInteractionTests, EditElement_BacktabOnSlur_StepsBackThroughGripsToEndGrip)
+{
+    EngravingItem* element = firstSpannerSegment(false);
+    ASSERT_TRUE(element);
+    ASSERT_TRUE(element->hasGrips());
+    m_notation->interaction()->startEditElement(element);
+    ASSERT_TRUE(m_notation->interaction()->isGripEditStarted());
+    ASSERT_FALSE(m_notation->interaction()->isStartEndGripSelected());
+
+    EditKeyInput input;
+    input.key = Key_Backtab;
+
+    ASSERT_TRUE(m_notation->interaction()->editElement(input));
+    EXPECT_FALSE(m_notation->interaction()->isStartEndGripSelected());
+    ASSERT_TRUE(m_notation->interaction()->editElement(input));
+    EXPECT_FALSE(m_notation->interaction()->isStartEndGripSelected());
+    ASSERT_TRUE(m_notation->interaction()->editElement(input));
+    EXPECT_FALSE(m_notation->interaction()->isStartEndGripSelected());
+    EXPECT_TRUE(m_notation->interaction()->editElement(input));
+    EXPECT_TRUE(m_notation->interaction()->isStartEndGripSelected());
+    EXPECT_TRUE(m_notation->interaction()->isGripEditStarted());
+}
+
+TEST_F(Notation_NotationInteractionTests, EditElement_TabOnGripElement_NotifiesNotationChangedOnce)
+{
+    EngravingItem* element = firstStem();
+    ASSERT_TRUE(element);
+    m_notation->interaction()->startEditElement(element);
+    ASSERT_TRUE(m_notation->interaction()->isGripEditStarted());
+
+    int notationChanged = 0;
+    async::Asyncable receiver;
+    m_notation->notationChanged().onReceive(&receiver, [&notationChanged](const muse::RectF&) { ++notationChanged; });
+
+    EditKeyInput input;
+    input.key = Key_Tab;
+    ASSERT_TRUE(m_notation->interaction()->editElement(input));
+
+    EXPECT_EQ(notationChanged, 1);
+    EXPECT_TRUE(m_notation->interaction()->isGripEditStarted());
+}
+
+TEST_F(Notation_NotationInteractionTests, EditElement_BacktabOnGripElement_NotifiesNotationChangedOnce)
+{
+    EngravingItem* element = firstStem();
+    ASSERT_TRUE(element);
+    m_notation->interaction()->startEditElement(element);
+    ASSERT_TRUE(m_notation->interaction()->isGripEditStarted());
+
+    int notationChanged = 0;
+    async::Asyncable receiver;
+    m_notation->notationChanged().onReceive(&receiver, [&notationChanged](const muse::RectF&) { ++notationChanged; });
+
+    EditKeyInput input;
+    input.key = Key_Backtab;
+    ASSERT_TRUE(m_notation->interaction()->editElement(input));
+
+    EXPECT_EQ(notationChanged, 1);
+}
+
+TEST_F(Notation_NotationInteractionTests, EditElement_ShiftRightOnSlurSegment_MovesEndAnchorInOneUndoStep)
+{
+    EngravingItem* element = firstSpannerSegment(false);
+    ASSERT_TRUE(element);
+    ASSERT_TRUE(element->isSlurSegment());
+    Slur* slur = toSlurSegment(element)->slur();
+    ASSERT_TRUE(slur);
+    ASSERT_TRUE(slur->endCR());
+    const Fraction endTickBefore = slur->endCR()->tick();
+    m_notation->interaction()->startEditElement(element);
+    ASSERT_TRUE(m_notation->interaction()->isGripEditStarted());
+    const size_t actionsBefore = m_notation->undoStack()->undoRedoActionCount();
+
+    EditKeyInput input;
+    input.key = Key_Right;
+    input.modifiers = ShiftModifier;
+
+    ASSERT_TRUE(m_notation->interaction()->editElement(input));
+    ASSERT_TRUE(slur->endCR());
+    ASSERT_NE(slur->endCR()->tick(), endTickBefore);
+    ASSERT_EQ(m_notation->undoStack()->undoRedoActionCount(), actionsBefore + 1);
+    ASSERT_FALSE(score()->undoStack()->hasActiveTransaction());
+
+    m_notation->undoStack()->undo(nullptr);
+    EXPECT_EQ(slur->endCR()->tick(), endTickBefore);
+}
+
+TEST_F(Notation_NotationInteractionTests, EditElement_ArrowWhileGripEditActive_KeepsCurrentGrip)
+{
+    EngravingItem* element = firstSpannerSegment(true);
+    ASSERT_TRUE(element);
+    ASSERT_TRUE(element->hasGrips());
+    m_notation->interaction()->startEditElement(element);
+    ASSERT_TRUE(m_notation->interaction()->isGripEditStarted());
+    ASSERT_FALSE(m_notation->interaction()->isStartEndGripSelected());
+
+    EditKeyInput tab;
+    tab.key = Key_Tab;
+    ASSERT_TRUE(m_notation->interaction()->editElement(tab));
+    ASSERT_TRUE(m_notation->interaction()->isStartEndGripSelected());
+
+    EditKeyInput arrow;
+    arrow.key = Key_Left;
+
+    EXPECT_TRUE(m_notation->interaction()->editElement(arrow));
+    EXPECT_TRUE(m_notation->interaction()->isGripEditStarted());
+    EXPECT_TRUE(m_notation->interaction()->isStartEndGripSelected());
+}
+
+TEST_F(Notation_NotationInteractionTests, EditElement_ArrowAfterEndingGripEdit_SelectsDefaultGrip)
+{
+    EngravingItem* element = firstSpannerSegment(true);
+    ASSERT_TRUE(element);
+    ASSERT_TRUE(element->hasGrips());
+    m_notation->interaction()->startEditElement(element);
+    ASSERT_TRUE(m_notation->interaction()->isGripEditStarted());
+    ASSERT_FALSE(m_notation->interaction()->isStartEndGripSelected());
+
+    m_notation->interaction()->endEditGrip();
+    ASSERT_FALSE(m_notation->interaction()->isGripEditStarted());
+
+    EditKeyInput input;
+    input.key = Key_Left;
+
+    EXPECT_TRUE(m_notation->interaction()->editElement(input));
+    EXPECT_TRUE(m_notation->interaction()->isGripEditStarted());
+    EXPECT_FALSE(m_notation->interaction()->isStartEndGripSelected());
+}
+
+TEST_F(Notation_NotationInteractionTests, EditElement_NonArrowAfterEndingGripEdit_DoesNotStartGripEdit)
+{
+    EngravingItem* element = firstSpannerSegment(true);
+    ASSERT_TRUE(element);
+    ASSERT_TRUE(element->hasGrips());
+    m_notation->interaction()->startEditElement(element);
+    ASSERT_TRUE(m_notation->interaction()->isGripEditStarted());
+
+    m_notation->interaction()->endEditGrip();
+    ASSERT_FALSE(m_notation->interaction()->isGripEditStarted());
+
+    EditKeyInput input;
+    input.key = 'x';
+    input.text = u"x";
+
+    EXPECT_FALSE(m_notation->interaction()->editElement(input));
+    EXPECT_FALSE(m_notation->interaction()->isGripEditStarted());
+
+    EditKeyInput arrow;
+    arrow.key = Key_Left;
+    EXPECT_TRUE(m_notation->interaction()->editElement(arrow));
+    EXPECT_TRUE(m_notation->interaction()->isGripEditStarted());
+}
+
+TEST_F(Notation_NotationInteractionTests, EditElement_ShiftLeftOnBracket_RestoresBracketAsSelection)
+{
+    Bracket* bracket = makeBracket();
+    ASSERT_TRUE(bracket);
+    ASSERT_EQ(bracket->column(), 0u);
+    BracketItem* bracketItem = bracket->bracketItem();
+    ASSERT_TRUE(bracketItem);
+    m_notation->interaction()->startEditElement(bracket);
+    ASSERT_TRUE(m_notation->interaction()->isEditingElement());
+    ASSERT_TRUE(m_notation->interaction()->isGripEditStarted());
+
+    EditKeyInput input;
+    input.key = Key_Left;
+    input.modifiers = ShiftModifier;
+
+    EXPECT_TRUE(m_notation->interaction()->editElement(input));
+    EngravingItem* selected = m_notation->interaction()->selection()->element();
+    ASSERT_TRUE(selected);
+    EXPECT_TRUE(selected->isBracket());
+    EXPECT_EQ(toBracket(selected)->bracketItem(), bracketItem);
+}
+
+TEST_F(Notation_NotationInteractionTests, EditElement_ShiftLeftOnBracket_ChangesColumnInOneUndoStep)
+{
+    Bracket* bracket = makeBracket();
+    ASSERT_TRUE(bracket);
+    BracketItem* bracketItem = bracket->bracketItem();
+    ASSERT_TRUE(bracketItem);
+    ASSERT_EQ(bracketItem->column(), 0u);
+    m_notation->interaction()->startEditElement(bracket);
+    ASSERT_TRUE(m_notation->interaction()->isEditingElement());
+    const size_t actionsBefore = m_notation->undoStack()->undoRedoActionCount();
+
+    EditKeyInput input;
+    input.key = Key_Left;
+    input.modifiers = ShiftModifier;
+
+    EXPECT_TRUE(m_notation->interaction()->editElement(input));
+    ASSERT_GE(score()->brackets(0).size(), 2u);
+    EXPECT_EQ(score()->brackets(0).at(1)->column(), 1u);
+    EXPECT_EQ(m_notation->undoStack()->undoRedoActionCount(), actionsBefore + 1);
+    EXPECT_FALSE(score()->undoStack()->hasActiveTransaction());
+
+    m_notation->undoStack()->undo(nullptr);
+    ASSERT_GE(score()->brackets(0).size(), 1u);
+    EXPECT_EQ(score()->brackets(0).at(0)->column(), 0u);
+}
+
+TEST_F(Notation_NotationInteractionTests, EndEditText_NotEditing_DoesNothing)
+{
+    int editingElementChanged = 0;
+    int textEditingChanged = 0;
+    int textEditingEnded = 0;
+    async::Asyncable receiver;
+    m_notation->interaction()->isEditingElementChanged().onNotify(&receiver, [&editingElementChanged]() { ++editingElementChanged; });
+    m_notation->interaction()->textEditingChanged().onNotify(&receiver, [&textEditingChanged]() { ++textEditingChanged; });
+    m_notation->interaction()->textEditingEnded().onReceive(&receiver, [&textEditingEnded](TextBase*) { ++textEditingEnded; });
+
+    m_notation->interaction()->endEditText();
+
+    EXPECT_EQ(editingElementChanged, 0);
+    EXPECT_EQ(textEditingChanged, 0);
+    EXPECT_EQ(textEditingEnded, 0);
+    EXPECT_FALSE(m_notation->interaction()->isTextEditingStarted());
+}
+
+TEST_F(Notation_NotationInteractionTests, EndEditText_AfterStart_StopsEditingAndNotifies)
+{
+    StaffText* text = makeStaffText();
+    m_notation->interaction()->startEditText(text);
+    ASSERT_TRUE(m_notation->interaction()->isTextEditingStarted());
+
+    int editingElementChanged = 0;
+    int textEditingChanged = 0;
+    TextBase* endedText = nullptr;
+    async::Asyncable receiver;
+    m_notation->interaction()->isEditingElementChanged().onNotify(&receiver, [&editingElementChanged]() { ++editingElementChanged; });
+    m_notation->interaction()->textEditingChanged().onNotify(&receiver, [&textEditingChanged]() { ++textEditingChanged; });
+    m_notation->interaction()->textEditingEnded().onReceive(&receiver, [&endedText](TextBase* ended) { endedText = ended; });
+
+    m_notation->interaction()->endEditText();
+
+    EXPECT_FALSE(m_notation->interaction()->isTextEditingStarted());
+    ASSERT_TRUE(text->cursor());
+    EXPECT_FALSE(text->cursor()->editing());
+    EXPECT_EQ(endedText, text);
+    EXPECT_EQ(editingElementChanged, 1);
+    EXPECT_EQ(textEditingChanged, 1);
+}
+
+TEST_F(Notation_NotationInteractionTests, EndEditText_FlushesPendingSelectionChanged)
+{
+    StaffText* text = makeStaffText();
+    m_notation->interaction()->startEditText(text);
+    ASSERT_TRUE(m_notation->interaction()->isTextEditingStarted());
+    score()->setSelectionChanged(true);
+
+    int selectionChanged = 0;
+    async::Asyncable receiver;
+    m_notation->interaction()->selectionChanged().onNotify(&receiver, [&selectionChanged]() { ++selectionChanged; });
+
+    m_notation->interaction()->endEditText();
+
+    EXPECT_EQ(selectionChanged, 1);
+    EXPECT_FALSE(score()->selectionChanged());
+    EXPECT_FALSE(m_notation->interaction()->isTextEditingStarted());
+}
+
+TEST_F(Notation_NotationInteractionTests, EndEditText_EmptyStaffText_RemovesTextFromScore)
+{
+    Segment* segment = score()->firstMeasure()->first(SegmentType::ChordRest);
+    ASSERT_TRUE(segment);
+    StaffText* text = makeStaffText();
+    ASSERT_TRUE(text);
+    ASSERT_NE(std::find(segment->annotations().begin(), segment->annotations().end(), text), segment->annotations().end());
+    m_notation->interaction()->startEditText(text);
+    ASSERT_TRUE(m_notation->interaction()->isTextEditingStarted());
+
+    EditKeyInput end;
+    end.key = Key_End;
+    ASSERT_TRUE(m_notation->interaction()->editElement(end));
+
+    EditKeyInput backspace;
+    backspace.key = Key_Backspace;
+    backspace.modifiers = ControlModifier;
+    ASSERT_TRUE(m_notation->interaction()->editElement(backspace));
+    ASSERT_EQ(text->plainText(), u"");
+
+    m_notation->interaction()->endEditText();
+
+    EXPECT_FALSE(m_notation->interaction()->isTextEditingStarted());
+    EXPECT_FALSE(m_notation->interaction()->isEditingElement());
+    EXPECT_EQ(std::find(segment->annotations().begin(), segment->annotations().end(), text), segment->annotations().end());
+}
+
+TEST_F(Notation_NotationInteractionTests, EndEditElement_WhileNoteIsBeingEdited_StopsEditingAndNotifiesOnce)
+{
+    m_notation->interaction()->startEditElement(firstNote());
+    ASSERT_TRUE(m_notation->interaction()->isEditingElement());
+
+    int editingElementChanged = 0;
+    async::Asyncable receiver;
+    m_notation->interaction()->isEditingElementChanged().onNotify(&receiver, [&editingElementChanged]() { ++editingElementChanged; });
+
+    m_notation->interaction()->endEditElement();
+
+    EXPECT_FALSE(m_notation->interaction()->isEditingElement());
+    EXPECT_EQ(editingElementChanged, 1);
+}
+
+TEST_F(Notation_NotationInteractionTests, EndEditElement_WhileTextIsBeingEdited_EndsTextEditingAndNotifiesOnce)
+{
+    StaffText* text = makeStaffText();
+    m_notation->interaction()->startEditText(text);
+    ASSERT_TRUE(m_notation->interaction()->isTextEditingStarted());
+
+    int textEditingChanged = 0;
+    TextBase* endedText = nullptr;
+    async::Asyncable receiver;
+    m_notation->interaction()->textEditingChanged().onNotify(&receiver, [&textEditingChanged]() { ++textEditingChanged; });
+    m_notation->interaction()->textEditingEnded().onReceive(&receiver, [&endedText](TextBase* ended) { endedText = ended; });
+
+    m_notation->interaction()->endEditElement();
+
+    EXPECT_FALSE(m_notation->interaction()->isTextEditingStarted());
+    EXPECT_EQ(endedText, text);
+    EXPECT_EQ(textEditingChanged, 1);
+}
+
+TEST_F(Notation_NotationInteractionTests, Select_NoteWhileTextIsBeingEdited_EndsTextEditing)
+{
+    StaffText* text = makeStaffText();
+    m_notation->interaction()->startEditText(text);
+    ASSERT_TRUE(m_notation->interaction()->isTextEditingStarted());
+
+    TextBase* endedText = nullptr;
+    async::Asyncable receiver;
+    m_notation->interaction()->textEditingEnded().onReceive(&receiver, [&endedText](TextBase* ended) { endedText = ended; });
+
+    Note* note = firstNote();
+    ASSERT_TRUE(note);
+    // Put the note in the selection directly, bypassing the interaction, so that
+    // selecting it again below can only end the text editing through
+    // needEndTextEditing, not through the element-editing fallback.
+    score()->select(note);
+    ASSERT_EQ(m_notation->interaction()->selection()->element(), note);
+    ASSERT_TRUE(m_notation->interaction()->isTextEditingStarted());
+
+    m_notation->interaction()->select({ note }, SelectType::SINGLE);
+
+    EXPECT_FALSE(m_notation->interaction()->isTextEditingStarted());
+    EXPECT_EQ(endedText, text);
+    EXPECT_EQ(m_notation->interaction()->selection()->element(), note);
+}
+
+TEST_F(Notation_NotationInteractionTests, DeleteSelection_EditedText_ClearsTextAndElementEditing)
+{
+    Segment* segment = score()->firstMeasure()->first(SegmentType::ChordRest);
+    ASSERT_TRUE(segment);
+    StaffText* text = makeStaffText();
+    ASSERT_TRUE(text);
+    ASSERT_NE(std::find(segment->annotations().begin(), segment->annotations().end(), text), segment->annotations().end());
+    m_notation->interaction()->startEditText(text);
+    ASSERT_TRUE(m_notation->interaction()->isTextEditingStarted());
+    ASSERT_TRUE(m_notation->interaction()->isEditingElement());
+    ASSERT_EQ(m_notation->interaction()->selection()->element(), text);
+
+    text->cursor()->endEdit();
+    ASSERT_FALSE(m_notation->interaction()->isTextEditingStarted());
+    ASSERT_TRUE(m_notation->interaction()->isEditingElement());
+
+    m_notation->interaction()->deleteSelection();
+
+    EXPECT_FALSE(m_notation->interaction()->isTextEditingStarted());
+    EXPECT_FALSE(m_notation->interaction()->isEditingElement());
+    EXPECT_EQ(std::find(segment->annotations().begin(), segment->annotations().end(), text), segment->annotations().end());
 }
