@@ -39,6 +39,9 @@ class BraillePreferencesModel : public QObject, public muse::Contextable, public
     Q_PROPERTY(bool braillePanelEnabled READ braillePanelEnabled WRITE setBraillePanelEnabled NOTIFY braillePanelEnabledChanged)
     Q_PROPERTY(QString brailleTable READ brailleTable WRITE setBrailleTable NOTIFY brailleTableChanged)
     Q_PROPERTY(int intervalDirection READ intervalDirection WRITE setIntervalDirection NOTIFY intervalDirectionChanged)
+    Q_PROPERTY(int barsToShow READ barsToShow WRITE setBarsToShow NOTIFY barsToShowChanged)
+    Q_PROPERTY(bool showMeasureNumbers READ showMeasureNumbers WRITE setShowMeasureNumbers NOTIFY showMeasureNumbersChanged)
+    Q_PROPERTY(int barAlignment READ barAlignment WRITE setBarAlignment NOTIFY barAlignmentChanged)
 
     muse::GlobalInject<braille::IBrailleConfiguration> brailleConfiguration;
 
@@ -50,18 +53,29 @@ public:
     bool braillePanelEnabled() const;
     QString brailleTable() const;
     int intervalDirection() const;
+    int barsToShow() const;
+    bool showMeasureNumbers() const;
+    int barAlignment() const;
 
     Q_INVOKABLE QStringList brailleTables() const;
     Q_INVOKABLE QVariantList intervalDirections() const;
+    Q_INVOKABLE QVariantList barsToShowOptions() const;
+    Q_INVOKABLE QVariantList barAlignmentOptions() const;
 
 public slots:
     void setBraillePanelEnabled(bool value);
     void setBrailleTable(QString table);
     void setIntervalDirection(int direction);
+    void setBarsToShow(int value);
+    void setShowMeasureNumbers(bool value);
+    void setBarAlignment(int value);
 
 signals:
     void braillePanelEnabledChanged(bool value);
     void brailleTableChanged(QString value);
     void intervalDirectionChanged(int value);
+    void barsToShowChanged(int value);
+    void showMeasureNumbersChanged(bool value);
+    void barAlignmentChanged(int value);
 };
 }

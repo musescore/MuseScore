@@ -61,11 +61,15 @@ PreferencesPage {
             directions: preferencesModel.intervalDirections()
             brailleTable: preferencesModel.brailleTable
             intervalDirection: preferencesModel.intervalDirection
+            barsToShowOptions: preferencesModel.barsToShowOptions()
+            barsToShow: preferencesModel.barsToShow
+            barAlignmentOptions: preferencesModel.barAlignmentOptions()
+            barAlignment: preferencesModel.barAlignment
+			showMeasureNumbers: preferencesModel.showMeasureNumbers
 
             navigation.section: root.navigationSection
             navigation.order: root.navigationOrderStart + 2
 
-            enabled: preferencesModel.braillePanelEnabled
 
             onBrailleTableChangeRequested: function(table) {
                 preferencesModel.brailleTable = table;
@@ -73,6 +77,18 @@ PreferencesPage {
 
             onIntervalDirectionChangeRequested: function(direction) {
                 preferencesModel.intervalDirection = direction;
+            }
+
+            onBarsToShowChangeRequested: function(value) {
+                preferencesModel.barsToShow = value;
+            }
+
+			onShowMeasureNumbersChangeRequested: function(value) {
+				preferencesModel.showMeasureNumbers = value;
+			}
+
+            onBarAlignmentChangeRequested: function(value) {
+                preferencesModel.barAlignment = value;
             }
 
             onFocusChanged: {

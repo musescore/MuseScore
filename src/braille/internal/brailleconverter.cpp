@@ -27,6 +27,7 @@
 namespace mu::engraving {
 bool BrailleConverter::write(Score* score, QIODevice& device)
 {
-    return Braille(score).write(device);
+    return Braille(score, brailleConfiguration()->showMeasureNumbers())
+           .write(device, brailleConfiguration()->barAlignment());
 }
 }

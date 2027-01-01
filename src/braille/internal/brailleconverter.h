@@ -24,9 +24,14 @@
 
 #include "ibrailleconverter.h"
 
+#include "modularity/ioc.h"
+#include "braille/ibrailleconfiguration.h"
+
 namespace mu::engraving {
 class BrailleConverter : public mu::braille::IBrailleConverter
 {
+    muse::GlobalInject<braille::IBrailleConfiguration> brailleConfiguration;
+
 public:
     bool write(Score* score, QIODevice& device) override;
 };

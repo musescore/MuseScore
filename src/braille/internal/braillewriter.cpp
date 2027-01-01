@@ -59,7 +59,7 @@ muse::Ret BrailleWriter::writeSync(notation::INotationPtr notation, muse::io::IO
     QBuffer buf(&qdata);
     buf.open(QIODevice::WriteOnly);
 
-    Ret ret = Braille(score).write(buf);
+    Ret ret = Braille(score, brailleConfiguration()->showMeasureNumbers()).write(buf, brailleConfiguration()->barAlignment());
     if (ret) {
         ByteArray data = ByteArray::fromQByteArrayNoCopy(qdata);
         destinationDevice.write(data);

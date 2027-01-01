@@ -34,8 +34,18 @@ BaseSection {
     property var directions: null
     property int intervalDirection: -1
 
+    property var barsToShowOptions: null
+    property int barsToShow: 1
+
+    property var barAlignmentOptions: null
+    property int barAlignment: 0
+	property bool showMeasureNumbers: true
+
     signal brailleTableChangeRequested(string table)
     signal intervalDirectionChangeRequested(int direction)
+    signal barsToShowChangeRequested(int value)
+    signal barAlignmentChangeRequested(int value)
+	signal showMeasureNumbersChangeRequested(bool value)
 
     ComboBoxWithTitle {
         title: qsTrc("preferences", "Braille table for lyrics")
@@ -68,4 +78,55 @@ BaseSection {
             root.intervalDirectionChangeRequested(newValue);
         }
     }
+
+    ComboBoxWithTitle {
+        title: qsTrc("preferences", "Bars to show")
+        columnWidth: root.columnWidth
+
+        currentIndex: indexOfValue(root.barsToShow)
+        model: root.barsToShowOptions
+
+        navigationName: "BarsToShowBox"
+        navigationPanel: root.navigation
+        navigationRow: 3
+
+        onValueEdited: function(newIndex, newValue) {
+            root.barsToShowChangeRequested(newValue);
+        }
+    }
+
+    ComboBoxWithTitle {
+        title: qsTrc("preferences", "Bar alignment")
+        columnWidth: root.columnWidth
+
+        currentIndex: indexOfValue(root.barAlignment)
+        model: root.barAlignmentOptions
+
+        navigationName: "BarAlignmentBox"
+        navigationPanel: root.navigation
+        navigationRow: 4
+
+        onValueEdited: function(newIndex, newValue) {
+            root.barAlignmentChangeRequested(newValue);
+        }
+    }
+
+	CheckBox {
+		width: parent.width
+		text: qsTrc("preferences", "Show measure numbers")
+		checked: root.showMeasureNumbers
+
+		navigation.name: "ShowMeasureNumbersBox"
+		navigation.panel: root.navigation
+		navigation.row: 5
+
+		onClicked: root.showMeasureNumbersChangeRequested(!checked)
+	}
+
+	StyledTextLabel {
+		width: parent.width
+		text: qsTrc("preferences", "Bar alignment applies to the braille panel and BRF export. Section-by-section gives each staff in full after a heading with section number, measure range and available print references. Route to either end of the range to select that measure. Show measure numbers also controls these headings. One-bar display keeps a single measure number. Page Up and Page Down move between groups.")
+		horizontalAlignment: Qt.AlignLeft
+		wrapMode: Text.WordWrap
+	}
 }

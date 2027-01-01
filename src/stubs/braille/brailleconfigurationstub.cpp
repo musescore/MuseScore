@@ -70,4 +70,46 @@ QStringList BrailleConfigurationStub::brailleTableList() const
 {
     return {};
 }
+
+muse::async::Notification BrailleConfigurationStub::barsToShowChanged() const
+{
+    return {};
+}
+
+BrailleBarsToShow BrailleConfigurationStub::barsToShow() const
+{
+    return BrailleBarsToShow::One;
+}
+
+void BrailleConfigurationStub::setBarsToShow(const BrailleBarsToShow)
+{
+}
+
+muse::async::Notification BrailleConfigurationStub::barAlignmentChanged() const
+{
+    return {};
+}
+
+BrailleBarAlignment BrailleConfigurationStub::barAlignment() const
+{
+    return BrailleBarAlignment::BarOverBar;
+}
+
+void BrailleConfigurationStub::setBarAlignment(const BrailleBarAlignment)
+{
+}
+
+bool BrailleConfigurationStub::showMeasureNumbers() const
+{
+    return true;
+}
+
+void BrailleConfigurationStub::setShowMeasureNumbers(bool)
+{
+}
+
+muse::async::Notification BrailleConfigurationStub::showMeasureNumbersChanged() const
+{
+    return muse::async::Notification();
+}
 }
