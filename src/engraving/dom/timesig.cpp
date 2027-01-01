@@ -24,6 +24,8 @@
 
 #include <functional>
 
+#include "translation.h"
+
 #include "style/style.h"
 
 #include "../editing/edittimesig.h"
@@ -367,7 +369,11 @@ muse::TranslatableString TimeSig::subtypeUserName() const
 
 String TimeSig::accessibleInfo() const
 {
-    return String(u"%1: %2").arg(EngravingItem::accessibleInfo(), translatedSubtypeUserName());
+    String info = String(u"%1: %2").arg(EngravingItem::accessibleInfo(), translatedSubtypeUserName());
+    if (m_largeParentheses) {
+        info += u"; " + muse::mtrc("engraving", "in parentheses");
+    }
+    return info;
 }
 
 void TimeSig::initElementStyle(const ElementStyle* elementStype)

@@ -524,7 +524,7 @@ String Rest::screenReaderInfo() const
     } else if (staffMove() > 0) {
         crossStaff = u"; " + muse::mtrc("engraving", "Cross-staff below");
     }
-    return String(u"%1 %2%3%4").arg(EngravingItem::accessibleInfo(), durationUserName(), crossStaff, voice);
+    return appendParenthesesInfo(String(u"%1 %2%3%4").arg(EngravingItem::accessibleInfo(), durationUserName(), crossStaff, voice));
 }
 
 //---------------------------------------------------------

@@ -1326,7 +1326,7 @@ String Harmony::accessibleInfo() const
 
 String Harmony::screenReaderInfo() const
 {
-    return String(u"%1 %2").arg(translatedTypeUserName(), generateScreenReaderInfo());
+    return appendParenthesesInfo(String(u"%1 %2").arg(translatedTypeUserName(), generateScreenReaderInfo()));
 }
 
 //---------------------------------------------------------

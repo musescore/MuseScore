@@ -34,6 +34,9 @@
 #include "rcommand/icommanddispatcher.h"
 #include "project/iprojectsession.h"
 #include "playback/iplaybackcontroller.h"
+#ifndef ENGRAVING_NO_ACCESSIBILITY
+#include "framework/accessibility/iaccessibilitycontroller.h"
+#endif
 #include "engraving/iengravingconfiguration.h"
 #include "notation/inotationconfiguration.h"
 
@@ -55,6 +58,9 @@ class NotationCommandController : public INotationCommandsController, public mus
     muse::ContextInject<muse::IInteractive> interactive = { this };
     muse::ContextInject<playback::IPlaybackController> playbackController = { this };
     muse::ContextInject<INotationSceneCommandController> sceneCommandController = { this };
+#ifndef ENGRAVING_NO_ACCESSIBILITY
+    muse::ContextInject<muse::accessibility::IAccessibilityController> accessibilityController = { this };
+#endif
 
 public:
 

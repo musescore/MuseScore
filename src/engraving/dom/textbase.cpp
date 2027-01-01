@@ -2464,7 +2464,7 @@ String TextBase::screenReaderInfo() const
         break;
     }
     String s = plainText().simplified();
-    return String(u"%1: %2").arg(rez, s);
+    return appendParenthesesInfo(String(u"%1: %2").arg(rez, s));
 }
 
 //---------------------------------------------------------
