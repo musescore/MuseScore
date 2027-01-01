@@ -5815,7 +5815,7 @@ void ExportMusicXml::textLine(TextLineBase const* const tl, staff_idx_t staff, c
         if (n >= 0) {
             m_dashes[n] = nullptr;
         } else {
-            n = findBracket(nullptr);
+            n = findDashes(nullptr);
             if (n >= 0) {
                 m_dashes[n] = tl;
             } else {
