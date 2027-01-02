@@ -34,6 +34,9 @@ StyledPopupView {
     readonly property rect elementRect: model.itemRect
     readonly property bool containsMouse: hoverHandler.hovered
 
+    // Keep clear of the element, including with the shadow
+    distanceToParent: root.padding
+
     function updatePosition() {
         Qt.callLater(root.repositionWindowIfNeed)
     }
