@@ -70,7 +70,7 @@ source $BUILD_TOOLS/environment.sh
 
 echo "=== BUILD ==="
 
-MUSESCORE_REVISION=$(git rev-parse --short=7 HEAD)
+MUSE_APP_REVISION=$(git rev-parse --short=7 HEAD)
 
 # Build portable AppImage
 PRESET=ci-linux-appimage
@@ -81,7 +81,7 @@ cmake --fresh --preset "$PRESET" \
     -DMUSE_APP_BUILD_MODE="$MUSE_APP_BUILD_MODE" \
     -DCMAKE_BUILD_NUMBER="$BUILD_NUMBER" \
     -DMUSE_APP_INSTALL_SUFFIX="$SUFFIX" \
-    -DMUSESCORE_REVISION="$MUSESCORE_REVISION" \
+    -DMUSE_APP_REVISION="$MUSE_APP_REVISION" \
     -DMUSE_MODULE_DIAGNOSTICS_CRASHPAD_CLIENT="$BUILD_CRASHPAD_CLIENT" \
     -DMUSE_MODULE_DIAGNOSTICS_CRASHREPORT_URL="$CRASH_REPORT_URL" \
     -DMUSE_MODULE_AUDIO_PIPEWIRE="$BUILD_PIPEWIRE"
@@ -91,7 +91,7 @@ cmake --install build.release --strip
 bash ./buildscripts/ci/linux/tools/prepare_appdir.sh build.release "$SUFFIX"
 
 bash ./buildscripts/ci/tools/make_version_env.sh $BUILD_NUMBER
-bash ./buildscripts/ci/tools/make_revision_env.sh $MUSESCORE_REVISION
+bash ./buildscripts/ci/tools/make_revision_env.sh $MUSE_APP_REVISION
 bash ./buildscripts/ci/tools/make_branch_env.sh
 
 df -h .

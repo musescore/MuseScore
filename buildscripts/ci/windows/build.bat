@@ -42,7 +42,7 @@ IF /I "%BUILD_WIN_PORTABLE%" == "ON" SET PRESET=%PRESET%-portable
 IF /I "%DEBUG_INFO%" == "OFF" SET PRESET=%PRESET%-no-debug-info
 
 bash ./buildscripts/ci/tools/make_revision_env.sh
-SET /p MUSESCORE_REVISION=<%ARTIFACTS_DIR%\env\build_revision.env
+SET /p MUSE_APP_REVISION=<%ARTIFACTS_DIR%\env\build_revision.env
 
 CALL buildscripts\tools\setup_vs_env.bat
 
@@ -50,7 +50,7 @@ CALL buildscripts\tools\setup_vs_env.bat
 cmake --fresh --preset %PRESET% ^
     -DMUSE_APP_BUILD_MODE=%MUSE_APP_BUILD_MODE% ^
     -DCMAKE_BUILD_NUMBER=%BUILD_NUMBER% ^
-    -DMUSESCORE_REVISION=%MUSESCORE_REVISION% ^
+    -DMUSE_APP_REVISION=%MUSE_APP_REVISION% ^
     -DMUSE_MODULE_DIAGNOSTICS_CRASHPAD_CLIENT=%BUILD_CRASHPAD_CLIENT% ^
     "-DMUSE_MODULE_DIAGNOSTICS_CRASHREPORT_URL=%CRASH_LOG_SERVER_URL%" || EXIT /b 1
 cmake --build build.release || EXIT /b 1

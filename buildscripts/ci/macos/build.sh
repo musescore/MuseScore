@@ -49,7 +49,7 @@ echo "MUSE_APP_BUILD_MODE: $MUSE_APP_BUILD_MODE"
 echo "BUILD_NUMBER: $BUILD_NUMBER"
 echo "CRASH_REPORT_URL: $CRASH_REPORT_URL"
 
-MUSESCORE_REVISION=$(git rev-parse --short=7 HEAD)
+MUSE_APP_REVISION=$(git rev-parse --short=7 HEAD)
 
 PRESET=ci-macos
 if [ "$DEBUG_INFO" == "OFF" ]; then PRESET=ci-macos-no-debug-info; fi
@@ -61,12 +61,12 @@ echo "ninja version $(ninja --version)"
 cmake --fresh --preset "$PRESET" \
     -DMUSE_APP_BUILD_MODE="$MUSE_APP_BUILD_MODE" \
     -DCMAKE_BUILD_NUMBER="$BUILD_NUMBER" \
-    -DMUSESCORE_REVISION="$MUSESCORE_REVISION" \
+    -DMUSE_APP_REVISION="$MUSE_APP_REVISION" \
     -DMUSE_MODULE_DIAGNOSTICS_CRASHPAD_CLIENT="$BUILD_CRASHPAD_CLIENT" \
     -DMUSE_MODULE_DIAGNOSTICS_CRASHREPORT_URL="$CRASH_REPORT_URL"
 cmake --build build.release
 cmake --install build.release
 
 bash ./buildscripts/ci/tools/make_version_env.sh $BUILD_NUMBER
-bash ./buildscripts/ci/tools/make_revision_env.sh $MUSESCORE_REVISION
+bash ./buildscripts/ci/tools/make_revision_env.sh $MUSE_APP_REVISION
 bash ./buildscripts/ci/tools/make_branch_env.sh

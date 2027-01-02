@@ -54,16 +54,16 @@ export CMAKE_TOOLCHAIN_FILE=${QT_ROOT_DIR}/lib/cmake/Qt6/qt.toolchain.cmake
 # =========== Build =======================
 echo "=== BUILD MuseStudio ==="
 
-MUSESCORE_REVISION=$(git rev-parse --short=7 HEAD)
+MUSE_APP_REVISION=$(git rev-parse --short=7 HEAD)
 
 cmake --fresh --preset ci-wasm \
     -DMUSE_APP_BUILD_MODE="$MUSE_APP_BUILD_MODE" \
     -DCMAKE_BUILD_NUMBER="$BUILD_NUMBER" \
-    -DMUSESCORE_REVISION="$MUSESCORE_REVISION"
+    -DMUSE_APP_REVISION="$MUSE_APP_REVISION"
 cmake --build $BUILD_DIR
 
 bash ./buildscripts/ci/tools/make_version_env.sh $BUILD_NUMBER
-bash ./buildscripts/ci/tools/make_revision_env.sh $MUSESCORE_REVISION
+bash ./buildscripts/ci/tools/make_revision_env.sh $MUSE_APP_REVISION
 bash ./buildscripts/ci/tools/make_branch_env.sh
 
 echo "=== BUILD MuseAudio ==="

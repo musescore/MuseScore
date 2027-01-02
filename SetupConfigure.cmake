@@ -307,7 +307,6 @@ endif()
 ###########################################
 # Configure framework
 ###########################################
-set(MUSE_APP_REVISION ${MUSESCORE_REVISION})
 set(MUSE_APP_BUILD_NUMBER ${CMAKE_BUILD_NUMBER})
 set(MUSE_APP_INSTALL_PREFIX ${CMAKE_INSTALL_PREFIX})
 

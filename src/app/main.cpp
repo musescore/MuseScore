@@ -32,6 +32,7 @@
 #include "global/iapplication.h"
 #include "global/internal/applicationeventcontroller.h"
 
+#include "muse_app_config.h"
 #include "muse_framework_config.h"
 #include "app_config.h"
 
